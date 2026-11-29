@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.37.0 — 29/11/2026 · Vencimientos y fondo de emergencia
+- Planificar › Vencimientos: calendario único con renovaciones de seguros, ITV y revisiones, fin de garantías, pagos previstos, última cuota de préstamos y metas, más los vencimientos propios que añadáis (fin de permanencia, IBI, DNI…). Filtros por tipo, avisos por urgencia y botón para llevarlos al calendario del iPhone (.ics con aviso previo y el día antes).
+- Inicio: tarjeta «Fondo de emergencia» encima de los datos del año: meses de gastos esenciales que cubre la liquidez disponible (sin anualidades ni inversiones), barra hacia el objetivo y lo que falta. Al tocarla: cómo se calcula, objetivo (3–12 meses) y qué categorías son esenciales.
+
 ## 5.36.0 — 29/11/2026 · Guía de categorías
 - Presupuestos: buscador «¿Dónde meto este gasto?» (escribe qué es o dónde lo compraste y te dice categoría y subcategoría).
 - Guía completa: árbol detallado de 17 categorías de gasto y 5 de ingreso con qué incluye cada subcategoría, y reglas de oro para no dudar.

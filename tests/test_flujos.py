@@ -436,3 +436,30 @@ def test_guia_categorias_buscador_y_completar(app):
     assert a.ev("S.categorias.length") > antes + 50
     assert a.ev("faltanCategorias().nuevasRaices.length + faltanCategorias().nuevasSubs.length") == 0
     assert 'Tenéis todas las categorías' in a.texto('.gc-card')
+
+
+def test_vencimientos_y_calendario_ics(app):
+    a = app
+    a.ir('vencimientos')
+    t = a.texto('#tab-vencimientos')
+    assert 'ITV · Coche' in t and 'Fin de garantía' in t
+    a.page.click('[data-action="venc-new"]'); a.page.wait_for_timeout(150)
+    a.page.fill('.modal [name="titulo"]', 'Fin permanencia fibra')
+    a.ev("(() => { const f = document.querySelector('.modal form'); const h = f.querySelector('[name=fecha]'); h.value = addDias(todayISO(), 20); h.dispatchEvent(new Event('change', {bubbles:true})); })()")
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
+    assert 'Fin permanencia fibra' in a.texto('#tab-vencimientos')
+    ics = a.ev("vencimientosICS()")
+    assert ics.startswith('BEGIN:VCALENDAR') and 'Fin permanencia fibra' in ics and 'TRIGGER:-P30D' in ics and ics.count('BEGIN:VEVENT') >= 3
+
+
+def test_fondo_de_emergencia_en_inicio(app):
+    a = app
+    a.ir('dashboard')
+    assert a.page.locator('.fe-card').count() == 1
+    F = a.ev("fondoEmergencia()")
+    assert F['esencialMes'] > 0 and abs(F['cubiertos'] - F['disponible'] / F['esencialMes']) < 0.01
+    # Encima de los datos del año
+    assert a.ev("document.querySelector('.fe-card').compareDocumentPosition(document.querySelector('.ytd-sep')) & Node.DOCUMENT_POSITION_FOLLOWING") > 0
+    a.page.click('.fe-card'); a.page.wait_for_timeout(150)
+    a.page.select_option('.modal select[name="meses"]', '12'); a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(300)
+    assert a.ev("cfgFondo().meses") == 12 and '12 meses' in a.texto('.fe-card')

@@ -80,7 +80,7 @@ function renderAnioEnCurso(P) {
   const flujos = round2(st.ahorro + st.capital); // ahorro líquido + capital amortizado
   const aumento = base ? round2(P.neto - base.valor) : null;
   const desglose = base ? `Ahorro líquido ${fmtEUR(st.ahorro, 0)} · capital amortizado ${fmtEUR(st.capital, 0)} · revalorización y otros ${signed(round2(aumento - flujos))}` : '';
-  return `<div class="ytd-sep"><span>📅 ${y} · enero → hoy</span></div>
+  return `${typeof renderFondoEmergencia === 'function' ? renderFondoEmergencia() : ''}<div class="ytd-sep"><span>📅 ${y} · enero → hoy</span></div>
     <div class="ytd">
       <div class="kpi pos clickable" data-action="ytd-detalle" role="button" tabindex="0" title="Ver los ingresos del año">
         <div class="l">Ingresos del año</div><div class="v">${fmtEUR(st.ingresos, 0)}</div><span class="kpi-arrow" aria-hidden="true">›</span></div>
