@@ -117,11 +117,7 @@ function htmlResumen(ym, r) {
 /* ---------- Aviso en el Dashboard ---------- */
 function bannerCierre() {
   const ym = mesPorCerrar();
-  if (!ym) {
-    const prev = addMonths(mesActual(), -1), c = cierres()[prev];
-    return c && c.cerrado && diasEntre(c.cerrado.slice(0, 10), todayISO()) <= 7
-      ? `<div class="banner blue cz-banner">✅ ${ymLabel(prev)} cerrado. <button class="btn sm" data-action="cierre-open" data-ym="${prev}">Ver resumen</button></div>` : '';
-  }
+  if (!ym) return ''; // mes ya cerrado: el resumen está en Inicio › Cierre de mes
   const P = pasosCierre(ym), hechos = cierres()[ym] && cierres()[ym].pasos || {};
   const n = P.filter(p => p.ok || hechos[p.k]).length;
   return `<div class="banner amber cz-banner">📋 <span>Ha empezado ${ymLabel(mesActual())}: toca <b>cerrar ${ymLabel(ym)}</b> (${n} de ${P.length} pasos hechos, unos 5 minutos).</span>

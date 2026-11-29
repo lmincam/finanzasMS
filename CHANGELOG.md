@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.40.1 — 29/11/2026
+- Inicio: ya no aparece el aviso «mes cerrado · Ver resumen»; el resumen está en Inicio › Cierre de mes.
+
 ## 5.40.0 — 29/11/2026 · Bloqueo con Face ID
 - Ajustes › Bloqueo con Face ID (Touch ID o huella en otros dispositivos): pide la cara al abrir la app y al volver tras el tiempo elegido (al salir, 1, 5 o 15 minutos). La biometría no sale del dispositivo (WebAuthn, como las llaves de acceso). Se activa por dispositivo; si falla, «Entrar con la contraseña».
 
