@@ -1586,3 +1586,19 @@ html,body{overflow-x:clip}
   .sn-t.active{background:color-mix(in srgb,#16a34a 14%,transparent);color:var(--txt);font-weight:700}
   .sn-aj{padding-left:8px;margin-top:6px;border-top:1px solid var(--line);border-radius:0;padding-top:12px}.sn-aj svg{width:18px;height:18px}
 }
+
+/* Inicio en el móvil: que Liquidez y Patrimonio se vean sin desplazar (con la fila de pestañas) */
+.mp-sub{display:none}
+@media (max-width:640px){
+  .subtabs{margin:-8px -4px 6px;padding:4px 4px}
+  .subtabs-in{gap:5px}
+  .subtabs-in button{padding:5px 12px;font-size:13px}
+  .mpick.mp2{flex-direction:column;height:auto;min-height:40px;padding:3px 8px;line-height:1.15}
+  .mpick.mp2 .mp-sub{display:block;font-size:11px;font-weight:500;color:var(--muted);text-transform:none}
+  #tab-dashboard .per-card:has(.mp2) .per-rng{display:none}
+  #tab-dashboard .per-top{row-gap:0}
+  #tab-dashboard .per-card{padding:7px 9px;gap:7px;margin-bottom:9px}
+  #tab-dashboard .kpi-grid{gap:9px}
+  #tab-dashboard .kpi-grid .kpi{padding-top:11px;padding-bottom:11px}
+  .kpi-wide .bal-calc{margin-top:4px;padding-top:4px}
+}

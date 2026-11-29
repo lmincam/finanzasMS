@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.39.2 — 29/11/2026 · Inicio entero de un vistazo
+- Móvil: pestañas más compactas, el rango del mes de nómina dentro del botón del mes y tarjetas algo más ajustadas: Liquidez y Patrimonio vuelven a verse sin desplazar (≈85 px recuperados).
+
 ## 5.39.1 — 29/11/2026
 - Inicio: quitada la pestaña «Calendario»; se abre con el botón 📅 del selector de periodo (y desde «Ir a…»).
 

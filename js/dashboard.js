@@ -34,10 +34,12 @@ function renderDashboard() {
   const p = S.period;
   const modes = [['mes', 'Mes'], ['2m', '2<span class="lg"> meses</span><span class="sm"> m</span>'], ['3m', '3<span class="lg"> meses</span><span class="sm"> m</span>'], ['6m', '6<span class="lg"> meses</span><span class="sm"> m</span>'], ['anio', 'Año'], ['custom', 'Rango']];
   // Selector de mes: ‹ [noviembre 2026] ›. El texto es un botón; encima va un <input type=month> invisible que abre el selector nativo.
-  const mesPick = (id, val, txt) => `<button type="button" class="mpick" data-action="mes-pick" data-id="${id}" data-v="${val}" aria-label="Elegir mes"><span>${txt}</span></button>`;
+  const mesPick = (id, val, txt, sub = '') => `<button type="button" class="mpick${sub ? ' mp2' : ''}" data-action="mes-pick" data-id="${id}" data-v="${val}" aria-label="Elegir mes"><span>${txt}</span>${sub ? `<small class="mp-sub">${sub}</small>` : ''}</button>`;
+  // En el móvil el rango del mes de nómina va dentro del botón del mes (ahorra una línea)
+  const rangoTxt = `${p.mode !== 'mes' && p.mode !== 'anio' ? periodLabel(months) + ' · ' : ''}${fmtDate(rangoCiclo(months[0]).ini).slice(0, 5)} – ${cicloAbierto(months[months.length - 1]) ? 'próxima nómina' : fmtDate(rangoCiclo(months[months.length - 1]).fin).slice(0, 5)}`;
   const inputs = p.mode === 'custom'
     ? `<div class="pin"><span class="small muted">De</span>${mesPick('p-from', p.from, ymLabel(p.from, true))}<span class="small muted">a</span>${mesPick('p-to', p.to, ymLabel(p.to, true))}</div>`
-    : `<div class="pin"><button class="btn sm ghost" data-action="period-shift" data-d="-1" aria-label="Anterior">‹</button>${mesPick('p-ref', p.ref, p.mode === 'anio' ? p.ref.slice(0, 4) : ymLabel(p.ref))}<button class="btn sm ghost" data-action="period-shift" data-d="1" aria-label="Siguiente">›</button></div>`;
+    : `<div class="pin"><button class="btn sm ghost" data-action="period-shift" data-d="-1" aria-label="Anterior">‹</button>${mesPick('p-ref', p.ref, p.mode === 'anio' ? p.ref.slice(0, 4) : ymLabel(p.ref), esc(rangoTxt))}<button class="btn sm ghost" data-action="period-shift" data-d="1" aria-label="Siguiente">›</button></div>`;
 
   // Datos para gráficos
   const chartMonths = months.length < 3 ? Array.from({ length: 6 }, (_, i) => addMonths(months[months.length - 1], i - 5)) : months;
