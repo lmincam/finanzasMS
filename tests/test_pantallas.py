@@ -142,3 +142,12 @@ def test_flujo_de_caja_ampliado_en_horizontal(app):
     assert inf['x'] > svg['x'] + svg['width'] - 2  # el detalle, a la derecha
     a.page.set_viewport_size({'width': 440, 'height': 956}); a.page.wait_for_timeout(300)
     assert a.page.locator('.modal-full.sk-horiz').count() == 0
+
+
+def test_seguros_coste_mensual_a_apartar(app):
+    a = app
+    a.ir('seguros')
+    t = a.texto('#tab-seguros')
+    assert 'Coste mensual total' in t and 'A apartar cada mes en anualidades' in t
+    esperado = a.ev("sum(S.seguros.filter(s => s.activo !== false && (FREQ_PAGO[s.forma_pago] || 1) < 12), s => seguroInfo(s).prima) / 12")
+    assert a.ev(f"fmtEUR({esperado})") in t

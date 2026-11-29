@@ -23,6 +23,9 @@ function renderSeguros() {
   const act = S.seguros.filter(s => s.activo !== false), inact = S.seguros.filter(s => s.activo === false);
   const infos = act.map(s => ({ s, x: seguroInfo(s) }));
   const total = sum(infos, o => o.x.prima);
+  // Lo que hay que apartar cada mes en la cuenta de anualidades: 1/12 de las pólizas que NO se pagan cada mes
+  const noMens = infos.filter(o => (FREQ_PAGO[o.s.forma_pago] || 1) < 12), mens = infos.filter(o => (FREQ_PAGO[o.s.forma_pago] || 1) === 12);
+  const apartar = sum(noMens, o => o.x.prima) / 12, directoMes = sum(mens, o => o.x.recibo);
   const prox = infos.filter(o => o.x.dias !== null && o.x.dias >= 0).sort((a, b) => a.x.dias - b.x.dias);
   const porTipo = Object.keys(TIPO_SEGURO).map(t => ({ t, items: infos.filter(o => (o.s.tipo || 'otro') === t) })).filter(g => g.items.length);
   const vencenPronto = infos.filter(o => o.x.dias !== null && o.x.dias <= 45);
@@ -38,8 +41,9 @@ function renderSeguros() {
       <button class="btn" data-action="seg-new">+ Seguro</button></div>
     ${!S.seguros.length ? `<div class="card"><div class="empty">Aún no has añadido ningún seguro.<br><br><button class="btn primary" data-action="seg-new">+ Añadir el primero</button><div class="small muted" style="margin-top:10px">Coche, hogar, vida, salud… La app te avisará antes de cada renovación.</div></div></div>` : ''}
     <div class="kpis" ${!S.seguros.length ? 'hidden' : ''}>
+      ${kpi('Coste anual total', fmtEUR(total), `${fmtEUR(total / 12)}/mes de media`, 'warn')}
+      ${kpi('Coste mensual total', fmtEUR(apartar), `A apartar cada mes en anualidades${mens.length ? ` · aparte, ${fmtEUR(directoMes)}/mes de pólizas mensuales que se cargan directas` : ''}`, 'navy', true)}
       ${kpi('Pólizas activas', fmtNum(act.length, 0), inact.length ? `${inact.length} dada(s) de baja` : '', 'navy')}
-      ${kpi('Coste anual total', fmtEUR(total), `<span class="seg-kpi-mes">${fmtEUR(total / 12)}/mes</span>`, 'warn', true)}
       ${prox.length ? kpi('Próximo vencimiento', fmtDate(prox[0].x.venc), `${esc(prox[0].s.nombre)} · en ${prox[0].x.dias} días`) : ''}
       ${vencenPronto.length ? kpi('Renovaciones en 45 días', fmtNum(vencenPronto.length, 0), 'Buen momento para comparar precios', 'warn') : ''}
     </div>

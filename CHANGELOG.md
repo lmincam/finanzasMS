@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.35.3 — 29/11/2026 · Coste mensual de seguros
+- Seguros: nuevo recuadro «Coste mensual total» junto al coste anual: lo que hay que pasar cada mes a la cuenta de anualidades (1/12 de las pólizas anuales, semestrales o trimestrales). Las pólizas que ya se pagan cada mes se indican aparte porque se cargan directas.
+
 ## 5.35.2 — 28/11/2026 · Flujo de caja más grande
 - Ampliado: el diagrama ocupa todo el hueco disponible y queda centrado en alto; el panel de detalle de la derecha es más estrecho.
 - Las etiquetas ocupan solo lo que mide su texto, así las franjas entre ingresos y gastos son mucho más largas (también en la tarjeta de Inicio).
