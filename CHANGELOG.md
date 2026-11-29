@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.39.3 — 29/11/2026
+- Inicio (móvil): tarjetas con su relleno original; Liquidez y Patrimonio quedan justo encima de la barra de menú.
+
 ## 5.39.2 — 29/11/2026 · Inicio entero de un vistazo
 - Móvil: pestañas más compactas, el rango del mes de nómina dentro del botón del mes y tarjetas algo más ajustadas: Liquidez y Patrimonio vuelven a verse sin desplazar (≈85 px recuperados).
 
