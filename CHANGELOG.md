@@ -1,5 +1,14 @@
 # Historial de versiones
 
+## 5.38.0 — 29/11/2026 · Análisis e informe PDF
+- Planificar › Análisis (nuevo), con cuatro secciones:
+  - Salud financiera: puntuación 0-100 (ahorro, endeudamiento, fondo de emergencia, presupuestos, gastos fijos e inversión) con consejo por componente; reparto ideal frente al real (editable); coste de vida mínimo y real e independencia financiera (regla del 4 %).
+  - Comercios: gasto de 12 meses por comercio con veces, frecuencia semanal, ticket medio, % y tendencia.
+  - Hijos: lo que cuestan (año, media mensual, por subcategoría) y su patrimonio con objetivo y aportación necesaria.
+  - Simuladores: amortizar o invertir, cambiar de coche, reducir ingresos (jornada/excedencia) y segundo hogar.
+- Inicio: una sola línea con la puntuación de salud financiera (enlaza al análisis).
+- Informe PDF del periodo elegido (botón 📄 en Inicio y en Análisis): 4 páginas A4 con KPIs, gráficas, conclusiones automáticas, categorías frente a presupuesto y periodo anterior, flujo de caja, mayores gastos, comercios, reparto ideal, patrimonio, préstamos, salud financiera y vencimientos.
+
 ## 5.37.0 — 29/11/2026 · Vencimientos y fondo de emergencia
 - Planificar › Vencimientos: calendario único con renovaciones de seguros, ITV y revisiones, fin de garantías, pagos previstos, última cuota de préstamos y metas, más los vencimientos propios que añadáis (fin de permanencia, IBI, DNI…). Filtros por tipo, avisos por urgencia y botón para llevarlos al calendario del iPhone (.ics con aviso previo y el día antes).
 - Inicio: tarjeta «Fondo de emergencia» encima de los datos del año: meses de gastos esenciales que cubre la liquidez disponible (sin anualidades ni inversiones), barra hacia el objetivo y lo que falta. Al tocarla: cómo se calcula, objetivo (3–12 meses) y qué categorías son esenciales.

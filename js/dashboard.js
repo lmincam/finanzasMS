@@ -72,7 +72,7 @@ function renderDashboard() {
       <div class="per-top">
         <div class="per-nav">${inputs}</div>
         <div class="per-rng" title="${mesNominaActivo() ? 'Mes de nómina: de un cobro al día antes del siguiente' : 'Meses naturales'}">${p.mode !== 'mes' && p.mode !== 'anio' ? `<b>${periodLabel(months)}</b>` : ''}<span>${fmtDate(rangoCiclo(months[0]).ini).slice(0, 5)} – ${cicloAbierto(months[months.length - 1]) ? 'próxima nómina' : fmtDate(rangoCiclo(months[months.length - 1]).fin).slice(0, 5)}</span></div>
-        <button class="per-cal-b" data-action="cal-open" data-noico title="Ver los gastos de cada día"><span class="emo">📅</span><span class="t">Calendario</span></button>
+        <span class="per-btns"><button class="per-cal-b" data-action="cal-open" data-noico title="Ver los gastos de cada día"><span class="emo">📅</span><span class="t">Calendario</span></button><button class="per-cal-b" data-action="informe-pdf" data-noico title="Informe PDF del periodo"><span class="emo">📄</span><span class="t">Informe</span></button></span>
       </div>
       <div class="per-chips" role="tablist">${modes.map(([k, l]) => `<button role="tab" data-action="period-mode" data-mode="${k}" class="${p.mode === k ? 'active' : ''}" aria-selected="${p.mode === k}">${l}</button>`).join('')}</div>
     </div>

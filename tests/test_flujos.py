@@ -463,3 +463,31 @@ def test_fondo_de_emergencia_en_inicio(app):
     a.page.click('.fe-card'); a.page.wait_for_timeout(150)
     a.page.select_option('.modal select[name="meses"]', '12'); a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(300)
     assert a.ev("cfgFondo().meses") == 12 and '12 meses' in a.texto('.fe-card')
+
+
+def test_analisis_salud_comercios_hijos_simuladores(app):
+    a = app
+    a.ir('analisis')
+    H = a.ev("saludFinanciera()")
+    assert 0 <= H['nota'] <= 100 and len(H['comps']) == 6
+    t = a.texto('#tab-analisis')
+    assert 'Reparto ideal frente al real' in t and 'COSTE DE VIDA MÍNIMO' in t.upper() and 'INDEPENDENCIA' in t.upper()
+    for sec, txt in [('comercios', 'comercio a comercio'), ('hijos', 'Hijos'), ('simul', 'Amortizar')]:
+        a.page.click(f'.an-pills [data-k="{sec}"]'); a.page.wait_for_timeout(150)
+        assert txt in a.texto('#tab-analisis')
+    assert 'Mercadona' in a.ev("analisisComercios(12).map(o => o.n).join(',')")
+    assert 'intereses ahorrados' in a.texto('.sm-res')
+    for k, txt in [('coche', 'Cuota'), ('jornada', 'Balance mensual'), ('casa2', 'Hipoteca')]:
+        a.page.click(f'.sm-pills [data-k="{k}"]'); a.page.wait_for_timeout(150)
+        assert txt in a.texto('.sm-res') and 'NaN' not in a.texto('.sm-res')
+    a.ir('dashboard')
+    assert a.page.locator('.an-mini').count() == 1
+
+
+def test_informe_pdf_vista_previa(app):
+    a = app
+    a.ir('dashboard')
+    a.page.click('[data-action="informe-pdf"]'); a.page.wait_for_timeout(400)
+    assert a.page.locator('.modal-full .ip').count() == 4
+    t = a.texto('#inf-root')
+    assert 'Conclusiones' in t and 'Flujo de caja' in t and 'Préstamos' in t and 'NaN' not in t and 'undefined' not in t
