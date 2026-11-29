@@ -1602,3 +1602,13 @@ html,body{overflow-x:clip}
   #tab-dashboard .kpi-grid .kpi{padding-top:14px;padding-bottom:14px}
   .kpi-wide .bal-calc{margin-top:4px;padding-top:4px}
 }
+
+/* Bloqueo con Face ID */
+#fid-lock{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px}
+body.fid-on{overflow:hidden}
+.fid-box{text-align:center;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.fid-logo{width:64px;height:64px;font-size:32px;border-radius:18px;margin-bottom:6px}
+.fid-box h2{margin:0}.fid-box p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.fid-btn{width:100%;justify-content:center;padding:13px;font-size:16px}
+.fid-err{min-height:18px;font-size:13px;color:var(--muted)}
+.fid-alt{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:10px}

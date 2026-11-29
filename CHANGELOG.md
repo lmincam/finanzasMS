@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.40.0 — 29/11/2026 · Bloqueo con Face ID
+- Ajustes › Bloqueo con Face ID (Touch ID o huella en otros dispositivos): pide la cara al abrir la app y al volver tras el tiempo elegido (al salir, 1, 5 o 15 minutos). La biometría no sale del dispositivo (WebAuthn, como las llaves de acceso). Se activa por dispositivo; si falla, «Entrar con la contraseña».
+
 ## 5.39.4 — 29/11/2026
 - Inicio › Presupuesto vs. gastado: solo salen las categorías con gasto en el periodo (el total de presupuesto sigue contando todas).
 

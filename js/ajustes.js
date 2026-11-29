@@ -14,6 +14,7 @@ function renderAjustes() {
       ${renderSesionCard()}
       ${renderAppCard()}
     </div>
+    ${typeof renderFaceIdCard === 'function' ? renderFaceIdCard() : ''}
 
     <div class="card ch-card"><div><h3>🩺 Revisar mis datos</h3><div class="small muted">Busca duplicados, transferencias sin pareja, devoluciones huérfanas, saldos imposibles y préstamos que no cuadran.</div></div>
       <button class="btn primary" data-action="chequeo-datos">Revisar ahora</button></div>
