@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 5.39.0 — 29/11/2026 · Nueva estructura, sin laberintos
+- 4 secciones, cada una responde a una pregunta y muestra siempre sus pestañas:
+  - Inicio (¿cómo vamos?): Resumen · Calendario · Análisis · Cierre de mes.
+  - Movimientos (¿qué ha pasado?): Movimientos · Presupuestos · Te deben.
+  - Patrimonio (¿qué tenemos?): Resumen · Inversiones · Inmuebles · Vehículos · Deudas · Seguros · Pertenencias · Evolución (antes ocultas tras los recuadros).
+  - Futuro (¿qué viene?): Vencimientos · Metas y previsión · Proyección · Simuladores · Notas.
+- Calendario, Cierre de mes, Te deben y Simuladores pasan a ser pestañas propias.
+- «+» abre un menú: gasto, ingreso, transferencia, importar extracto, vencimiento, meta, seguro o nota.
+- «Ir a…» (lupa arriba o Ctrl/⌘ K): busca cualquier pantalla o acción (anualidades, informe, ITV, chequeo…).
+- Ordenador ancho: menú lateral fijo con todas las secciones y pestañas a la vista.
+
 ## 5.38.1 — 29/11/2026 · Informe PDF directo y oscuro
 - El informe se genera directamente, sin vista previa ni pantallas sin salida. En iPhone aparece «Informe listo» con el botón «Guardar o compartir» (Archivos, WhatsApp, Mail…); en el ordenador se descarga.
 - Diseño oscuro en las 4 páginas, gráficas incluidas.

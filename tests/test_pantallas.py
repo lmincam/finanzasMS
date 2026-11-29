@@ -30,8 +30,8 @@ def test_detalles_y_subvistas(app):
         assert a.page.locator('.det-mov').count() > 0
         a.page.click('[data-action="det-close"]'); a.page.wait_for_timeout(100)
     a.page.click('[data-action="cal-open"]'); a.page.wait_for_timeout(150)
-    assert a.page.locator('.cal-month').count() == 1
-    a.page.click('[data-action="cal-close"]'); a.page.wait_for_timeout(100)
+    assert a.ev('S.tab') == 'calendario' and a.page.locator('.cal-month').count() == 1
+    a.ir('dashboard')
     for k in ['ingresos', 'gastos', 'ahorro', 'tasa-ahorro', 'inversion', 'patrimonio', 'liquidez', 'presupuesto', 'anio']:
         a.page.click(f'[data-action="kpi-info"][data-k="{k}"]'); a.page.wait_for_timeout(80)
         assert a.page.locator('.modal .exp').count() == 1, k
@@ -61,13 +61,25 @@ def test_navegacion_movil(movil):
     assert a.page.locator('#bottomnav .bn-plus').count() == 1
     a.page.click('#bottomnav [data-action="sec"][data-sec="patrimonio"]'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'patrimonio'
-    assert a.ev("document.querySelector('#subtabs').hidden") is True
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Inversiones', 'Inmuebles', 'Vehículos', 'Deudas', 'Seguros', 'Pertenencias', 'Evolución']
     a.page.click('.pz-box[data-k="vehiculos"]'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'vehiculos'
-    a.page.click('.sub-back button[data-tab="patrimonio"]'); a.page.wait_for_timeout(200)
-    assert a.ev('S.tab') == 'patrimonio'
+    a.page.click('#bottomnav [data-action="sec"][data-sec="inicio"]'); a.page.wait_for_timeout(200)
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Calendario', 'Análisis', 'Cierre de mes']
+    a.page.click('#bottomnav [data-action="sec"][data-sec="movimientos"]'); a.page.wait_for_timeout(200)
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Movimientos', 'Presupuestos', 'Te deben']
     a.page.click('#bottomnav [data-action="sec"][data-sec="planificar"]'); a.page.wait_for_timeout(200)
-    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Presupuestos', 'Análisis', 'Seguros', 'Vencimientos', 'Previsión y metas', 'Proyección', 'Notas']
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Vencimientos', 'Metas y previsión', 'Proyección', 'Simuladores', 'Notas']
+    assert 'Futuro' in a.texto('#bottomnav')
+    # Menú «+» y buscador «Ir a…»
+    a.page.click('#bottomnav .bn-plus'); a.page.wait_for_timeout(150)
+    assert a.page.locator('.mm-it').count() == 8
+    a.page.click('.modal-x'); a.page.wait_for_timeout(100)
+    a.ev("Actions['ir-a']()"); a.page.wait_for_timeout(100)
+    a.page.fill('#ira-q', 'anualidades'); a.page.wait_for_timeout(100)
+    assert 'Anualidades' in a.texto('#ira-res')
+    a.page.fill('#ira-q', 'vehic'); a.page.keyboard.press('Enter'); a.page.wait_for_timeout(200)
+    assert a.ev('S.tab') == 'vehiculos'
 
 
 def test_modo_oscuro(abrir):
@@ -151,3 +163,14 @@ def test_seguros_coste_mensual_a_apartar(app):
     assert 'COSTE MENSUAL TOTAL' in t.upper() and 'A apartar cada mes en anualidades' in t
     esperado = a.ev("sum(S.seguros.filter(s => s.activo !== false && (FREQ_PAGO[s.forma_pago] || 1) < 12), s => seguroInfo(s).prima) / 12")
     assert a.ev(f"fmtEUR({esperado})") in t
+
+
+def test_menu_lateral_en_ordenador(app):
+    a = app
+    a.page.set_viewport_size({'width': 1400, 'height': 900}); a.ir('dashboard'); a.page.wait_for_timeout(200)
+    assert a.page.locator('#sidenav').is_visible() and not a.page.locator('#tabs').is_visible()
+    assert a.page.locator('#sidenav .sn-t').count() >= 20   # todas las pestañas a la vista
+    a.page.click('#sidenav .sn-t[data-tab="vencimientos"]'); a.page.wait_for_timeout(200)
+    assert a.ev('S.tab') == 'vencimientos'
+    for t in ['calendario', 'cierre', 'pendientes', 'simuladores']:
+        a.ir(t); assert 'Error al pintar' not in a.texto(f'#tab-{t}')

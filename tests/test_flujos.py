@@ -5,7 +5,7 @@ def test_gasto_tras_conciliar_resta(app):
     a = app
     a.ir('cuentas')
     a.page.click('.acc-card[data-id="c"]'); a.page.click('.modal [data-op="cuenta-conciliar"]'); a.page.fill('.modal [name="saldo"]', '150'); a.page.click('.modal [type=submit]'); a.page.wait_for_timeout(250)
-    a.page.click('.nav-plus'); a.page.fill('#q-imp', '12,50'); a.page.fill('#q-concepto', 'Panadería'); a.page.click('#q-form [type=submit]'); a.page.wait_for_timeout(250)
+    a.page.click('[data-action="plus-menu"]:visible >> nth=0'); a.page.click('.mm-it[data-i="0"]'); a.page.fill('#q-imp', '12,50'); a.page.fill('#q-concepto', 'Panadería'); a.page.click('#q-form [type=submit]'); a.page.wait_for_timeout(250)
     assert a.ev("Calc.saldo(cuentaById('c'))") == 137.5
 
 
@@ -24,7 +24,7 @@ def test_cierre_de_mes(app):
     a.page.click('.cz-banner [data-action="cierre-open"]'); a.page.wait_for_timeout(250)
     assert a.page.locator('.cz-paso').count() >= 5
     a.page.click('[data-action="cierre-cerrar"]'); a.page.wait_for_timeout(300)
-    assert 'Mes cerrado' in a.texto('#tab-dashboard')
+    assert a.ev('S.tab') == 'cierre' and 'Mes cerrado' in a.texto('#tab-cierre')
 
 
 def test_menu_de_movimiento(movil):
@@ -233,7 +233,7 @@ def test_foto_de_perfil(app, tmp_path):
     a.page.set_input_files('#av-file', str(png)); a.page.wait_for_timeout(600)
     assert a.page.locator('#user-chip img').count() == 1                  # la foto sale en el círculo de arriba
     assert a.page.locator('#tabs [data-sec="ajustes"]').count() == 0      # Ajustes ya no está en la barra
-    assert a.page.locator('#tabs .nav-plus').count() == 1                 # + en medio de la barra
+    assert a.page.locator('[data-action="plus-menu"]').count() >= 1      # botón «+ Añadir»
 
 
 def test_notas(app):
@@ -472,9 +472,10 @@ def test_analisis_salud_comercios_hijos_simuladores(app):
     assert 0 <= H['nota'] <= 100 and len(H['comps']) == 6
     t = a.texto('#tab-analisis')
     assert 'Reparto ideal frente al real' in t and 'COSTE DE VIDA MÍNIMO' in t.upper() and 'INDEPENDENCIA' in t.upper()
-    for sec, txt in [('comercios', 'comercio a comercio'), ('hijos', 'Hijos'), ('simul', 'Amortizar')]:
+    for sec, txt in [('comercios', 'comercio a comercio'), ('hijos', 'Hijos')]:
         a.page.click(f'.an-pills [data-k="{sec}"]'); a.page.wait_for_timeout(150)
         assert txt in a.texto('#tab-analisis')
+    a.ir('simuladores')
     assert 'Mercadona' in a.ev("analisisComercios(12).map(o => o.n).join(',')")
     assert 'intereses ahorrados' in a.texto('.sm-res')
     for k, txt in [('coche', 'Cuota'), ('jornada', 'Balance mensual'), ('casa2', 'Hipoteca')]:

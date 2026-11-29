@@ -33,18 +33,18 @@ const TIPO_ACTIVO = { fondo: 'Fondo de inversión', etf: 'ETF', accion: 'Acción
 const CLASE_ACTIVO = { renta_variable: 'Renta variable', renta_fija: 'Renta fija', monetario: 'Monetario', liquidez: 'Liquidez', inmobiliario: 'Inmobiliario', materias_primas: 'Materias primas / oro', cripto: 'Cripto', otro: 'Otro' };
 const PALETTE = ['#1e3a8a', '#0891b2', '#16a34a', '#ca8a04', '#dc2626', '#7c3aed', '#db2777', '#ea580c', '#0d9488', '#64748b'];
 const TABS = [
-  ['dashboard', 'Resumen'], ['cuentas', 'Cuentas y movimientos'], ['planificacion', 'Previsión y metas'], ['patrimonio', 'Patrimonio'],
+  ['dashboard', 'Resumen'], ['calendario', 'Calendario'], ['cierre', 'Cierre de mes'], ['cuentas', 'Movimientos'], ['pendientes', 'Te deben'], ['simuladores', 'Simuladores'], ['planificacion', 'Metas y previsión'], ['patrimonio', 'Resumen'],
   ['inversiones', 'Inversiones'], ['inmuebles', 'Inmuebles'], ['vehiculos', 'Vehículos'], ['pertenencias', 'Pertenencias'], ['notas', 'Notas'], ['deudas', 'Deudas'], ['seguros', 'Seguros'], ['vencimientos', 'Vencimientos'], ['analisis', 'Análisis'],
   ['futuro', 'Proyección'], ['auditoria', 'Evolución'],
   ['categorias', 'Presupuestos'], ['ajustes', 'Ajustes']
 ];
 /** Navegación en 5 secciones (barra inferior en el móvil, superior en el ordenador). Cada sección agrupa pestañas. */
 const SECCIONES = [
-  { k: 'inicio', l: 'Inicio', i: 'home', tabs: ['dashboard'] },
-  { k: 'movimientos', l: 'Movimientos', i: 'arrows', tabs: ['cuentas'] },
-  // Patrimonio: se entra por el resumen y desde sus recuadros a cada apartado (sin sub-pestañas)
-  { k: 'patrimonio', l: 'Patrimonio', i: 'wallet', tabs: ['patrimonio', 'inversiones', 'inmuebles', 'vehiculos', 'pertenencias', 'deudas', 'auditoria'], resumen: 'patrimonio' },
-  { k: 'planificar', l: 'Planificar', i: 'target', tabs: ['categorias', 'analisis', 'seguros', 'vencimientos', 'planificacion', 'futuro', 'notas'] },
+  // Cada sección responde a UNA pregunta; dentro, sus pestañas siempre visibles
+  { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'calendario', 'analisis', 'cierre'] },
+  { k: 'movimientos', l: 'Movimientos', i: 'arrows', q: '¿Qué ha pasado con el dinero?', tabs: ['cuentas', 'categorias', 'pendientes'] },
+  { k: 'patrimonio', l: 'Patrimonio', i: 'wallet', q: '¿Qué tenemos?', tabs: ['patrimonio', 'inversiones', 'inmuebles', 'vehiculos', 'deudas', 'seguros', 'pertenencias', 'auditoria'] },
+  { k: 'planificar', l: 'Futuro', i: 'target', q: '¿Qué viene?', tabs: ['vencimientos', 'planificacion', 'futuro', 'simuladores', 'notas'] },
   { k: 'ajustes', l: 'Ajustes', i: 'sliders', tabs: ['ajustes'] }
 ];
 const seccionDe = tab => SECCIONES.find(s => s.tabs.includes(tab)) || SECCIONES[0];

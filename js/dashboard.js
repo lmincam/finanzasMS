@@ -24,9 +24,7 @@ function snapshotBanner() {
 function renderDashboard() {
   const el = $('#tab-dashboard');
   const months = periodMonths();
-  if (S.dashCierre) return renderCierre(el, S.dashCierre);
   if (S.dashDet) return renderDetalle(el, months);
-  if (S.dashCal) return renderCalendario(el, months);
   const st = periodStats(months);
   const P = Calc.patrimonio();
   // Tasa de ahorro: lo que de verdad has pasado a cuentas de ahorro (neto), no lo que sobra en la cuenta

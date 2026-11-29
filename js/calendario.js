@@ -108,7 +108,7 @@ function renderCalendario(el, months) {
   const nav = p.mode === 'custom' ? '' : `<button class="btn sm ghost" data-action="period-shift" data-d="-1" title="Anterior">‹</button><button class="btn sm ghost" data-action="period-shift" data-d="1" title="Siguiente">›</button>`;
   el.innerHTML = `
     <div class="card period">
-      <button class="btn sm" data-action="cal-close">← Inicio</button>
+
       ${nav}
       <div class="period-label">📅 ${periodLabel(months)}</div>
       <div class="sp"></div>
@@ -123,7 +123,7 @@ function renderCalendario(el, months) {
 
 Object.assign(Changes, { 'cal-fijos': el => { S.calFijos = el.checked; render(); } });
 Object.assign(Actions, {
-  'cal-open': () => { S.dashCal = true; S.dashDet = null; render(); window.scrollTo(0, 0); },
-  'cal-close': () => { S.dashCal = false; S.calSel = null; render(); },
+  'cal-open': () => { S.dashCal = false; S.dashDet = null; Actions.tab({ dataset: { tab: 'calendario' } }); },
+  'cal-close': () => { S.dashCal = false; S.calSel = null; Actions.tab({ dataset: { tab: 'dashboard' } }); },
   'cal-dia': el => { const f = el.dataset.f || null; S.calSel = S.calSel === f ? null : f; render(); const c = document.querySelector('.cd-card'); if (f && c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });

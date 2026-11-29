@@ -16,21 +16,26 @@ function renderTabs() {
   // Ordenador: igual que en el móvil — Ajustes se abre desde el círculo del usuario y el + va en medio de la barra
   const visibles = SECCIONES.filter(x => x.k !== 'ajustes');
   $('#tabs').innerHTML = `<div class="nav-l">${visibles.slice(0, 2).map(x => btnSec(x, 'nav-sec')).join('')}</div>`
-    + `<button class="nav-plus" data-action="quick-open" data-tipo="gasto" aria-label="Registrar movimiento" title="Registrar un movimiento">${icono('plus')}</button>`
+    + `<button class="nav-plus" data-action="plus-menu" aria-label="Añadir" title="Añadir (gasto, ingreso, transferencia, vencimiento…)">${icono('plus')}</button>`
     + `<div class="nav-r">${visibles.slice(2).map(x => btnSec(x, 'nav-sec')).join('')}</div>`;
   const bn = $('#bottomnav');
   if (bn) bn.innerHTML = SECCIONES.slice(0, 2).map(x => btnSec(x, 'bn-item')).join('')
-    + `<button class="bn-plus" data-action="quick-open" data-tipo="gasto" aria-label="Registrar movimiento">${icono('plus')}</button>`
+    + `<button class="bn-plus" data-action="plus-menu" aria-label="Añadir">${icono('plus')}</button>`
     + SECCIONES.slice(2).filter(x => x.k !== 'ajustes').map(x => btnSec(x, 'bn-item')).join('');
   const uc = $('#user-chip'); if (uc) uc.classList.toggle('active', S.tab === 'ajustes');
   const sub = $('#subtabs');
-  if (sub && sec.resumen) {
-    // Secciones con resumen: sin pestañas; en cada apartado, una barra para volver al resumen
-    sub.hidden = S.tab === sec.resumen;
-    sub.innerHTML = S.tab === sec.resumen ? '' : `<div class="subtabs-in sub-back"><button data-action="tab" data-tab="${sec.resumen}">${esc(sec.l)}</button><span class="sb-sep">›</span><span class="sb-cur">${esc(nombre(S.tab))}</span></div>`;
-  } else if (sub) { sub.hidden = sec.tabs.length < 2;
+  if (sub) { sub.hidden = sec.tabs.length < 2;
     sub.innerHTML = sec.tabs.length < 2 ? '' : `<div class="subtabs-in">${sec.tabs.map(k => `<button class="${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`;
     const act = sub.querySelector('.active'); if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  // Ordenador ancho: menú lateral con todas las secciones y sus pestañas a la vista
+  const sn = $('#sidenav');
+  document.body.classList.add('con-sidenav');
+  const hdr = document.querySelector('.topbar'); if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.getBoundingClientRect().height + 'px');
+  if (sn) sn.innerHTML = `<button class="sn-plus" data-action="plus-menu">${icono('plus')}<span>Añadir</span></button>
+    <button class="sn-buscar" data-action="ir-a">${icono('search')}<span>Ir a…</span><kbd>Ctrl K</kbd></button>
+    ${SECCIONES.filter(x => x.k !== 'ajustes').map(x => `<div class="sn-sec ${x.k === sec.k ? 'on' : ''}"><button class="sn-h" data-action="sec" data-sec="${x.k}">${icono(x.i)}<span>${esc(x.l)}</span></button><div class="sn-q">${esc(x.q || '')}</div>
+      ${x.tabs.map(k => `<button class="sn-t ${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`).join('')}
+    <button class="sn-t sn-aj ${S.tab === 'ajustes' ? 'active' : ''}" data-action="tab" data-tab="ajustes">${icono('sliders')}<span>Ajustes</span></button>`;
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + S.tab));
 }
 function openMenu() { const d = $('#drawer'); if (!d) return; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); document.body.classList.add('no-scroll'); }
@@ -54,7 +59,7 @@ function render() {
 Object.assign(Actions, {
   tab: el => { closeMenu(); if (el.dataset.tab !== S.tab) { S.invSim = false; S.invSel = null; } S.tab = el.dataset.tab; history.replaceState(null, '', '#' + S.tab); render(); window.scrollTo({ top: 0 }); },
   sec: el => { const x = SECCIONES.find(s => s.k === el.dataset.sec); if (!x) return;
-    const destino = x.resumen || (x.k === seccionDe(S.tab).k ? x.tabs[0] : (S.ultimaSub[x.k] || x.tabs[0]));
+    const destino = x.k === seccionDe(S.tab).k ? x.tabs[0] : (S.ultimaSub[x.k] || x.tabs[0]);
     if (x.k === 'inicio') { S.dashCal = false; S.dashDet = null; S.dashCierre = null; }
     S.tab = destino; history.replaceState(null, '', '#' + S.tab); render(); window.scrollTo({ top: 0 }); },
   'menu-open': () => openMenu(),

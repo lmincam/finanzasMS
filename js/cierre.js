@@ -153,8 +153,9 @@ function renderCierre(el, ym) {
 }
 
 Object.assign(Actions, {
-  'cierre-open': el => { S.dashCierre = el.dataset.ym; S.dashCal = false; S.dashDet = null; if (S.tab !== 'dashboard') { S.tab = 'dashboard'; history.replaceState(null, '', '#dashboard'); } render(); window.scrollTo(0, 0); },
-  'cierre-close': () => { S.dashCierre = null; render(); },
+  'cierre-open': el => { S.dashCierre = el.dataset.ym; S.dashCal = false; S.dashDet = null; Actions.tab({ dataset: { tab: 'cierre' } }); },
+  'cierre-mes': el => { S.dashCierre = addMonths(S.dashCierre || addMonths(mesActual(), -1), +el.dataset.d); if (S.dashCierre > mesActual()) S.dashCierre = mesActual(); render(); },
+  'cierre-close': () => { S.dashCierre = null; Actions.tab({ dataset: { tab: 'dashboard' } }); },
   'cierre-cerrar': async el => {
     const ym = el.dataset.ym, all = { ...cierres() };
     all[ym] = { ...(all[ym] || {}), cerrado: new Date().toISOString(), resumen: resumenCierre(ym) };
