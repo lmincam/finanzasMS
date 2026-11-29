@@ -1422,3 +1422,18 @@ html,body{overflow-x:clip}
 .sk-zoom{display:flex;align-items:center;justify-content:center}
 .sk-zoom>svg{flex:none;max-width:none}
 .modal-full.sk-horiz .zi-t{font-size:14.5px}
+
+/* Guía de categorías */
+.gc-q{width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--txt);font:inherit;font-size:15px}
+.gc-res{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.gc-hit{padding:8px 10px;border-radius:10px;background:var(--card2)}
+.gc-falta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}
+.gc-reglas{background:var(--card2);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.5}
+.gc-reglas ol{margin:6px 0 0;padding-left:20px}
+.gc-grp{border-top:1px solid var(--line);padding:6px 0}
+.gc-grp summary{display:flex;justify-content:space-between;cursor:pointer;padding:4px 2px;list-style:none}
+.gc-grp summary::-webkit-details-marker{display:none}
+.gc-sub{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:10px;padding:5px 4px 5px 14px;font-size:13.5px}
+.gc-sub span{color:var(--muted)}
+.gc-lista{margin:8px 0;padding-left:18px;max-height:40vh;overflow:auto;font-size:13.5px}
+@media (max-width:640px){.gc-sub{grid-template-columns:1fr;gap:1px}}

@@ -417,3 +417,22 @@ def test_exportar_informe_csv_y_cambios(app):
     lineas = csv.strip().split('\n')
     assert lineas[0].lstrip('﻿').startswith('fecha,mes_nomina,tipo,categoria')
     assert len(lineas) == a.ev("S.movimientos.length") + 1
+
+
+def test_guia_categorias_buscador_y_completar(app):
+    a = app
+    a.ir('categorias')
+    a.page.fill('#gc-q', 'itv'); a.page.wait_for_timeout(100)
+    assert 'ITV e impuesto de circulación' in a.texto('#gc-res')
+    a.page.fill('#gc-q', 'glovo'); a.page.wait_for_timeout(100)
+    assert 'Comida a domicilio' in a.texto('#gc-res')
+    antes = a.ev("S.categorias.length")
+    a.page.click('[data-action="guia-completar"]'); a.page.wait_for_timeout(200)
+    a.page.click('.modal [data-c="1"]'); a.page.wait_for_timeout(500)
+    # No duplica lo que ya existe (Vivienda, Hipoteca, Alimentación, Supermercado, Restaurantes…)
+    assert a.ev("S.categorias.filter(c => c.nombre === 'Vivienda').length") == 1
+    assert a.ev("S.categorias.filter(c => c.nombre === 'Hipoteca').length") == 1
+    assert a.ev("S.categorias.filter(c => c.nombre === 'Restaurantes y bares').length") == 1
+    assert a.ev("S.categorias.length") > antes + 50
+    assert a.ev("faltanCategorias().nuevasRaices.length + faltanCategorias().nuevasSubs.length") == 0
+    assert 'Tenéis todas las categorías' in a.texto('.gc-card')

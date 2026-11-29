@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 5.36.0 — 29/11/2026 · Guía de categorías
+- Presupuestos: buscador «¿Dónde meto este gasto?» (escribe qué es o dónde lo compraste y te dice categoría y subcategoría).
+- Guía completa: árbol detallado de 17 categorías de gasto y 5 de ingreso con qué incluye cada subcategoría, y reglas de oro para no dudar.
+- «Completar mis categorías»: crea solo las que falten del árbol; nunca borra, mueve ni renombra las vuestras.
+
 ## 5.35.3 — 29/11/2026 · Coste mensual de seguros
 - Seguros: nuevo recuadro «Coste mensual total» junto al coste anual: lo que hay que pasar cada mes a la cuenta de anualidades (1/12 de las pólizas anuales, semestrales o trimestrales). Las pólizas que ya se pagan cada mes se indican aparte porque se cargan directas.
 

@@ -50,6 +50,7 @@ function renderCategorias() {
       <div class="cat-list">${roots.map(r => `<div class="cat-grp">${row(r, 0)}${childrenOf(r.id).map(c => row(c, 1)).join('')}</div>`).join('') || '<div class="empty">Sin categorías</div>'}</div></div>`;
   };
   el.innerHTML = `<div class="section-head"><div><h2>Presupuestos</h2></div></div>
+    ${renderGuiaCatCard()}
     <div class="grid-2e">${col('gasto')}${col('ingreso')}</div>
     ${renderReglasCard()}`;
 }
