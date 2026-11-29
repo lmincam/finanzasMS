@@ -484,10 +484,14 @@ def test_analisis_salud_comercios_hijos_simuladores(app):
     assert a.page.locator('.an-mini').count() == 1
 
 
-def test_informe_pdf_vista_previa(app):
+def test_informe_pdf_directo_sin_vista_previa(app):
     a = app
     a.ir('dashboard')
-    a.page.click('[data-action="informe-pdf"]'); a.page.wait_for_timeout(400)
-    assert a.page.locator('.modal-full .ip').count() == 4
-    t = a.texto('#inf-root')
-    assert 'Conclusiones' in t and 'Flujo de caja' in t and 'Préstamos' in t and 'NaN' not in t and 'undefined' not in t
+    a.ev("window.print = () => { window._impreso = true; }")
+    a.page.click('[data-action="informe-pdf"]'); a.page.wait_for_timeout(1200)
+    assert a.page.locator('.modal-full').count() == 0  # sin vista previa
+    # Sin las librerías (aquí no hay internet) cae a la impresión, con las 4 páginas en oscuro
+    assert a.ev("window._impreso === true") or a.page.locator('.inf-off .ip').count() == 4
+    html = a.ev("htmlInforme(periodMonths())")
+    assert html.count('class="ip"') == 4 and 'NaN' not in html and 'undefined' not in html
+    assert a.ev("getComputedStyle(Object.assign(document.body.appendChild(document.createElement('div')), {className: 'ip'})).backgroundColor") == 'rgb(11, 18, 32)'

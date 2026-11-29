@@ -99,7 +99,7 @@ function htmlInforme(months) {
   ${pie}</div></div>
 
   <div class="ip"><div class="ip-in">${cab(3)}
-    <h2>Flujo de caja</h2><div class="ip-sk">${sk ? sk.svg : ''}</div>
+    <h2>Flujo de caja</h2><div class="ip-sk">${sk ? sk.svg.replace(/class="sk-n"/g, 'class="sk-n" fill="#f1f5f9" font-family="system-ui,-apple-system,sans-serif" font-weight="600"').replace(/class="sk-v"/g, 'class="sk-v" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif"').replace(/fill-opacity=".28"/g, 'fill-opacity=".45"') : ''}</div>
     <div class="ip-2">
       <div><h2>10 mayores gastos</h2><table class="ip-t sm"><tbody>${topG.map(m => `<tr><td>${fmtDate(m.fecha).slice(0, 5)}</td><td>${esc(String(m.concepto || '').slice(0, 28))}</td><td>${fmtEUR(-num(m.importe), 0)}</td></tr>`).join('')}</tbody></table></div>
       <div><h2>Comercios donde más</h2><table class="ip-t sm"><tbody>${topC.map(o => `<tr><td>${esc(o.n)}</td><td>${o.k}×</td><td>${fmtEUR(o.v, 0)}</td></tr>`).join('')}</tbody></table></div></div>
@@ -120,48 +120,62 @@ function pintarGraficasInforme(root, months) {
   if (!window.Chart) return;
   const nM = months.length, cm = nM < 3 ? Array.from({ length: 6 }, (_, i) => addMonths(months[nM - 1], i - 5)) : months;
   const pm = cm.map(ym => periodStats([ym]));
-  const base = { animation: false, responsive: false, devicePixelRatio: 2, plugins: { legend: { labels: { color: '#334155', font: { size: 11 } } } } };
+  const base = { animation: false, responsive: false, devicePixelRatio: 2, plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } } };
   const b = root.querySelector('#inf-barras');
   if (b) new Chart(b, { type: 'bar', data: { labels: cm.map(m => ymLabel(m, true)), datasets: [
     { label: 'Ingresos', data: pm.map(s => round2(s.ingresos)), backgroundColor: '#16a34a', borderRadius: 4 },
     { label: 'Gastos', data: pm.map(s => round2(s.gastosCaja)), backgroundColor: '#dc2626', borderRadius: 4 },
-    { type: 'line', label: 'Ahorro e inversión', data: pm.map(s => round2(s.aport.ahorro + s.aport.inversion)), borderColor: '#0f1f3a', backgroundColor: '#0f1f3a', tension: .3 }] },
-    options: { ...base, scales: { y: { ticks: { color: '#475569', callback: v => fmtNum(v, 0) + ' €' }, grid: { color: '#e2e8f0' } }, x: { ticks: { color: '#475569' }, grid: { display: false } } } } });
+    { type: 'line', label: 'Ahorro e inversión', data: pm.map(s => round2(s.aport.ahorro + s.aport.inversion)), borderColor: '#e2e8f0', backgroundColor: '#e2e8f0', tension: .3 }] },
+    options: { ...base, scales: { y: { ticks: { color: '#94a3b8', callback: v => fmtNum(v, 0) + ' €' }, grid: { color: '#1e293b' } }, x: { ticks: { color: '#94a3b8' }, grid: { display: false } } } } });
   const d = root.querySelector('#inf-dona'), st = periodStats(months), don = donutDe(st).slice(0, 10);
-  if (d && don.length) new Chart(d, { type: 'doughnut', data: { labels: don.map(nombreDonut), datasets: [{ data: don.map(x => round2(x.v)), backgroundColor: don.map((x, i) => colorDonut(x, i)), borderWidth: 2, borderColor: '#fff' }] },
+  if (d && don.length) new Chart(d, { type: 'doughnut', data: { labels: don.map(nombreDonut), datasets: [{ data: don.map(x => round2(x.v)), backgroundColor: don.map((x, i) => colorDonut(x, i)), borderWidth: 2, borderColor: '#111a2e' }] },
     options: { ...base, cutout: '58%', plugins: { legend: { display: false } } } });
 }
 
-async function generarPDF(root, boton) {
-  const paginas = [...root.querySelectorAll('.ip')]; if (!paginas.length) return;
-  const txt = boton ? boton.textContent : ''; if (boton) { boton.disabled = true; boton.textContent = 'Generando…'; }
-  try {
-    for (const src of LIBS_PDF) await cargarScript(src);
-    const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
-    for (let i = 0; i < paginas.length; i++) {
-      const cv = await window.html2canvas(paginas[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 820 });
-      if (i) pdf.addPage();
-      pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
-    }
-    const nombre = `informe-fimisan-${periodMonths()[0]}${periodMonths().length > 1 ? '_' + periodMonths().slice(-1)[0] : ''}.pdf`, blob = pdf.output('blob'), file = new File([blob], nombre, { type: 'application/pdf' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Informe financiero' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('Informe PDF descargado ✓', 'ok');
-  } catch (e) {
-    console.warn(e); toast('No se pudo crear el PDF aquí: se abre la impresión; elige «Guardar como PDF».', 'warn', 7000);
-    document.body.classList.add('imprimiendo-informe'); setTimeout(() => { window.print(); document.body.classList.remove('imprimiendo-informe'); }, 300);
-  } finally { if (boton) { boton.disabled = false; boton.textContent = txt; } }
+const esIOSInf = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/** Entrega el PDF: en iPhone con la hoja de compartir (Guardar en Archivos, WhatsApp…), que necesita un toque;
+    en el ordenador se descarga directamente. Nunca abre una pestaña nueva (en la app instalada no tiene salida). */
+function entregarPDF(blob, nombre) {
+  const file = new File([blob], nombre, { type: 'application/pdf' });
+  const puedeCompartir = navigator.canShare && navigator.canShare({ files: [file] });
+  if (esIOSInf() && puedeCompartir) {
+    const m = modal(`<h3>📄 Informe listo</h3><p class="small muted" style="margin:4px 0 14px">${esc(nombre)} · ${fmtNum(blob.size / 1024, 0)} KB</p>
+      <div class="actions"><button class="btn ghost" data-close>Cerrar</button><button class="btn primary" id="inf-share">Guardar o compartir</button></div>`);
+    m.el.querySelector('[data-close]').onclick = () => m.close();
+    m.el.querySelector('#inf-share').onclick = async () => { try { await navigator.share({ files: [file], title: 'Informe financiero' }); m.close(); } catch (e) { if (!e || e.name !== 'AbortError') toast('No se pudo compartir: ' + (e.message || e), 'err'); } };
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  toast('Informe PDF descargado ✓', 'ok');
 }
 
-Actions['informe-pdf'] = () => {
-  const months = periodMonths();
-  const m = modal(`<div class="zoom-tit"><h3>📄 Informe · ${periodLabel(months)}</h3><button class="btn sm primary" id="inf-pdf">Descargar PDF</button></div>
-    <div class="small muted" style="margin:-4px 0 8px">Del periodo elegido en Inicio. Para otro periodo, cámbialo allí y vuelve a abrir el informe.</div>
-    <div class="inf-prev"><div class="inf-root" id="inf-root">${htmlInforme(months)}</div></div>`);
-  m.el.classList.add('modal-full'); m.el.parentElement.classList.add('modal-back-full');
-  const root = m.el.querySelector('#inf-root');
-  pintarGraficasInforme(root, months);
-  const ajustar = () => { const w = m.el.querySelector('.inf-prev').clientWidth, k = Math.min(1, (w - 4) / 794); root.style.transform = `scale(${k})`; root.style.margin = k < 1 ? '0' : '0 auto'; root.parentElement.style.height = (root.scrollHeight * k) + 'px'; };
-  ajustar(); window.addEventListener('resize', ajustar);
-  m.el.querySelector('#inf-pdf').onclick = e => { root.style.transform = 'none'; generarPDF(root, e.currentTarget).finally(ajustar); };
+let _generandoInf = false;
+Actions['informe-pdf'] = async () => {
+  if (_generandoInf) return; _generandoInf = true;
+  const months = periodMonths(), cont = document.createElement('div');
+  cont.className = 'inf-root inf-off'; cont.innerHTML = htmlInforme(months);
+  document.body.appendChild(cont);
+  const aviso = toast('Generando el informe PDF…', 'ok', 20000);
+  try {
+    pintarGraficasInforme(cont, months);
+    for (const src of LIBS_PDF) await cargarScript(src);
+    const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const paginas = [...cont.querySelectorAll('.ip')];
+    for (let i = 0; i < paginas.length; i++) {
+      const cv = await window.html2canvas(paginas[i], { scale: 2, backgroundColor: '#0b1220', useCORS: true, logging: false, windowWidth: 820 });
+      if (i) pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+    }
+    const nombre = `informe-fimisan-${months[0]}${months.length > 1 ? '_' + months[months.length - 1] : ''}.pdf`;
+    if (aviso && aviso.remove) aviso.remove();
+    entregarPDF(pdf.output('blob'), nombre);
+    cont.remove();
+  } catch (e) {
+    console.warn(e); if (aviso && aviso.remove) aviso.remove();
+    toast('No se pudo crear el PDF: se abre la impresión; elige «Guardar como PDF».', 'warn', 7000);
+    document.body.classList.add('imprimiendo-informe');
+    const fin = () => { document.body.classList.remove('imprimiendo-informe'); cont.remove(); window.removeEventListener('afterprint', fin); };
+    window.addEventListener('afterprint', fin); setTimeout(() => window.print(), 300); setTimeout(fin, 120000);
+  } finally { _generandoInf = false; }
 };

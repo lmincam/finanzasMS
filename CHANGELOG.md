@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.38.1 — 29/11/2026 · Informe PDF directo y oscuro
+- El informe se genera directamente, sin vista previa ni pantallas sin salida. En iPhone aparece «Informe listo» con el botón «Guardar o compartir» (Archivos, WhatsApp, Mail…); en el ordenador se descarga.
+- Diseño oscuro en las 4 páginas, gráficas incluidas.
+
 ## 5.38.0 — 29/11/2026 · Análisis e informe PDF
 - Planificar › Análisis (nuevo), con cuatro secciones:
   - Salud financiera: puntuación 0-100 (ahorro, endeudamiento, fondo de emergencia, presupuestos, gastos fijos e inversión) con consejo por componente; reparto ideal frente al real (editable); coste de vida mínimo y real e independencia financiera (regla del 4 %).

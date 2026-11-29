@@ -8,7 +8,7 @@
 
 function toast(msg, type = 'ok', ms = 3200) {
   const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg;
-  $('#toasts').appendChild(el); setTimeout(() => el.remove(), ms);
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), ms); return el;
 }
 function loading(on, txt = 'Cargando…') { $('#loader').classList.toggle('hidden', !on); $('#loader-txt').textContent = txt; }
 async function withSaving(btn, fn, okMsg, busyTxt = 'Guardando…') {

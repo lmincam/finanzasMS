@@ -97,7 +97,7 @@ function htmlReparto(filas) {
       <div class="rp-bar"><span style="width:${Math.min(100, f.real / max * 100)}%;background:${esc(f.color || '#94a3b8')}"></span>${f.ideal ? `<em style="left:${f.ideal / max * 100}%" title="Ideal ${f.ideal} %"></em>` : ''}</div>
       <div class="rp-v"><b>${fmtNum(f.real, 1)} %</b><span>${f.ideal === null ? '—' : `ideal ${f.ideal} %`}</span></div>
       <div class="rp-d ${malo ? 'neg' : bueno ? 'pos' : ''}">${d === null ? '' : `${d > 0 ? '+' : ''}${fmtNum(d, 1)}`}</div></div>`;
-  }).join('')}</div><div class="small muted" style="margin-top:6px">La raya negra marca el ideal. % sobre los ingresos netos.</div>`;
+  }).join('')}</div><div class="small muted" style="margin-top:6px">La raya marca el ideal. % sobre los ingresos netos.</div>`;
 }
 /** Coste de vida mínimo, real e independencia financiera (regla del 4 %). */
 function costeDeVida() {
