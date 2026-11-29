@@ -65,7 +65,7 @@ def test_navegacion_movil(movil):
     a.page.click('.pz-box[data-k="vehiculos"]'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'vehiculos'
     a.page.click('#bottomnav [data-action="sec"][data-sec="inicio"]'); a.page.wait_for_timeout(200)
-    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Calendario', 'Análisis', 'Cierre de mes']
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Análisis', 'Cierre de mes']
     a.page.click('#bottomnav [data-action="sec"][data-sec="movimientos"]'); a.page.wait_for_timeout(200)
     assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Movimientos', 'Presupuestos', 'Te deben']
     a.page.click('#bottomnav [data-action="sec"][data-sec="planificar"]'); a.page.wait_for_timeout(200)

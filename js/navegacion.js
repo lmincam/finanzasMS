@@ -66,6 +66,7 @@ function destinosIrA() {
     ['Coste de los hijos', 'hijos bebe niños coste universidad', { tab: 'analisis', sec: 'hijos' }],
     ['Reparto ideal frente al real', 'reparto ideal porcentajes', { tab: 'analisis', sec: 'salud' }],
     ['Flujo de caja', 'flujo caja sankey', { tab: 'dashboard' }],
+    ['Calendario de gastos', 'calendario dias gasto mes', { action: 'cal-open' }],
     ['Tabla de amortización de préstamos', 'amortizacion hipoteca prestamo cuota banco', { tab: 'deudas' }],
     ['Nuevo gasto', 'gasto apuntar registrar', { action: 'quick-open', tipo: 'gasto' }],
     ['Nuevo vencimiento', 'vencimiento recordatorio aviso', { action: 'venc-new' }],

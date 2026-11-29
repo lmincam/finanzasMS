@@ -41,13 +41,13 @@ const TABS = [
 /** Navegación en 5 secciones (barra inferior en el móvil, superior en el ordenador). Cada sección agrupa pestañas. */
 const SECCIONES = [
   // Cada sección responde a UNA pregunta; dentro, sus pestañas siempre visibles
-  { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'calendario', 'analisis', 'cierre'] },
+  { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'analisis', 'cierre'], extra: ['calendario'] },
   { k: 'movimientos', l: 'Movimientos', i: 'arrows', q: '¿Qué ha pasado con el dinero?', tabs: ['cuentas', 'categorias', 'pendientes'] },
   { k: 'patrimonio', l: 'Patrimonio', i: 'wallet', q: '¿Qué tenemos?', tabs: ['patrimonio', 'inversiones', 'inmuebles', 'vehiculos', 'deudas', 'seguros', 'pertenencias', 'auditoria'] },
   { k: 'planificar', l: 'Futuro', i: 'target', q: '¿Qué viene?', tabs: ['vencimientos', 'planificacion', 'futuro', 'simuladores', 'notas'] },
   { k: 'ajustes', l: 'Ajustes', i: 'sliders', tabs: ['ajustes'] }
 ];
-const seccionDe = tab => SECCIONES.find(s => s.tabs.includes(tab)) || SECCIONES[0];
+const seccionDe = tab => SECCIONES.find(s => s.tabs.includes(tab) || (s.extra || []).includes(tab)) || SECCIONES[0];
 
 /* ---------- Registros de módulos ----------
    Views:   pestaña → función que la pinta          (Views.deudas = renderDeudas)

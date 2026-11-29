@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.39.1 — 29/11/2026
+- Inicio: quitada la pestaña «Calendario»; se abre con el botón 📅 del selector de periodo (y desde «Ir a…»).
+
 ## 5.39.0 — 29/11/2026 · Nueva estructura, sin laberintos
 - 4 secciones, cada una responde a una pregunta y muestra siempre sus pestañas:
   - Inicio (¿cómo vamos?): Resumen · Calendario · Análisis · Cierre de mes.
