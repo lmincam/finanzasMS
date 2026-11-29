@@ -174,3 +174,11 @@ def test_menu_lateral_en_ordenador(app):
     assert a.ev('S.tab') == 'vencimientos'
     for t in ['calendario', 'cierre', 'pendientes', 'simuladores']:
         a.ir(t); assert 'Error al pintar' not in a.texto(f'#tab-{t}')
+
+
+def test_presupuesto_inicio_solo_con_gasto(app):
+    a = app
+    a.ir('dashboard')
+    a.ev("S.categorias.push({id:'gZ',nombre:'Mascotas',tipo:'gasto',presupuesto_mensual:50,parent_id:null}); render()")
+    a.page.wait_for_timeout(150)
+    assert 'Mascotas' not in a.texto('#tab-dashboard')

@@ -62,8 +62,10 @@ function renderDashboard() {
     .map(m => { const dev = devueltoDe[m.id] || 0, pend = num(m.a_cobrar) > 0 ? infoCompartido(m).pendiente : 0;
       return { m, bruto: -num(m.importe), dev, pend, neto: round2(-num(m.importe) - dev - pend) }; })
     .filter(x => x.neto > 0.005).sort((a, b) => b.neto - a.neto).slice(0, 8);
-  const rows = budgetRows(gastosMov, nM, months);
-  const totBud = sum(rows.filter(r => r.lvl === 0 && !r.anual), 'bud'), totSpent = sum(rows.filter(r => r.lvl === 0 && !r.anual), 'spent');
+  const rowsAll = budgetRows(gastosMov, nM, months);
+  const totBud = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'bud'), totSpent = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'spent');
+  // Solo las categorías con gasto en el periodo (nada de «0 € de 50 €»)
+  const rows = rowsAll.filter(r => r.spent > 0.005);
 
   el.innerHTML = `
     ${snapshotBanner()}

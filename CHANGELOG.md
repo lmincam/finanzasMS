@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.39.4 — 29/11/2026
+- Inicio › Presupuesto vs. gastado: solo salen las categorías con gasto en el periodo (el total de presupuesto sigue contando todas).
+
 ## 5.39.3 — 29/11/2026
 - Inicio (móvil): tarjetas con su relleno original; Liquidez y Patrimonio quedan justo encima de la barra de menú.
 
