@@ -28,3 +28,49 @@ def test_banco_importa_clasifica_y_no_duplica(app):
     assert a.ev("procesarBanco({silencioso:true})") is not None
     a.page.wait_for_timeout(300)
     assert a.ev("S.movimientos.length") == n0 + 2
+
+
+def test_banco_no_duplica_transferencia_ya_apuntada(app):
+    """La transferencia a Trade Republic ya está apuntada (06/11); el banco la trae fechada dos días después: no se duplica."""
+    a = app
+    a.ev("""(() => {
+      __T.banco_cuentas.push({uid:'u9', banco:'Unicaja Banco', iban:'ES..9', nombre:'Unicaja', cuenta_id:'a', desde:'2026-11-01', saldo:1, created_at:'2026-11-01'});
+      __T.banco_mov.push({id:'u9:1', cuenta_uid:'u9', fecha:'2026-11-08', importe:-200, concepto:'TRANSFERENCIA TRADE REPUBLIC', estado:'nuevo'});
+    })()""")
+    sa, sd = a.ev("Calc.saldo(cuentaById('a'))"), a.ev("Calc.saldo(cuentaById('d'))")
+    a.ev("cargarBanco().then(() => procesarBanco({silencioso:true}))"); a.page.wait_for_timeout(600)
+    assert a.ev("Calc.saldo(cuentaById('a'))") == sa and a.ev("Calc.saldo(cuentaById('d'))") == sd
+    assert a.ev("__T.banco_mov.find(m => m.id === 'u9:1').estado") == 'duplicado'
+    assert a.ev("__T.movimientos.find(m => m.id === 'm4').hash_import") == 'banco|u9:1'
+
+
+def test_pata_destino_se_enlaza_en_vez_de_duplicar(app):
+    """Si la cuenta de destino ya trajo el dinero como ingreso importado, se convierte en la pata de la transferencia."""
+    a = app
+    r = a.ev("""(() => {
+      const ing = {id:'ib1', cuenta_id:'b', fecha:'2026-11-12', importe:300, tipo:'ingreso', origen:'import', categoria_id:'i1', concepto:'TRASPASO'};
+      const mem = [...S.movimientos, ing];
+      const ex = pataParaEnlazar(mem, 'b', 300, '2026-11-11', 'a');
+      return ex && ex.id;
+    })()""")
+    assert r == 'ib1'
+
+
+def test_transferencia_manual_ya_apuntada_avisa(app):
+    a = app
+    n0 = a.ev("S.movimientos.length")
+    a.ev("(() => { window._err = null; guardarMovimiento({tipo:'transferencia', cuenta_id:'a', cuenta_contraria_id:'d', importe:-200, fecha:'2026-11-07', concepto:'Aport TR'}).catch(e => window._err = e.message); })()")
+    a.page.wait_for_timeout(200)
+    assert 'ya está apuntada' in a.texto('.modal')
+    a.page.click('.modal [data-c="cancelar"]'); a.page.wait_for_timeout(200)
+    assert a.ev("S.movimientos.length") == n0 and a.ev("window._err")
+    # Transferencia a Efectivo cuando Efectivo ya tiene ese ingreso suelto: se enlaza
+    a.ev("""(async () => { const [m] = await DB.insert('movimientos', [{id:'ef1', cuenta_id:'c', fecha:'2026-11-20', importe:50, tipo:'ingreso', origen:'import', concepto:'x'}]); await reloadTable('movimientos'); })()""")
+    a.page.wait_for_timeout(200)
+    n1 = a.ev("S.movimientos.length"); sc = a.ev("Calc.saldo(cuentaById('c'))")
+    a.ev("(() => { guardarMovimiento({tipo:'transferencia', cuenta_id:'a', cuenta_contraria_id:'c', importe:-50, fecha:'2026-11-20', concepto:'Cajero'}); })()")
+    a.page.wait_for_timeout(200)
+    a.page.click('.modal [data-c="enlazar"]'); a.page.wait_for_timeout(300)
+    assert a.ev("S.movimientos.length") == n1 + 1          # solo la salida de la cuenta principal
+    assert a.ev("Calc.saldo(cuentaById('c'))") == sc         # el efectivo no se duplica
+    assert a.ev("S.movimientos.find(m => m.id === 'ef1').tipo") == 'transferencia'

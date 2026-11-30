@@ -220,6 +220,26 @@ async function guardarMovimiento(d, orig) {
     concepto: main.concepto, notas: main.notas, importe: -main.importe, tipo: 'transferencia', subtipo_transferencia: main.subtipo_transferencia,
     categoria_id: null, transfer_id: main.transfer_id
   });
+  if (!orig && isT && !d._nueva) {
+    // ¿Ya está esta transferencia (o una de sus patas) en alguna de las dos cuentas? Mejor enlazar que duplicar el dinero
+    const co = coincidenciasTransfer(d);
+    if (co.enOrigen || co.enDestino) {
+      const lista = [co.enOrigen, co.enDestino].filter(Boolean).map(m => `<li>${descMov(m)}</li>`).join('');
+      const v = co.completa
+        ? await elegirDlg(`Esta transferencia ya está apuntada:<ul>${lista}</ul>Si la apuntas otra vez, el dinero contará dos veces.`, [['cancelar', 'No apuntarla', 'primary'], ['nueva', 'Es otra distinta', 'ghost']])
+        : await elegirDlg(`Ya hay en tus cuentas un movimiento que parece esta misma transferencia:<ul>${lista}</ul>Si es la misma, lo convierto en la transferencia (sin duplicar el dinero) y creo solo lo que falte.`, [['enlazar', 'Sí, es la misma', 'primary'], ['nueva', 'No, es otra distinta', 'ghost']]);
+      if (!v || v === 'cancelar') throw new Error('No se ha apuntado nada');
+      if (v === 'enlazar') {
+        const tid = uuid(), rows = [];
+        if (co.enOrigen) await DB.update('movimientos', co.enOrigen.id, comoPata(tid, main.cuenta_contraria_id, main.subtipo_transferencia));
+        else rows.push({ id: uuid(), origen: 'manual', ...main, transfer_id: tid });
+        if (co.enDestino) await DB.update('movimientos', co.enDestino.id, comoPata(tid, main.cuenta_id, main.subtipo_transferencia));
+        else rows.push({ id: uuid(), origen: 'manual', ...counterpart(), transfer_id: tid });
+        if (rows.length) await DB.insert('movimientos', rows);
+        await reloadTable('movimientos'); return;
+      }
+    }
+  }
   if (!orig) {
     const rows = [{ id: uuid(), origen: 'manual', ...main }];
     if (isT) rows.push({ id: uuid(), origen: 'manual', ...counterpart() });

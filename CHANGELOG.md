@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.44.0 — 30/11/2026 · Transferencias sin duplicar
+- Transferencias entre cuentas: la misma transferencia ya no cuenta dos veces aunque llegue por varias vías (a mano, aportación periódica, Excel de una u otra cuenta, banco conectado) y cada banco la feche con hasta 4 días de diferencia.
+  - Banco conectado y Excel: si la transferencia ya estaba apuntada, se marca como duplicada en vez de crearla otra vez; si la cuenta de destino ya tenía ese dinero (como ingreso importado o pata suelta), se enlaza en lugar de crear otra entrada.
+  - Al apuntarla a mano: si ya existe (o una de sus patas), la app pregunta si es la misma y la enlaza sin duplicar.
+  - Revisar mis datos avisa de transferencias que parecen apuntadas dos veces.
+- Inicio › Presupuesto vs. gastado: solo salen categorías con presupuesto asignado (y con gasto).
+
 ## 5.43.3 — 30/11/2026
 - Face ID: ya no se pide dos veces al abrir tras una actualización. Si llega una versión nueva mientras está la pantalla de Face ID, la app espera a que desbloquees y recarga sin volver a pedirlo.
 

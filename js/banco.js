@@ -43,17 +43,26 @@ async function procesarBanco({ silencioso = false } = {}) {
   if (S.bancoOff || !S.bancoCuentas || !S.bancoNuevos || !S.bancoNuevos.length || S._procBanco) return 0;
   S._procBanco = true;
   let total = 0, sinCat = 0;
+  // Memoria de trabajo: lo que ya hay + lo que se va creando en esta pasada (para que una cuenta vea las patas creadas desde otra)
+  const mem = [...S.movimientos], usados = new Set();
   try {
     for (const bc of S.bancoCuentas.filter(c => c.cuenta_id && S.cuentas.some(x => x.id === c.cuenta_id))) {
       const cuentaId = bc.cuenta_id, nuevos = S.bancoNuevos.filter(m => m.cuenta_uid === bc.uid).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
       if (!nuevos.length) continue;
       const anteriores = nuevos.filter(m => bc.desde && m.fecha < bc.desde), validos = nuevos.filter(m => !bc.desde || m.fecha >= bc.desde);
       // Duplicados: lo que ya está en la app (importado de Excel o a mano) con misma fecha e importe, uno a uno
-      const ya = new Map(); for (const m of S.movimientos.filter(x => x.cuenta_id === cuentaId)) { const k = `${m.fecha}|${round2(num(m.importe)).toFixed(2)}`; ya.set(k, (ya.get(k) || 0) + 1); }
-      const ctx = contextoClasificacion(cuentaId), pendImport = new Map(), rows = [], marcas = [];
+      const ya = new Map(); for (const m of mem.filter(x => x.cuenta_id === cuentaId)) { const k = `${m.fecha}|${round2(num(m.importe)).toFixed(2)}`; ya.set(k, (ya.get(k) || 0) + 1); }
+      const ctx = contextoClasificacion(cuentaId), pendImport = new Map(), rows = [], marcas = [], cambios = [];
       for (const b of validos) {
         const imp = round2(num(b.importe)), k = `${b.fecha}|${imp.toFixed(2)}`;
         if ((ya.get(k) || 0) > 0) { ya.set(k, ya.get(k) - 1); marcas.push({ ...b, estado: 'duplicado' }); continue; }
+        // Transferencia que ya existe con 1-4 días de diferencia (apuntada a mano, aportación periódica o pata creada desde la otra cuenta)
+        const pata = pataExistente(mem, cuentaId, imp, b.fecha, usados);
+        if (pata) {
+          usados.add(pata.id); marcas.push({ ...b, estado: 'duplicado', movimiento_id: pata.id });
+          if (!pata.hash_import) { cambios.push([pata.id, { hash_import: `banco|${b.id}` }]); pata.hash_import = `banco|${b.id}`; }
+          continue;
+        }
         const concepto = (b.concepto || b.contraparte || '(sin concepto)').trim(), cOrig = [b.contraparte, b.concepto].filter(Boolean).join(' · ');
         const bizum = esBizum(concepto, cOrig);
         let sg, reemb = null;
@@ -66,19 +75,23 @@ async function procesarBanco({ silencioso = false } = {}) {
         const base = { id, cuenta_id: cuentaId, fecha: b.fecha, mes_imputacion: (isT ? ymOf(b.fecha) : mes) + '-01', concepto: concepto.slice(0, 200), notas: b.contraparte && !concepto.includes(b.contraparte) ? b.contraparte : null,
           importe: imp, tipo: isT ? 'transferencia' : (sg.tipo === 'transferencia' ? (imp < 0 ? 'gasto' : 'ingreso') : sg.tipo), categoria_id: isT ? null : (sg.categoria_id || null),
           subtipo_transferencia: isT ? (sg.subtipo || 'liquidez') : null, cuenta_contraria_id: isT ? sg.cuenta_contraria_id : null, transfer_id: tid, origen: 'import', hash_import: `banco|${b.id}`, ...(reemb ? { reembolso_de: reemb.id } : {}) };
-        rows.push(base);
+        rows.push(base); mem.push(base);
         if (isT) {
-          // La otra pata: si esa cuenta también está conectada, su movimiento del banco se marcará como duplicado
-          rows.push({ ...base, id: uuid(), cuenta_id: sg.cuenta_contraria_id, cuenta_contraria_id: cuentaId, importe: -imp, hash_import: null });
+          // La otra pata: si la cuenta de destino ya tiene ese dinero (pata suelta o ingreso importado), se enlaza en vez de duplicarlo;
+          // si no, se crea (y si esa cuenta también está conectada, su movimiento del banco se marcará como duplicado)
+          const ex = pataParaEnlazar(mem, sg.cuenta_contraria_id, -imp, b.fecha, cuentaId, usados);
+          if (ex) { usados.add(ex.id); const ch = comoPata(tid, cuentaId, base.subtipo_transferencia); cambios.push([ex.id, ch]); Object.assign(ex, ch); }
+          else { const otra = { ...base, id: uuid(), cuenta_id: sg.cuenta_contraria_id, cuenta_contraria_id: cuentaId, importe: -imp, hash_import: null }; rows.push(otra); mem.push(otra); }
         }
         if (!isT && !base.categoria_id) sinCat++;
         marcas.push({ ...b, estado: 'importado', movimiento_id: id });
       }
       for (const b of anteriores) marcas.push({ ...b, estado: 'anterior' });
       for (let i = 0; i < rows.length; i += 400) await DB.insert('movimientos', rows.slice(i, i + 400));
+      for (const [id, ch] of cambios) await DB.update('movimientos', id, ch);
       const ahora = new Date().toISOString();
       await DB.upsertMany('banco_mov', marcas.map(m => ({ id: m.id, cuenta_uid: m.cuenta_uid, fecha: m.fecha, importe: m.importe, estado: m.estado, movimiento_id: m.movimiento_id || null, procesado_at: ahora })), 'id');
-      total += rows.filter(r => r.cuenta_id === cuentaId).length;
+      total += rows.filter(r => r.cuenta_id === cuentaId).length + cambios.length;
       S.bancoNuevos = S.bancoNuevos.filter(m => m.cuenta_uid !== bc.uid);
     }
   } catch (e) { console.warn('Banco:', e); if (!silencioso) toast('No se pudieron pasar los movimientos del banco: ' + (e.message || e), 'err', 7000); }

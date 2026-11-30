@@ -64,8 +64,8 @@ function renderDashboard() {
     .filter(x => x.neto > 0.005).sort((a, b) => b.neto - a.neto).slice(0, 8);
   const rowsAll = budgetRows(gastosMov, nM, months);
   const totBud = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'bud'), totSpent = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'spent');
-  // Solo las categorías con gasto en el periodo (nada de «0 € de 50 €»)
-  const rows = rowsAll.filter(r => r.spent > 0.005);
+  // Solo las categorías con presupuesto asignado y con gasto en el periodo (ni «0 € de 50 €» ni gasto sin presupuesto)
+  const rows = rowsAll.filter(r => r.spent > 0.005 && r.bud > 0.005);
 
   el.innerHTML = `
     ${snapshotBanner()}

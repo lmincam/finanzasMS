@@ -96,7 +96,7 @@ function impRow(x, i) {
     : `${selectCategoria(x.tipo, x.categoria_id, `class="c-cat" data-imp="categoria_id" data-i="${i}"`)}
       <input class="c-mes" type="month" data-imp="mes" data-i="${i}" value="${x.mes}">`}
     <div class="flags">
-      ${x.dup ? '<span class="badge amber">Ya importado</span>' : ''}${x.posibleDup ? '<span class="badge amber">Posible duplicado (ya registrado a mano o como aportación periódica)</span>' : ''}
+      ${x.dup ? '<span class="badge amber">Ya importado</span>' : ''}${x.posibleDup ? '<span class="badge amber">Posible duplicado (ya apuntado a mano, como aportación periódica o como transferencia)</span>' : ''}
       ${x.nomina && x.tipo === 'ingreso' ? `<span class="badge blue">Regla nómina → ${ymLabel(x.mes, true)}</span>` : ''}
       ${fb && !x.editado ? `<span class="badge ${fb[0]}">${fb[1]}${x.regla ? ': ' + esc(x.regla.patron) : x.patronPredef ? ': ' + esc(x.patronPredef) : ''}</span>` : ''}
       ${!x.dup && necesitaAyuda(x) ? '<span class="badge red">Sin categoría</span>' : ''}
@@ -180,7 +180,7 @@ function impProcess() {
   const existing = new Set(S.movimientos.filter(m => m.cuenta_id === cuentaId && m.hash_import).map(m => m.hash_import));
   const soft = S.movimientos.filter(m => m.cuenta_id === cuentaId && !m.hash_import);
   const autos = S.movimientos.filter(m => m.cuenta_id === cuentaId && m.origen === 'auto');
-  const occ = {}; const items = []; const pendImport = new Map();
+  const occ = {}; const items = []; const pendImport = new Map(), usadosTr = new Set();
   let fila = 0;
   for (const r of data) {
     fila++;
@@ -200,7 +200,8 @@ function impProcess() {
     const hash = `${cuentaId}|${key}#${occ[key]}`;
     const dup = existing.has(hash);
     const posibleDup = !dup && (soft.some(m => m.fecha === fecha && round2(num(m.importe)) === imp)
-      || autos.some(m => round2(num(m.importe)) === imp && Math.abs(diasEntre(m.fecha, fecha)) <= 5)); // ya generada por aportación periódica
+      || autos.some(m => round2(num(m.importe)) === imp && Math.abs(diasEntre(m.fecha, fecha)) <= 5) // ya generada por aportación periódica
+      || (p => p && usadosTr.add(p.id))(pataExistente(S.movimientos, cuentaId, imp, fecha, usadosTr))); // transferencia ya apuntada (a mano o desde la otra cuenta)
     const bizum = esBizum(concepto, cOrig);
     let sg, reemb = null;
     if (bizum && imp > 0 && S.v6) {
@@ -352,7 +353,7 @@ async function impSave(btn) {
   if (faltan.length) { toast(`Falta la cuenta contraria en ${faltan.length} transferencia(s)`, 'warn'); return; }
   const sinCat = sel.filter(x => x.tipo !== 'transferencia' && !x.categoria_id);
   if (sinCat.length && !(await confirmDlg(`Quedan <b>${sinCat.length}</b> movimiento(s) sin categoría. Puedes guardarlos así y categorizarlos después, pero no aprenderé de ellos.<br><br>¿Guardar igualmente?`, 'Guardar igualmente', false))) return;
-  const rows = [];
+  const rows = [], cambios = [], usados = new Set(), mem = [...S.movimientos];
   const ordenados = [...sel].sort((a, b) => (a.reembolsoDe ? 1 : 0) - (b.reembolsoDe ? 1 : 0)); // primero los gastos, luego sus reembolsos
   for (const x of ordenados) {
     if (x.reembolsoDe) { const d = destinoReembolso(x.reembolsoDe, D.items); if (d) { x.tipo = 'gasto'; x.categoria_id = d.categoria_id; x.mes = d.mes; } }
@@ -361,13 +362,19 @@ async function impSave(btn) {
     const hash = x.dup ? `${x.hash}~${Date.now()}` : x.hash;
     const base = { id: x.id || uuid(), cuenta_id: D.cuentaId, fecha: x.fecha, mes_imputacion: mes, concepto: x.concepto, notas: x.notas, importe: x.importe, tipo: x.tipo,
       categoria_id: isT ? null : x.categoria_id, subtipo_transferencia: isT ? x.subtipo : null, cuenta_contraria_id: isT ? x.cuenta_contraria_id : null, transfer_id: tid, origen: 'import', hash_import: hash, ...(x.reembolsoDe ? { reembolso_de: x.reembolsoDe } : {}) };
-    rows.push(base);
-    if (isT) rows.push({ ...base, id: uuid(), cuenta_id: x.cuenta_contraria_id, cuenta_contraria_id: D.cuentaId, importe: -x.importe, hash_import: null });
+    rows.push(base); mem.push(base);
+    if (isT) {
+      // Si la cuenta de destino ya tiene ese dinero (pata suelta o ingreso importado de su banco), se enlaza en vez de duplicarlo
+      const ex = pataParaEnlazar(mem, x.cuenta_contraria_id, -x.importe, x.fecha, D.cuentaId, usados);
+      if (ex) { usados.add(ex.id); cambios.push([ex.id, comoPata(tid, D.cuentaId, x.subtipo)]); }
+      else { const otra = { ...base, id: uuid(), cuenta_id: x.cuenta_contraria_id, cuenta_contraria_id: D.cuentaId, importe: -x.importe, hash_import: null }; rows.push(otra); mem.push(otra); }
+    }
   }
   const conc = calcularConciliacion();
   let aprendido = { nuevas: 0, actualizadas: 0 };
   const r = await withSaving(btn, async () => {
     for (let i = 0; i < rows.length; i += 400) await DB.insert('movimientos', rows.slice(i, i + 400));
+    for (const [id, ch] of cambios) await DB.update('movimientos', id, ch);
     // Aprendizaje: lo que has categorizado o corregido tú se convierte en regla
     aprendido = await aprenderReglas(sel.filter(x => x.editado && x.recordar !== false && !x.bizumIn && !x.reembolsoDe)); // Bizum enviados: solo si marcas "Recordar"
     await contarUsos(sel);

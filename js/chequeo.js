@@ -33,6 +33,9 @@ function chequeoDatos() {
   add('alto', 'Transferencias con importes distintos en cada cuenta', 'Lo que sale de una cuenta debe ser exactamente lo que entra en la otra.',
     [...porId.values()].filter(g => g.length === 2 && Math.abs(num(g[0].importe) + num(g[1].importe)) > 0.009).map(g => g[0]));
 
+  add('alto', 'Transferencias que parecen apuntadas dos veces', 'Entre las mismas dos cuentas, mismo importe y con pocos días de diferencia (p. ej. una a mano y otra del banco): el dinero cuenta dos veces. Si de verdad fueron dos, ignóralo; si no, borra una.',
+    typeof transferenciasDuplicadas === 'function' ? transferenciasDuplicadas(M) : []);
+
   // 3. Devoluciones
   add('alto', 'Devoluciones de un gasto que ya no existe', 'Están vinculadas a un gasto borrado: restan de una categoría sin su gasto.',
     M.filter(m => m.reembolso_de && !M.some(x => x.id === m.reembolso_de)));
