@@ -11,7 +11,7 @@ const FIELDS_CUENTA = [
   { name: 'tipo', label: 'Tipo', type: 'select', options: [{ v: 'corriente', l: 'Corriente (operativa)' }, { v: 'ahorro', l: 'Ahorro / fondo de emergencia' }, { v: 'efectivo', l: 'Efectivo' }, { v: 'inversion', l: 'Inversión' }] },
   { name: 'color', label: 'Color', type: 'color' },
   { name: 'saldo_inicial', label: 'Saldo de partida (€)', type: 'number', hint: 'Saldo real a cierre del día indicado' }, { name: 'fecha_saldo_inicial', label: 'Fecha del saldo', type: 'date' },
-  { name: 'orden', label: 'Orden', type: 'int' }, { name: 'activa', label: 'Cuenta activa', type: 'checkbox', def: true }
+  { name: 'activa', label: 'Cuenta activa', type: 'checkbox', def: true }
 ];
 
 function abrirMenuCuenta(id) {
@@ -94,7 +94,7 @@ function renderCuentas() {
     const saldo = Calc.saldo(c), val = Calc.valor(c), inv = c.tipo === 'inversion';
     const tieneVM = inv && c.valor_mercado !== null && c.valor_mercado !== undefined;
     const plus = val - saldo;
-    return `<div class="acc-card clickable ${c.activa === false ? 'off' : ''}" style="--acc:${esc(c.color || '#1e3a5f')}" data-action="cuenta-menu" data-id="${c.id}" role="button" tabindex="0" title="Conciliar, ver movimientos, editar…">
+    return `<div class="acc-card clickable ${c.activa === false ? 'off' : ''}" data-sort-id="${c.id}" style="--acc:${esc(c.color || '#1e3a5f')}" data-action="cuenta-menu" data-id="${c.id}" role="button" tabindex="0" title="Conciliar, ver movimientos, editar…">
       <div class="acc-top">${logoCuenta(c)}<div class="acc-id"><div class="acc-name">${esc(c.nombre)}</div><div class="acc-sub">${esc(nombreEntidad(c)) || `<span class="acc-tipo-m">${TIPO_CUENTA[c.tipo] || c.tipo}</span>`}<span class="acc-tipo">${nombreEntidad(c) ? ' · ' : ''}${TIPO_CUENTA[c.tipo] || c.tipo}</span></div></div>
         ${c.activa === false ? '<span class="badge">Inactiva</span>' : ''}</div>
       <div class="acc-val ${val < 0 ? 'neg' : ''}">${fmtEUR(val)}</div>
@@ -111,7 +111,7 @@ function renderCuentas() {
         <button class="btn" data-action="quick-open" data-tipo="transferencia">⇄ Transferencia</button>
         <button class="btn btn-ico" data-action="imp-open" title="Importar extracto del banco (Excel o CSV)" aria-label="Importar extracto del banco">${icono('upload')}</button>
       </div></div>
-    <div class="acc-grid acc-liq ${liq.length === 4 ? 'acc-4' : ''}">${cards || '<div class="card empty">Sin cuentas</div>'}</div>
+    <div class="acc-grid acc-liq ${liq.length === 4 ? 'acc-4' : ''}" data-sort="cuentas">${cards || '<div class="card empty">Sin cuentas</div>'}</div>${liq.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden</div>' : ''}
     <div class="card" id="import-card" hidden></div>
     ${ultimosMovs(liq)}
     <div class="card">
@@ -319,7 +319,7 @@ Views.cuentas = renderCuentas;
 Object.assign(Actions, {
   'quick-open': el => { closeMenu(); return openQuick(el.dataset.tipo || 'gasto', { destino: el.dataset.destino, importe: el.dataset.importe, concepto: el.dataset.concepto }); },
   'cuenta-new': () => openForm({ title: 'Nueva cuenta', fields: FIELDS_CUENTA, values: { tipo: 'corriente', fecha_saldo_inicial: todayISO(), orden: S.cuentas.length + 1, activa: true, color: PALETTE[S.cuentas.length % PALETTE.length] },
-    onSubmit: v => saveEntity('cuentas', null, zeroNulls({ ...v, fecha_saldo_inicial: v.fecha_saldo_inicial || todayISO(), ...(S.v7 ? { saldo_actualizado: new Date().toISOString() } : {}) }, ['saldo_inicial', 'orden'])) }),
+    onSubmit: v => saveEntity('cuentas', null, zeroNulls({ ...v, orden: siguienteOrden(S.cuentas), fecha_saldo_inicial: v.fecha_saldo_inicial || todayISO(), ...(S.v7 ? { saldo_actualizado: new Date().toISOString() } : {}) }, ['saldo_inicial', 'orden'])) }),
   'cuenta-edit': el => { const c = cuentaById(el.dataset.id); openForm({ title: 'Editar cuenta', fields: FIELDS_CUENTA, values: c, onSubmit: v => saveEntity('cuentas', c.id, zeroNulls({ ...v, fecha_saldo_inicial: v.fecha_saldo_inicial || todayISO(), ...(S.v7 ? { saldo_actualizado: new Date().toISOString() } : {}) }, ['saldo_inicial', 'orden'])) }); },
   'cuenta-del': async el => {
     const c = cuentaById(el.dataset.id); const n = S.movimientos.filter(m => m.cuenta_id === c.id).length;

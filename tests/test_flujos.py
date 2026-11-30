@@ -550,3 +550,37 @@ def test_cierre_categoria_y_subcategoria(app):
     assert a.page.locator('.toast:has-text("Categoría guardada")').count() == 0
     sub.select_option(a.ev('window._h')); a.page.wait_for_timeout(300)
     assert a.page.locator('.toast:has-text("Categoría guardada")').count() == 1
+
+
+def _arrastrar(a, origen, destino):
+    o = a.page.locator(origen).bounding_box(); d = a.page.locator(destino).bounding_box()
+    a.page.mouse.move(o['x'] + o['width'] / 2, o['y'] + o['height'] / 2); a.page.mouse.down(); a.page.wait_for_timeout(550)
+    for k in range(1, 9):
+        a.page.mouse.move(o['x'] + o['width'] / 2 + (d['x'] - o['x']) * k / 8, o['y'] + o['height'] / 2 + (d['y'] + d['height'] * .8 - o['y'] - o['height'] / 2) * k / 8); a.page.wait_for_timeout(30)
+    a.page.mouse.up(); a.page.wait_for_timeout(300)
+
+
+def test_ordenar_cuentas_arrastrando(app):
+    a = app
+    a.ir('cuentas')
+    ids = a.ev("[...document.querySelectorAll('.acc-liq > [data-sort-id]')].map(n=>n.dataset.sortId)")
+    assert len(ids) >= 2 and a.page.locator('.ord-hint').count() == 1
+    _arrastrar(a, f'.acc-liq > [data-sort-id="{ids[0]}"]', f'.acc-liq > [data-sort-id="{ids[-1]}"]')
+    nuevo = a.ev("[...document.querySelectorAll('.acc-liq > [data-sort-id]')].map(n=>n.dataset.sortId)")
+    assert nuevo[-1] == ids[0] and sorted(nuevo) == sorted(ids)
+    assert a.page.locator('.modal').count() == 0  # el arrastre no abre el menú de la cuenta
+    # El formulario de cuenta ya no tiene «Orden»
+    a.ev("Actions['cuenta-new']()"); a.page.wait_for_timeout(150)
+    assert a.page.locator('.modal [name="orden"]').count() == 0
+
+
+def test_ordenar_categorias_arrastrando(app):
+    a = app
+    a.ir('categorias')
+    lista = '.cat-list[data-sort] >> nth=0'
+    ids = a.ev("[...document.querySelector('.cat-list').children].filter(n=>n.dataset.sortId).map(n=>n.dataset.sortId)")
+    assert len(ids) >= 2
+    _arrastrar(a, f'.cat-grp[data-sort-id="{ids[0]}"] .cat-r.lvl0', f'.cat-grp[data-sort-id="{ids[1]}"]')
+    nuevo = a.ev("[...document.querySelector('.cat-list').children].filter(n=>n.dataset.sortId).map(n=>n.dataset.sortId)")
+    assert nuevo[:2] == [ids[1], ids[0]]
+    assert a.ev(f"catById('{ids[0]}').orden") == 2

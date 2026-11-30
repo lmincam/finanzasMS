@@ -37,7 +37,7 @@ function renderCategorias() {
       const imp = pa ? `<b>${fmtEUR(pa, 0)}</b><small>/año · ${fmtEUR(pa / 12, 0)}/mes</small>`
         : pm ? `<b>${fmtEUR(pm, 0)}</b><small>/mes</small>`
         : suma ? `<b>${fmtEUR(suma, 0)}</b><small>/mes · suma</small>` : '<small class="muted">—</small>';
-      return `<div class="cat-r lvl${lvl}">
+      return `<div class="cat-r lvl${lvl}"${lvl ? ` data-sort-id="${c.id}"` : ''}>
         <span class="cdot" style="background:${esc(c.color || (lvl ? '#cbd5e1' : '#94a3b8'))}"></span>
         <div class="cr-main"><div class="cr-name">${esc(c.nombre)}</div>${tags ? `<div class="cr-tags">${tags}</div>` : ''}</div>
         <div class="cr-amt">${imp}</div>
@@ -47,7 +47,7 @@ function renderCategorias() {
       <div class="cat-tot"><b>${fmtEUR(total, 0)}</b> <span>${tipo === 'gasto' ? 'presupuesto' : 'previsión'} al mes</span></div>
       ${tipo === 'gasto' && anualesMes ? `<div class="small muted">De ello ${fmtEUR(anualesMes, 0)}/mes son <a href="#" data-action="anual-ver">anualidades</a></div>` : ''}</div>
       <button class="btn sm" data-action="cat-new" data-tipo="${tipo}">+ Categoría</button></div>
-      <div class="cat-list">${roots.map(r => `<div class="cat-grp">${row(r, 0)}${childrenOf(r.id).map(c => row(c, 1)).join('')}</div>`).join('') || '<div class="empty">Sin categorías</div>'}</div></div>`;
+      <div class="cat-list" data-sort="categorias">${roots.map(r => `<div class="cat-grp" data-sort-id="${r.id}" data-sort="categorias">${row(r, 0)}${childrenOf(r.id).map(c => row(c, 1)).join('')}</div>`).join('') || '<div class="empty">Sin categorías</div>'}</div>${roots.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden (categorías y subcategorías)</div>' : ''}</div>`;
   };
   el.innerHTML = `<div class="section-head"><div><h2>Presupuestos</h2></div></div>
     ${renderGuiaCatCard()}
@@ -83,7 +83,6 @@ function openCatForm(cat, tipo, parentId) {
          { name: 'importe', label: 'Presupuesto (€)', type: 'number' },
          { name: 'fijo', label: 'Gasto fijo', type: 'select', options: [{ v: '', l: 'Que lo decida la app' }, { v: 'si', l: 'Sí: fijo (hipoteca, alquiler, cuotas…)' }, { v: 'no', l: 'No: variable' }] }]
       : [{ name: 'presupuesto_mensual', label: t === 'gasto' ? 'Presupuesto mensual (€)' : 'Previsión mensual (€)', type: 'number' }]),
-    { name: 'orden', label: 'Orden', type: 'int' },
     ...(S.v5 && t === 'gasto' ? [{ name: 'es_amort', label: 'Es amortización de deuda (cuenta como ahorro, no como gasto)', type: 'checkbox', full: true }] : [])
   ];
   openForm({
@@ -97,7 +96,7 @@ function openCatForm(cat, tipo, parentId) {
       if (sel) { sel.addEventListener('change', upd); upd(); } },
     onSubmit: async v => {
       if (cat && v.parent_id && childrenOf(cat.id).length) throw new Error('Una categoría con subcategorías no puede convertirse en subcategoría');
-      const row = { nombre: v.nombre, tipo: t, parent_id: v.parent_id || null, presupuesto_mensual: v.presupuesto_mensual || 0, orden: v.orden || 0 };
+      const row = { nombre: v.nombre, tipo: t, parent_id: v.parent_id || null, presupuesto_mensual: v.presupuesto_mensual || 0, orden: cat && (cat.parent_id || null) === (v.parent_id || null) ? num(cat.orden) : siguienteOrden(S.categorias.filter(c => c.tipo === t && (c.parent_id || null) === (v.parent_id || null))) };
       if (S.v8 && t === 'gasto') {
         const anual = v.periodo === 'anual' && num(v.importe) > 0;
         row.presupuesto_anual = anual ? round2(v.importe) : null;

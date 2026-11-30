@@ -16,6 +16,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const byOrden = (a, b) => (num(a.orden) - num(b.orden)) || String(a.nombre).localeCompare(String(b.nombre), 'es');
+const siguienteOrden = list => Math.max(0, ...list.map(x => num(x.orden))) + 1;
 
 /** Convierte "1.250,50 €", "-12,3", 1250.5, "(45,00)" → número. Vacío → null. */
 function parseNum(v) {

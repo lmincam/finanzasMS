@@ -153,15 +153,15 @@ function renderInversiones() {
     ${avisos}
     ${heroInversion({ valor: totVal, aportado: totAp, plus: totPlus, cambio: cambioDia, t, mensual, titulo: 'Valor total de la cartera' })}
 
-    <div class="inv-cuentas">${infos.map(({ c, x, A }) => `
-      <div class="card inv-card2" style="--acc:${esc(c.color || '#7c3aed')}" data-action="inv-open" data-id="${c.id}" role="button" tabindex="0">
+    <div class="inv-cuentas" data-sort="cuentas">${infos.map(({ c, x, A }) => `
+      <div class="card inv-card2" data-sort-id="${c.id}" style="--acc:${esc(c.color || '#7c3aed')}" data-action="inv-open" data-id="${c.id}" role="button" tabindex="0">
         <div class="ic2-head"><div><h3>${esc(c.nombre)}</h3><div class="small muted">${esc(c.entidad || '')}${A ? ' · 📡 automático' : x.tieneVM ? ` · valor manual ${fmtDate(c.fecha_valor_mercado)}` : ' · sin valorar'}</div></div><span class="ic2-go">›</span></div>
         <div class="ic2-val">${fmtEUR(x.valor)}</div>
         <div class="ic2-row"><span>Invertido de tu bolsillo</span><b class="num">${fmtEUR(x.aportado)}</b></div>
         <div class="ic2-row"><span>Ganancia</span><b class="num ${x.plus >= 0 ? 'pos' : 'neg'}">${signed(x.plus)} · ${x.aportado > 0 ? fmtPct(x.plus / x.aportado) : '—'}</b></div>
         ${A && A.cambio !== null ? `<div class="ic2-row"><span>Último día</span><b class="num ${A.cambio >= 0 ? 'pos' : 'neg'}">${signed(A.cambio)} · ${fmtPct(A.pctCambio, 2)}</b></div>` : ''}
         ${aportacionMensual(c.id) ? `<div class="ic2-foot">🔁 ${fmtEUR(aportacionMensual(c.id))}/mes${(p => p ? ` · próxima ${fmtDate(proximaAportacion(p))}` : '')(S.aportaciones_periodicas.find(p => p.cuenta_id === c.id && p.activo !== false && proximaAportacion(p)))}</div>` : ''}
-      </div>`).join('') || '<div class="card empty">No tienes cuentas de inversión.</div>'}</div>
+      </div>`).join('') || '<div class="card empty">No tienes cuentas de inversión.</div>'}</div>${infos.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden</div>' : ''}
 
     <div class="grid-2">
       <div class="card"><div class="card-head"><h3>Evolución: valor vs. lo invertido</h3><span class="sub">La distancia entre las dos líneas es tu ganancia</span></div>
@@ -242,9 +242,9 @@ function renderInversionDetalle(c) {
 
     <div class="card"><div class="card-head"><div><h3>🧩 Tus productos</h3><div class="small muted">${A ? 'Participaciones actuales = las que indicaste + las compradas con cada aportación posterior' : 'Indica ISIN y participaciones de cada producto para que se valore solo'}</div></div>
       ${S.v4 ? `<button class="btn sm" data-action="pos-new" data-id="${c.id}">+ Producto</button>` : ''}</div>
-      ${P.ps.length ? `<div class="tbl-wrap"><table class="tbl prod-tbl"><thead><tr><th>Producto</th><th class="right">Reparto aportación</th><th class="right">Participaciones</th><th class="right">Precio</th><th class="right">Valor</th><th class="right">Peso real</th><th></th></tr></thead><tbody>
+      ${P.ps.length ? `<div class="tbl-wrap"><table class="tbl prod-tbl"><thead><tr><th>Producto</th><th class="right">Reparto aportación</th><th class="right">Participaciones</th><th class="right">Precio</th><th class="right">Valor</th><th class="right">Peso real</th><th></th></tr></thead><tbody data-sort="posiciones">
         ${P.ps.map((p, i) => { const a = p.auto, pesoReal = P.V ? p.val / Math.max(P.V, P.asignado) : null, obj = num(p.porcentaje) / 100, desv = obj && pesoReal !== null ? pesoReal - obj : null;
-          return `<tr><td data-l=""><span class="cdot" style="background:${PALETTE[i % PALETTE.length]}"></span><b>${esc(p.nombre)}</b>${p.isin ? `<div class="small muted">${esc(p.isin)}${isinValido(p.isin) ? '' : ' <span class="neg" title="ISIN con formato o dígito de control incorrecto">⚠</span>'}${p.isin ? ` · <a href="https://www.morningstar.es/es/funds/SecuritySearchResults.aspx?search=${esc(p.isin)}" target="_blank" rel="noopener">ficha</a>` : ''}</div>` : ''}</td>
+          return `<tr data-sort-id="${p.id}"><td data-l=""><span class="cdot" style="background:${PALETTE[i % PALETTE.length]}"></span><b>${esc(p.nombre)}</b>${p.isin ? `<div class="small muted">${esc(p.isin)}${isinValido(p.isin) ? '' : ' <span class="neg" title="ISIN con formato o dígito de control incorrecto">⚠</span>'}${p.isin ? ` · <a href="https://www.morningstar.es/es/funds/SecuritySearchResults.aspx?search=${esc(p.isin)}" target="_blank" rel="noopener">ficha</a>` : ''}</div>` : ''}</td>
             <td class="right num" data-l="Reparto">${num(p.porcentaje) ? `${fmtNum(num(p.porcentaje), 1)} %${mensual ? `<div class="small muted">${fmtEUR(mensual * obj)}/mes</div>` : ''}` : '<span class="muted">—</span>'}</td>
             <td class="right num" data-l="Particip.">${a ? `<b>${fmtNum(a.acciones, 4)}</b>${a.acciones - a.base > 0.00005 ? `<div class="small pos">+${fmtNum(a.acciones - a.base, 4)} desde ${fmtDate(p.fecha_participaciones).slice(0, 5)}</div>` : ''}` : (num(p.participaciones) ? fmtNum(num(p.participaciones), 4) : '<span class="muted">—</span>')}</td>
             <td class="right num" data-l="Precio">${a ? `${fmtNum(a.precio, 4)}<div class="small ${a.pctDia === null ? 'muted' : a.pctDia >= 0 ? 'pos' : 'neg'}">${a.pctDia === null ? fmtDate(a.fecha).slice(0, 5) : `${a.pctDia >= 0 ? '+' : ''}${fmtPct(a.pctDia, 2)} · ${fmtDate(a.fecha).slice(0, 5)}`}</div>` : '<span class="muted">—</span>'}</td>
@@ -299,7 +299,7 @@ const FIELDS_POS = [
   { name: 'valor', label: '… o el valor en € (prevalece sobre el %)', type: 'number' },
   { name: 'participaciones', label: '📡 Participaciones', type: 'number', cls: 'v10', hint: 'Con el ISIN y las participaciones, el valor se actualiza solo cada día' },
   { name: 'fecha_participaciones', label: 'A fecha de', type: 'date', cls: 'v10', hint: 'Las aportaciones posteriores se suman solas' },
-  { name: 'orden', label: 'Orden', type: 'int' }, { name: 'notas', label: 'Notas', type: 'textarea', full: true, ph: 'TER, índice que replica, cartera modelo…' }
+  { name: 'notas', label: 'Notas', type: 'textarea', full: true, ph: 'TER, índice que replica, cartera modelo…' }
 ];
 const FIELDS_AP = [
   { name: 'importe', label: 'Importe mensual (€)', type: 'number', required: true },
@@ -315,7 +315,7 @@ async function guardarPosicion(cid, id, v) {
   if (v.porcentaje === null && v.valor === null && !(num(v.participaciones) > 0 && v.isin)) throw new Error('Indica el % de la cuenta, su valor en € o el ISIN con las participaciones');
   if (num(v.participaciones) > 0 && !v.fecha_participaciones) v.fecha_participaciones = todayISO();
   if (!S.v10) { delete v.participaciones; delete v.fecha_participaciones; }
-  const row = { ...v, cuenta_id: cid, orden: v.orden || 0 };
+  const p0 = id && S.posiciones.find(x => x.id === id), row = { ...v, cuenta_id: cid, orden: p0 ? num(p0.orden) : siguienteOrden(S.posiciones.filter(x => x.cuenta_id === cid)) };
   if (id) await DB.update('posiciones', id, row); else await DB.insert('posiciones', [row]);
   await reloadTable('posiciones');
 }
@@ -346,7 +346,7 @@ Object.assign(Actions, {
       } });
   },
   'inv-new': () => openForm({ title: 'Nueva cuenta de inversión', fields: FIELDS_CUENTA, values: { tipo: 'inversion', fecha_saldo_inicial: todayISO(), orden: S.cuentas.length + 1, activa: true, color: PALETTE[S.cuentas.length % PALETTE.length] },
-    onSubmit: v => saveEntity('cuentas', null, zeroNulls({ ...v, fecha_saldo_inicial: v.fecha_saldo_inicial || todayISO(), ...(S.v7 ? { saldo_actualizado: new Date().toISOString() } : {}) }, ['saldo_inicial', 'orden'])) }),
+    onSubmit: v => saveEntity('cuentas', null, zeroNulls({ ...v, orden: siguienteOrden(S.cuentas), fecha_saldo_inicial: v.fecha_saldo_inicial || todayISO(), ...(S.v7 ? { saldo_actualizado: new Date().toISOString() } : {}) }, ['saldo_inicial', 'orden'])) }),
   'inv-aportado': el => {
     const c = cuentaById(el.dataset.id);
     openForm({ title: `Capital aportado · ${c.nombre}`, intro: '<p class="small muted">Total que has aportado de tu bolsillo a esta cuenta (aportaciones − retiradas) hasta la fecha indicada. Las aportaciones posteriores (puntuales o periódicas) se sumarán solas.</p>',
@@ -358,7 +358,7 @@ Object.assign(Actions, {
     if (!(await confirmDlg(`¿Eliminar la valoración del ${fmtDate(v.fecha)} (${fmtEUR(v.valor)}) del histórico?`, 'Eliminar'))) return;
     await withSaving(null, async () => { await DB.remove('valoraciones', v.id); await reloadTable('valoraciones'); }, 'Valoración eliminada'); render();
   },
-  'pos-new': el => openForm({ title: 'Añadir producto', fields: camposPos(), values: { tipo_activo: 'fondo', clase: 'renta_variable', orden: S.posiciones.filter(p => p.cuenta_id === el.dataset.id).length + 1 }, onSubmit: v => guardarPosicion(el.dataset.id, null, v) }),
+  'pos-new': el => openForm({ title: 'Añadir producto', fields: camposPos(), values: { tipo_activo: 'fondo', clase: 'renta_variable' }, onSubmit: v => guardarPosicion(el.dataset.id, null, v) }),
   'pos-edit': el => { const p = S.posiciones.find(x => x.id === el.dataset.id); openForm({ title: 'Editar producto', fields: camposPos(), values: p, onSubmit: v => guardarPosicion(p.cuenta_id, p.id, v) }); },
   'pos-del': async el => { const p = S.posiciones.find(x => x.id === el.dataset.id); if (!(await confirmDlg(`¿Quitar <b>${esc(p.nombre)}</b> de la cuenta?`, 'Quitar'))) return; await withSaving(null, async () => { await DB.remove('posiciones', p.id); await reloadTable('posiciones'); }, 'Producto quitado'); render(); },
   'ap-new': el => { const def = S.cuentas.find(c => c.tipo === 'corriente' && c.activa !== false);

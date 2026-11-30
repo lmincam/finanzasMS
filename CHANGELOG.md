@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.43.0 — 30/11/2026 · Ordenar arrastrando
+- Cuentas, cuentas de inversión, productos de cada cuenta de inversión, categorías y subcategorías se ordenan manteniendo pulsado y arrastrando con el dedo (o el ratón) hasta su sitio. Se guarda al soltar.
+- Desaparece el campo «Orden» de los formularios; lo nuevo se añade al final.
+
 ## 5.42.1 — 30/11/2026
 - Cierre de mes: al categorizar un movimiento ya no se guarda al elegir la categoría principal; se puede elegir la subcategoría y entonces se guarda. Si se quiere dejar solo con la categoría, botón ✓.
 
