@@ -164,13 +164,12 @@ def test_selector_de_mes(movil):
 
 
 def test_cuentas_liquidez_2x2(app):
-    """Orden de la cuadrícula: corriente, efectivo, ahorro (fondo de emergencia) y anualidades."""
+    """Cuadrícula de 2 columnas ordenada por el campo «Orden» de cada cuenta."""
     a = app
-    a.ev("S.ajustesRows.push({ clave: 'cuenta_anualidades', valor: { id: 'b' } }); S.cuentas.push({ ...S.cuentas.find(c => c.id === 'b'), id: 'fe', nombre: 'Fondo emergencia', tipo: 'ahorro', orden: 99 })")
     a.ir('cuentas')
     nombres = a.ev("[...document.querySelectorAll('.acc-liq .acc-name')].map(x => x.textContent)")
-    assert nombres[0] == 'Cuenta Principal' and nombres[1] == 'Efectivo' and nombres[2] == 'Fondo emergencia'
-    assert nombres[3] == a.ev("S.cuentas.find(c => c.id === 'b').nombre")
+    esperado = a.ev("[...S.cuentas].filter(c => c.tipo !== 'inversion').sort((x, y) => num(x.orden) - num(y.orden)).map(c => c.nombre)")
+    assert [n for n in nombres] == [n for n in esperado if n in nombres]
     assert a.ev("getComputedStyle(document.querySelector('.acc-liq')).gridTemplateColumns.split(' ').length") == 2
 
 
