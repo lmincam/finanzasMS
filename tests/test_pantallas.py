@@ -187,3 +187,13 @@ def test_presupuesto_inicio_solo_con_gasto(app):
     a.ev("S.categorias.push({id:'gZ',nombre:'Mascotas',tipo:'gasto',presupuesto_mensual:50,parent_id:null}); render()")
     a.page.wait_for_timeout(150)
     assert 'Mascotas' not in a.texto('#tab-dashboard')
+
+
+def test_cuentas_respetan_el_orden(app):
+    a = app
+    a.ev("S.cuentas.push({id:'tre', nombre:'Trade Republic efectivo', tipo:'corriente', saldo_inicial:0, fecha_saldo_inicial:'2026-11-30', activa:true, orden:99})")
+    a.ir('cuentas')
+    nombres = a.page.locator('.acc-card .acc-name').all_inner_texts()
+    assert nombres[-1] == 'Trade Republic efectivo'
+    a.ev("S.cuentas.find(c => c.id === 'tre').orden = -1"); a.ir('cuentas')
+    assert a.page.locator('.acc-card .acc-name').all_inner_texts()[0] == 'Trade Republic efectivo'

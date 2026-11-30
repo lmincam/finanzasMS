@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.41.3 — 30/11/2026
+- Cuentas: el campo «Orden» de cada cuenta decide su posición (antes mandaba el tipo de cuenta y el orden no movía nada).
+
 ## 5.41.2 — 30/11/2026
 - Inicio y Movimientos muestran siempre el mes de nómina en curso, también cuando la nómina llega mientras la app está abierta (p. ej. desde el banco).
 - Fondo de emergencia: cuenta solo el saldo de la cuenta FEMER / «Fondo de emergencia» (se puede elegir otra al tocar la tarjeta).

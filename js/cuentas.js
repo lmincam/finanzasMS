@@ -86,10 +86,10 @@ Actions['ult-mov-ver'] = el => { S.movFilter.cuenta = el.dataset.id; S.movFilter
 function renderCuentas() {
   const el = $('#tab-cuentas');
   const P = Calc.patrimonio();
-  // Liquidez en cuadrícula 2×2: arriba corriente y efectivo, abajo ahorro (fondo de emergencia) y anualidades
-  const ca = cuentaAnualidades();
+    const ca = cuentaAnualidades();
   const grupo = c => c.tipo === 'corriente' ? 0 : c.tipo === 'efectivo' ? 1 : ca && c.id === ca.id ? 3 : c.tipo === 'ahorro' ? 2 : 4;
-  const liq = [...S.cuentas].filter(c => c.tipo !== 'inversion').sort((a, b) => (grupo(a) - grupo(b)) || byOrden(a, b));
+  // Manda el «Orden» de cada cuenta; a igual orden, corriente → efectivo → ahorro → anualidades
+  const liq = [...S.cuentas].filter(c => c.tipo !== 'inversion').sort((a, b) => (num(a.orden) - num(b.orden)) || (grupo(a) - grupo(b)) || String(a.nombre).localeCompare(String(b.nombre)));
   const cards = liq.map(c => {
     const saldo = Calc.saldo(c), val = Calc.valor(c), inv = c.tipo === 'inversion';
     const tieneVM = inv && c.valor_mercado !== null && c.valor_mercado !== undefined;
