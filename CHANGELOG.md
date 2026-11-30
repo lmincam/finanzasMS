@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.42.0 — 30/11/2026 · Categoría en dos pasos
+- Al apuntar o clasificar un movimiento (gasto rápido, editar, importador, reglas…) la categoría se elige en dos desplegables cortos: Categoría y Subcategoría (solo las de esa categoría).
+- Un gasto solo muestra categorías de gasto y un ingreso solo las de ingreso; al cambiar el tipo se actualiza.
+
 ## 5.41.4 — 30/11/2026
 - Face ID: se pide una sola vez al abrir. La propia ventana de Face ID ya no cuenta como «salir de la app», y un desbloqueo reciente vale aunque la app se recargue al instalar una versión nueva.
 

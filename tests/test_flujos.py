@@ -514,3 +514,20 @@ def test_mes_en_curso_sigue_a_la_nomina(app):
     a.ev("""(() => { const sig = addMonths(mesActual(), 1); S.movimientos.push({id:'nomx', cuenta_id:'a', fecha: todayISO(), mes_imputacion: sig + '-01', concepto:'NOMINA', importe:3200, tipo:'ingreso', categoria_id:'i1'}); _ciclos = null; render(); })()""")
     m1 = a.ev("mesActual()")
     assert m1 > m0 and a.ev("S.period.ref") == m1 and a.ev("S.movFilter.mes") == m1
+
+
+def test_selector_categoria_en_dos_pasos(app):
+    a = app
+    a.ev("openQuick('gasto')"); a.page.wait_for_timeout(200)
+    raices = a.ev("[...document.querySelector('.cp-raiz').options].map(o => o.value).filter(Boolean)")
+    assert raices and all(a.ev(f"catById('{r}').tipo") == 'gasto' and not a.ev(f"catById('{r}').parent_id") for r in raices)
+    padre = a.ev("S.categorias.find(c => c.tipo === 'gasto' && !c.parent_id && childrenOf(c.id).length).id")
+    a.page.select_option('.cp-raiz', padre); a.page.wait_for_timeout(100)
+    subs = a.ev("[...document.querySelector('.cp-sub').options].map(o => o.value)")
+    hijo = a.ev(f"childrenOf('{padre}')[0].id")
+    assert hijo in subs and len(subs) == a.ev(f"childrenOf('{padre}').length") + 1
+    a.page.select_option('.cp-sub', hijo)
+    assert a.ev("document.querySelector('#q-cat').value") == hijo
+    # En ingresos solo categorías de ingreso
+    a.page.click('#q-seg [data-q="ingreso"]'); a.page.wait_for_timeout(200)
+    assert all(a.ev(f"catById('{r}').tipo") == 'ingreso' for r in a.ev("[...document.querySelector('.cp-raiz').options].map(o => o.value).filter(Boolean)"))

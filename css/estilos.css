@@ -1628,3 +1628,11 @@ body.fid-on{overflow:hidden}
 .bk-row select{max-width:220px}
 .bk-guia{padding-left:20px;line-height:1.6;font-size:14px}.bk-guia ul{padding-left:18px;margin:4px 0}.bk-guia code{font-size:12px;word-break:break-all}
 @media (max-width:640px){.bk-row{flex-direction:column;align-items:stretch}.bk-row select{max-width:none;width:100%}}
+
+/* Selector de categoría en dos pasos */
+select.cp-oculto{display:none!important}
+.catpick{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.catpick select{width:100%;min-width:0}
+.catpick.cp-sin-sub .cp-sub{opacity:.55}
+td .catpick{min-width:240px}
+@media (max-width:640px){.catpick{grid-template-columns:1fr}}
