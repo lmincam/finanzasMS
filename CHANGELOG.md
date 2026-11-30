@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.41.2 — 30/11/2026
+- Inicio y Movimientos muestran siempre el mes de nómina en curso, también cuando la nómina llega mientras la app está abierta (p. ej. desde el banco).
+- Fondo de emergencia: cuenta solo el saldo de la cuenta FEMER / «Fondo de emergencia» (se puede elegir otra al tocar la tarjeta).
+
 ## 5.41.1 — 30/11/2026
 - Banco conectado: si la autorización llegó pero no se lanzó la descarga, aviso con «Completar conexión»; y opción de pegar el enlace de vuelta del banco si se abrió en otra ventana o navegador.
 

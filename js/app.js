@@ -41,6 +41,13 @@ function openMenu() { const d = $('#drawer'); if (!d) return; d.classList.add('o
 function closeMenu() { const d = $('#drawer'); if (!d || !d.classList.contains('open')) return false; d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); document.body.classList.remove('no-scroll'); return true; }
 function render() {
   _deudaCache = new Map();
+  // El mes en curso sigue a la nómina: si entra la de diciembre (p. ej. al llegar del banco), Inicio y Movimientos pasan a diciembre
+  if (S.loaded && S.movimientos) { const mA = mesActual();
+    if (S._mesVisto && mA !== S._mesVisto) {
+      if (S.period.mode !== 'custom' && S.period.ref === S._mesVisto) { S.period.ref = mA; S.period.to = mA; S.period.from = addMonths(mA, -2); }
+      if (S.movFilter && S.movFilter.mes === S._mesVisto) S.movFilter.mes = mA;
+    }
+    S._mesVisto = mA; }
   document.body.classList.toggle('clasico', S.tab === 'dashboard' || S.tab === 'cuentas');
   const ob = $('#offline-bar'); if (ob) { ob.hidden = !S.offline; if (S.offline) { const d = new Date(S.offline); ob.innerHTML = `📴 Sin conexión · datos guardados el ${d.toLocaleDateString('es-ES')} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · solo lectura`; } }
   destroyCharts();

@@ -496,3 +496,22 @@ def test_informe_pdf_directo_sin_vista_previa(app):
     html = a.ev("htmlInforme(periodMonths())")
     assert html.count('class="ip"') == 4 and 'NaN' not in html and 'undefined' not in html
     assert a.ev("getComputedStyle(Object.assign(document.body.appendChild(document.createElement('div')), {className: 'ip'})).backgroundColor") == 'rgb(11, 18, 32)'
+
+
+def test_fondo_emergencia_cuenta_femer(app):
+    a = app
+    a.ev("S.cuentas.forEach(c => { if (/emergencia/i.test(c.nombre)) c.nombre = 'Ahorro viejo'; }); S.cuentas.push({id:'fem', nombre:'FEMER', tipo:'ahorro', saldo_inicial:6000, fecha_saldo_inicial:'2026-01-01', activa:true}); render()")
+    F = a.ev("fondoEmergencia()")
+    assert F['cuenta']['nombre'] == 'FEMER' and abs(F['disponible'] - a.ev("Calc.valor(S.cuentas.find(c => c.id === 'fem'))")) < 0.01
+    assert 'en FEMER' in a.texto('.fe-card')
+
+
+def test_mes_en_curso_sigue_a_la_nomina(app):
+    a = app
+    a.ir('dashboard')
+    m0 = a.ev("mesActual()")
+    assert a.ev("S.period.ref") == m0 and a.ev("S.movFilter.mes") == m0
+    # Llega (p. ej. del banco) la nómina que abre el mes siguiente
+    a.ev("""(() => { const sig = addMonths(mesActual(), 1); S.movimientos.push({id:'nomx', cuenta_id:'a', fecha: todayISO(), mes_imputacion: sig + '-01', concepto:'NOMINA', importe:3200, tipo:'ingreso', categoria_id:'i1'}); _ciclos = null; render(); })()""")
+    m1 = a.ev("mesActual()")
+    assert m1 > m0 and a.ev("S.period.ref") == m1 and a.ev("S.movFilter.mes") == m1
