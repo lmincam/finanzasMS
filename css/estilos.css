@@ -1571,14 +1571,14 @@ html,body{overflow-x:clip}
 .sidenav{display:none}
 @media (min-width:1100px){
   /* Menú lateral que se esconde: asoma un borde fino y se despliega al acercar el cursor */
-  .sidenav{display:flex;flex-direction:column;gap:6px;position:fixed;left:0;top:var(--hdr-h,60px);bottom:0;width:250px;padding:14px 12px 20px;overflow-y:auto;
+  .sidenav{display:flex;flex-direction:column;gap:6px;position:fixed;left:0;top:var(--hdr-h,60px);bottom:0;width:284px;padding:14px 12px 20px;overflow-y:auto;
     border-right:1px solid var(--line);background:var(--card);z-index:60;transform:translateX(calc(-100% + 10px));transition:transform .22s ease,box-shadow .22s ease}
   .sidenav::after{content:'';position:absolute;top:50%;right:3px;width:4px;height:46px;margin-top:-23px;border-radius:4px;background:var(--line2);transition:opacity .2s}
   .sidenav:hover,.sidenav:focus-within{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.25)}
   .sidenav:hover::after,.sidenav:focus-within::after{opacity:0}
   .sidenav>*{transition:opacity .15s}.sidenav:not(:hover):not(:focus-within)>*{opacity:0}
   body.con-sidenav #tabs,body.con-sidenav #subtabs,body.con-sidenav .topbar [data-action="ir-a"]{display:none!important}
-  body.con-sidenav main{margin-left:10px}
+  body.con-sidenav main{padding-left:28px}
   .sn-plus{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:inherit;font-weight:700;font-size:14.5px;padding:10px;cursor:pointer;margin-bottom:8px}
   .sn-plus svg{width:18px;height:18px}
   .sn-sec{border-radius:12px;padding:4px 4px 6px;background:transparent}
@@ -1586,7 +1586,7 @@ html,body{overflow-x:clip}
   .sn-h{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--txt);font:inherit;padding:7px 8px;cursor:pointer;width:100%;text-align:left}
   .sn-h svg{width:19px;height:19px;flex:none}
   .sn-hl{display:flex;align-items:baseline;gap:7px;font-weight:750;font-size:15px;min-width:0}
-  .sn-hl small{font-weight:500;font-size:11.5px;color:var(--muted);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sn-hl small{font-weight:500;font-size:11.5px;color:var(--muted);font-style:italic;white-space:nowrap}
   .sn-t{display:block;width:calc(100% - 22px);margin-left:22px;text-align:left;border:0;border-left:2px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13.5px;padding:6px 10px;cursor:pointer;border-radius:0 8px 8px 0}
   .sn-t:hover{color:var(--txt);background:color-mix(in srgb,var(--txt) 5%,transparent)}
   .sn-t.active{border-left-color:#16a34a;color:var(--txt);font-weight:700;background:color-mix(in srgb,#16a34a 12%,transparent)}

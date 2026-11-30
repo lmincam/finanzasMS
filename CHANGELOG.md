@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.40.3 — 30/11/2026
+- Ordenador: la página vuelve a ocupar su ancho centrado de siempre con el menú escondido; menú algo más ancho para que «Qué ha pasado» se lea entero.
+
 ## 5.40.2 — 30/11/2026 · Menú lateral del ordenador
 - Se esconde en el borde izquierdo y aparece al acercar el cursor (la página usa todo el ancho).
 - Cada sección en su bloque, con la pregunta como subtítulo pequeño en la misma línea y las pestañas colgando de una guía vertical.
