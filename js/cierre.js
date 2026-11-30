@@ -48,9 +48,9 @@ function pasosCierre(ym) {
   // 3) Todo categorizado
   const sinCat = S.movimientos.filter(m => (m.tipo === 'gasto' || m.tipo === 'ingreso') && !m.categoria_id && mesDe(m) === ym).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
   P.push({ k: 'categorias', ic: '🏷️', t: 'Todo categorizado', ok: !sinCat.length,
-    html: sinCat.length ? `<p>Hay <b>${sinCat.length}</b> movimiento(s) sin categoría. Elige una y se guarda al momento.</p>
+    html: sinCat.length ? `<p>Hay <b>${sinCat.length}</b> movimiento(s) sin categoría. Elige categoría y subcategoría; se guarda al elegir la subcategoría (o pulsa ✓ para dejarla solo con la categoría).</p>
       <div class="cz-list">${sinCat.slice(0, 30).map(m => `<div><span><b>${esc(m.concepto || '—')}</b> <span class="muted small">${fmtDate(m.fecha)}</span> <b class="num ${num(m.importe) < 0 ? 'neg' : 'pos'}">${fmtEUR(num(m.importe))}</b></span>
-        <select class="cz-cat" data-id="${m.id}">${catOpts(m.tipo, '', '— Elegir —')}</select></div>`).join('')}</div>` : '<p class="pos">✅ Todos los movimientos del mes tienen categoría.</p>' });
+        <span class="cz-pick"><select class="cz-cat" data-id="${m.id}">${catOpts(m.tipo, '', '— Elegir —')}</select><button type="button" class="btn small primary cz-ok" data-action="cz-guardar" data-id="${m.id}" hidden title="Guardar solo con la categoría">✓</button></span></div>`).join('')}</div>` : '<p class="pos">✅ Todos los movimientos del mes tienen categoría.</p>' });
 
   // 4) Gastos compartidos pendientes (informativo)
   const abiertos = typeof gastosAbiertos === 'function' ? gastosAbiertos().filter(m => mesDe(m) <= ym) : [];
@@ -170,7 +170,16 @@ document.addEventListener('change', async e => {
     const ym = S.dashCierre, all = { ...cierres() }; all[ym] = { ...(all[ym] || {}), pasos: { ...((all[ym] || {}).pasos || {}), [chk.dataset.paso]: chk.checked } };
     const r = await withSaving(null, () => guardarCierres(all)); if (r !== FAIL) render();
   } else if (sel && sel.value) {
-    const r = await withSaving(null, async () => { await DB.update('movimientos', sel.dataset.id, { categoria_id: sel.value }); const m = S.movimientos.find(x => x.id === sel.dataset.id); if (m) m.categoria_id = sel.value; }, 'Categoría guardada');
-    if (r !== FAIL) render();
-  }
+    // Categoría principal con subcategorías: esperar a que se elija la subcategoría (o a ✓)
+    const c = catById(sel.value), ok = sel.closest('.cz-pick') && sel.closest('.cz-pick').querySelector('.cz-ok');
+    if (c && !c.parent_id && childrenOf(c.id).length) { if (ok) ok.hidden = false; return; }
+    await guardarCatCierre(sel.dataset.id, sel.value);
+  } else if (sel) { const ok = sel.closest('.cz-pick') && sel.closest('.cz-pick').querySelector('.cz-ok'); if (ok) ok.hidden = true; }
+});
+async function guardarCatCierre(id, cat) {
+  const r = await withSaving(null, async () => { await DB.update('movimientos', id, { categoria_id: cat }); const m = S.movimientos.find(x => x.id === id); if (m) m.categoria_id = cat; }, 'Categoría guardada');
+  if (r !== FAIL) render();
+}
+Object.assign(Actions, {
+  'cz-guardar': async el => { const sel = el.closest('.cz-pick').querySelector('select.cz-cat'); if (sel && sel.value) await guardarCatCierre(el.dataset.id, sel.value); }
 });

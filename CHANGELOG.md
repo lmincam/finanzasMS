@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.42.1 — 30/11/2026
+- Cierre de mes: al categorizar un movimiento ya no se guarda al elegir la categoría principal; se puede elegir la subcategoría y entonces se guarda. Si se quiere dejar solo con la categoría, botón ✓.
+
 ## 5.42.0 — 30/11/2026 · Categoría en dos pasos
 - Al apuntar o clasificar un movimiento (gasto rápido, editar, importador, reglas…) la categoría se elige en dos desplegables cortos: Categoría y Subcategoría (solo las de esa categoría).
 - Un gasto solo muestra categorías de gasto y un ingreso solo las de ingreso; al cambiar el tipo se actualiza.

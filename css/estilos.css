@@ -354,6 +354,7 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:12.5px}
 .cz-list>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .cz-list>div:last-child{border-bottom:0}
 .cz-list select{max-width:220px;font-size:13px;padding:5px 8px}
+.cz-pick{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cz-pick .catpick{display:flex;gap:6px;flex-wrap:wrap}.cz-ok{padding:4px 10px}
 .cz-chk{white-space:nowrap;font-size:13px}
 
 /* ---------- Inversiones ---------- */

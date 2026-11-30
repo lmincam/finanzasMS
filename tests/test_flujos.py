@@ -531,3 +531,22 @@ def test_selector_categoria_en_dos_pasos(app):
     # En ingresos solo categorías de ingreso
     a.page.click('#q-seg [data-q="ingreso"]'); a.page.wait_for_timeout(200)
     assert all(a.ev(f"catById('{r}').tipo") == 'ingreso' for r in a.ev("[...document.querySelector('.cp-raiz').options].map(o => o.value).filter(Boolean)"))
+
+
+def test_cierre_categoria_y_subcategoria(app):
+    a = app
+    # Un gasto sin categoría en el mes en curso y una categoría con subcategorías
+    a.ev("""(()=>{const r=S.categorias.find(c=>c.tipo==='gasto'&&!c.parent_id&&childrenOf(c.id).length);
+      window._r=r.id; window._h=childrenOf(r.id)[0].id;})()""")
+    a.ev("""(async()=>{const [m]=await DB.insert('movimientos',[{id:'sc1',tipo:'gasto',importe:-9,fecha:rangoCiclo(mesActual()).ini,concepto:'Sin cat',cuenta_id:'c'}]); S.movimientos.push(m);})()""")
+    a.ev("S.dashCierre=mesActual(); Actions.tab({dataset:{tab:'cierre'}})"); a.page.wait_for_timeout(200)
+    raiz = a.page.locator('.cz-pick .cp-raiz')
+    assert raiz.count() == 1
+    raiz.select_option(a.ev('window._r')); a.page.wait_for_timeout(200)
+    # No se guarda todavía: sigue en la lista y aparece el selector de subcategoría habilitado
+    assert a.ev("S.movimientos.find(m=>m.id==='sc1').categoria_id") in (None, '')
+    sub = a.page.locator('.cz-pick .cp-sub')
+    assert sub.is_enabled()
+    assert a.page.locator('.toast:has-text("Categoría guardada")').count() == 0
+    sub.select_option(a.ev('window._h')); a.page.wait_for_timeout(300)
+    assert a.page.locator('.toast:has-text("Categoría guardada")').count() == 1
