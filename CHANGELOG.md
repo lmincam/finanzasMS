@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.41.1 — 30/11/2026
+- Banco conectado: si la autorización llegó pero no se lanzó la descarga, aviso con «Completar conexión»; y opción de pegar el enlace de vuelta del banco si se abrió en otra ventana o navegador.
+
 ## 5.41.0 — 30/11/2026 · Banco conectado (open banking)
 - Nueva conexión con el banco vía Enable Banking (PSD2, solo lectura; gratis para uso personal): una tarea de GitHub descarga movimientos y saldos dos veces al día.
 - Al abrir la app, los movimientos nuevos de cada cuenta enlazada se clasifican con vuestras reglas (Bizum, nómina, transferencias) y se guardan solos; sin duplicar lo que ya estaba (Excel o a mano).

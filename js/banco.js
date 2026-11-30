@@ -93,13 +93,17 @@ AfterLoad.push(async () => {
   // Vuelta desde la web del banco
   let v = null; try { v = JSON.parse(sessionStorage.getItem('pf_eb_vuelta') || 'null'); sessionStorage.removeItem('pf_eb_vuelta'); } catch (e) { /* */ }
   if (v && v.error) toast('El banco no completó la autorización: ' + v.error, 'err', 8000);
-  else if (v && v.code) {
-    const pet = ajV('banco_auth') || {};
-    if (pet.state && pet.state !== v.state) toast('La autorización no corresponde a esta conexión. Vuelve a conectar.', 'err', 7000);
-    else { await ajGuardar('banco_code', { code: v.code, recibido: new Date().toISOString() }); if (await lanzarBanco('sesion')) { S.bancoConectando = true; toast('✓ Autorizado. Descargando vuestras cuentas (1-2 minutos)…', 'ok', 8000); esperarCuentas(); } }
-  }
+  else if (v && v.code) await recibirCodigo(v.code, v.state);
   procesarBanco({ silencioso: true });
 });
+async function recibirCodigo(code, state) {
+  const pet = ajV('banco_auth') || {};
+  if (pet.state && state && pet.state !== state) { toast('Ese enlace no corresponde a la última conexión pedida. Vuelve a pulsar «Conectar».', 'err', 8000); return; }
+  await ajGuardar('banco_code', { code, recibido: new Date().toISOString(), usado: null });
+  render();
+  if (await lanzarBanco('sesion')) { S.bancoConectando = true; toast('✓ Autorizado. Descargando vuestras cuentas (1-2 minutos)…', 'ok', 8000); render(); esperarCuentas(); }
+  else toast('Falta lanzar la descarga: pulsa «Completar conexión» en Ajustes › Banco conectado.', 'warn', 9000);
+}
 async function esperarCuentas() {
   const t0 = Date.now(), n0 = (S.bancoCuentas || []).length;
   while (Date.now() - t0 < 240000) {
@@ -128,6 +132,8 @@ function renderBancoCard() {
         ${dif !== null && Math.abs(dif) >= 0.01 ? `<span class="bk-dif">La app marca ${fmtEUR(Calc.saldo(app))} (${dif > 0 ? '+' : ''}${fmtEUR(dif)} de diferencia) <button class="btn sm ghost" data-action="bk-fijar" data-uid="${esc(c.uid)}">Igualar al banco</button></span>` : dif !== null ? '<span class="bk-ok">✓ cuadra con la app</span>' : ''}</div>
         <select data-bk="${esc(c.uid)}"><option value="">— No importar —</option>${cuentasApp.map(a => `<option value="${a.id}" ${a.id === c.cuenta_id ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select></div>`; }).join('')}</div>` : ''}
     ${S.bancoConectando ? '<div class="small" style="margin:8px 0">⏳ Descargando cuentas del banco…</div>' : ''}
+    ${(() => { const c = ajV('banco_code') || {}; return c.code && !c.usado && !S.bancoConectando ? `<div class="banner amber" style="margin:8px 0">La autorización del banco llegó pero falta descargar las cuentas. <button class="btn sm primary" data-action="bk-completar">Completar conexión</button></div>` : ''; })()}
+    ${(ajV('banco_auth') || {}).url && !cs.length && !S.bancoConectando ? `<div class="small muted" style="margin:6px 0">¿Firmaste en Unicaja y volviste a otra ventana o al navegador sin sesión? Copia la dirección completa de esa página y <button class="btn sm ghost" data-action="bk-pegar">pégala aquí</button></div>` : ''}
     <div class="actions" style="margin-top:10px;flex-wrap:wrap">
       ${ses.length ? '<button class="btn" data-action="bk-sync">⟳ Actualizar ahora</button>' : ''}
       <button class="btn ${ses.length ? 'ghost' : 'primary'}" data-action="bk-conectar">${ses.length ? 'Conectar otro banco / renovar' : '🔗 Conectar mi banco'}</button>
@@ -164,6 +170,16 @@ const GUIA_BANCO = `<h3>Conectar el banco (una sola vez, ~15 min)</h3>
   <p class="small muted">Haz el paso 4 desde el mismo navegador donde uses la app con la sesión iniciada (en iPhone, mejor desde el ordenador: la app instalada y Safari no comparten sesión). El permiso del banco dura hasta 180 días; la app avisa antes de que caduque.</p>`;
 
 Object.assign(Actions, {
+  'bk-completar': async () => { if (await lanzarBanco('sesion')) { S.bancoConectando = true; toast('Descargando vuestras cuentas (1-2 minutos)…', 'ok', 8000); render(); esperarCuentas(); } },
+  'bk-pegar': async () => {
+    const url = await new Promise(res => { const m = modal(`<h3>Enlace de vuelta del banco</h3><p class="small muted">Pega la dirección completa de la página a la que volviste tras firmar (contiene <code>code=</code>).</p>
+      <input id="bk-u" style="width:100%" placeholder="https://…?code=…&state=…"><div class="actions"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-ok>Usar</button></div>`, { onClose: () => res('') });
+      m.el.querySelector('[data-x]').onclick = () => m.close(); m.el.querySelector('[data-ok]').onclick = () => { res(m.el.querySelector('#bk-u').value.trim()); m.close(); }; });
+    if (!url) return;
+    let q; try { q = new URL(url).searchParams; } catch (e) { q = new URLSearchParams(url.split('?')[1] || ''); }
+    if (!q.get('code')) { toast('Ese enlace no lleva el código de autorización (code=…).', 'err', 7000); return; }
+    await recibirCodigo(q.get('code'), q.get('state'));
+  },
   'bk-guia': () => { const m = modal(GUIA_BANCO); m.el.classList.add('modal-wide'); },
   'bk-conectar': async () => {
     const banco = await new Promise(res => { const m = modal(`<h3>Conectar banco</h3><label>Banco</label><input id="bk-b" value="Unicaja" style="width:100%">
