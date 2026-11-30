@@ -30,7 +30,11 @@ def test_faceid_activar_bloquear_y_desbloquear(navegador):
     assert page.evaluate("!!lockCfg() && !!lockCfg().id")
     page.evaluate("mostrarBloqueo()"); page.wait_for_timeout(1200)   # se lanza solo y el autenticador virtual verifica
     assert page.locator('#fid-lock').count() == 0
-    page.evaluate("_bloqueada = false; mostrarBloqueo()")
+    # Justo después de desbloquear, un cambio de visibilidad (la propia ventana de Face ID) no vuelve a pedirlo
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); page.wait_for_timeout(300)
+    assert page.locator('#fid-lock').count() == 0
+    assert page.evaluate("desbloqueoReciente()")          # y tampoco tras recargar la app en ese momento
+    page.evaluate("_desbloqueoTs = 0; _bloqueada = false; mostrarBloqueo()")
     page.evaluate("document.getElementById('fid-go').onclick = null"); page.wait_for_timeout(1200)
     assert not page.evaluate("document.body.classList.contains('fid-on')")
     page.close()

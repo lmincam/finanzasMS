@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.41.4 — 30/11/2026
+- Face ID: se pide una sola vez al abrir. La propia ventana de Face ID ya no cuenta como «salir de la app», y un desbloqueo reciente vale aunque la app se recargue al instalar una versión nueva.
+
 ## 5.41.3 — 30/11/2026
 - Cuentas: el campo «Orden» de cada cuenta decide su posición (antes mandaba el tipo de cuenta y el orden no movía nada).
 

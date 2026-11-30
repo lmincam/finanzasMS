@@ -37,9 +37,11 @@ async function verificarFaceId() {
 }
 
 /* ---------- Pantalla de bloqueo ---------- */
-let _bloqueada = false, _ocultaDesde = null;
+let _bloqueada = false, _ocultaDesde = null, _desbloqueoTs = 0, _verificando = false;
+// Un desbloqueo reciente vale también tras una recarga (p. ej. al instalar una versión nueva al abrir)
+const desbloqueoReciente = () => { try { const t = +sessionStorage.getItem('pf_fid_ok') || 0; return Date.now() - t < Math.max(60000, num((lockCfg() || {}).min) * 60000); } catch (e) { return false; } };
 function mostrarBloqueo() {
-  if (!lockCfg() || _bloqueada) return;
+  if (!lockCfg() || _bloqueada || _verificando || Date.now() - _desbloqueoTs < 5000) return;
   _bloqueada = true; document.body.classList.add('fid-on');
   let el = document.getElementById('fid-lock');
   if (!el) { el = document.createElement('div'); el.id = 'fid-lock'; document.body.appendChild(el); }
@@ -52,25 +54,28 @@ function mostrarBloqueo() {
     if (!(await confirmDlg('Se cerrará la sesión y tendrás que entrar con tu email y contraseña. El bloqueo seguirá activado.', 'Usar contraseña', false))) return;
     try { await DB.client.auth.signOut(); } catch (e) { /* noop */ } location.reload();
   };
-  setTimeout(desbloquear, 250); // en muchos dispositivos se lanza solo; si no, queda el botón
+  if (!document.hidden) setTimeout(desbloquear, 250); // en muchos dispositivos se lanza solo; si no, queda el botón
 }
-let _verificando = false;
 async function desbloquear() {
   if (_verificando) return; _verificando = true;
   const err = document.getElementById('fid-err'); if (err) err.textContent = '';
   try {
-    if (await verificarFaceId()) { _bloqueada = false; document.body.classList.remove('fid-on'); const el = document.getElementById('fid-lock'); if (el) el.remove(); }
+    if (await verificarFaceId()) { _bloqueada = false; _desbloqueoTs = Date.now(); _ocultaDesde = null; try { sessionStorage.setItem('pf_fid_ok', String(Date.now())); } catch (e) { /* */ } document.body.classList.remove('fid-on'); const el = document.getElementById('fid-lock'); if (el) el.remove(); }
   } catch (e) {
     if (err && e && e.name !== 'NotAllowedError') err.textContent = 'No se pudo verificar. Vuelve a intentarlo.';
     else if (err) err.textContent = 'Pulsa el botón para desbloquear.';
   } finally { _verificando = false; }
 }
 // Al abrir la app y al volver de segundo plano tras el tiempo elegido
-if (lockCfg()) mostrarBloqueo();
+if (lockCfg() && !desbloqueoReciente()) mostrarBloqueo();
 document.addEventListener('visibilitychange', () => {
   const c = lockCfg(); if (!c) return;
+  // La propia ventana de Face ID oculta la página un instante: eso no cuenta como «salir de la app»
+  if (_bloqueada && !document.hidden && !_verificando) { setTimeout(desbloquear, 300); return; } // vuelve a la app con la pantalla de bloqueo puesta
+  if (_verificando || _bloqueada || Date.now() - _desbloqueoTs < 5000) { _ocultaDesde = null; return; }
   if (document.hidden) { _ocultaDesde = Date.now(); if (!num(c.min)) mostrarBloqueo(); }
-  else if (_ocultaDesde && Date.now() - _ocultaDesde >= num(c.min) * 60000) mostrarBloqueo();
+  else if (_ocultaDesde && Date.now() - _ocultaDesde >= Math.max(num(c.min) * 60000, 3000)) mostrarBloqueo();
+  if (!document.hidden) _ocultaDesde = null;
 });
 
 /* ---------- Ajustes ---------- */
