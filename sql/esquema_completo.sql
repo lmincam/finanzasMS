@@ -860,6 +860,49 @@ revoke all on public.notas from anon;
 grant select, insert, update, delete on public.notas to authenticated;
 notify pgrst, 'reload schema';
 
+-- =====================================================================
+-- 17. CONEXIÓN CON EL BANCO (open banking PSD2 vía Enable Banking, solo lectura)
+--     La tarea diaria de GitHub guarda aquí los movimientos tal cual llegan del banco;
+--     la app los clasifica con vuestras reglas y los pasa a «movimientos».
+-- =====================================================================
+create table if not exists public.banco_cuentas (
+  uid            text primary key,             -- id de la cuenta en Enable Banking
+  banco          text,
+  iban           text,
+  nombre         text,
+  cuenta_id      uuid references public.cuentas(id) on delete set null,  -- cuenta de la app
+  desde          date,                         -- no se importa nada anterior (lo anterior ya estaba en la app)
+  saldo          numeric(14,2),
+  saldo_fecha    timestamptz,
+  ultima_sync    timestamptz,
+  created_at     timestamptz default now()
+);
+create table if not exists public.banco_mov (
+  id             text primary key,             -- cuenta + referencia del banco (evita duplicados)
+  cuenta_uid     text not null references public.banco_cuentas(uid) on delete cascade,
+  fecha          date not null,
+  fecha_valor    date,
+  importe        numeric(14,2) not null,
+  concepto       text,
+  contraparte    text,
+  saldo          numeric(14,2),
+  raw            jsonb,
+  estado         text default 'nuevo',         -- nuevo | importado | duplicado | anterior
+  movimiento_id  uuid,
+  created_at     timestamptz default now(),
+  procesado_at   timestamptz
+);
+create index if not exists banco_mov_estado_idx on public.banco_mov(estado, fecha);
+alter table public.banco_cuentas enable row level security;
+alter table public.banco_mov enable row level security;
+drop policy if exists acceso_personal on public.banco_cuentas;
+create policy acceso_personal on public.banco_cuentas for all to authenticated using (public.es_permitido()) with check (public.es_permitido());
+drop policy if exists acceso_personal on public.banco_mov;
+create policy acceso_personal on public.banco_mov for all to authenticated using (public.es_permitido()) with check (public.es_permitido());
+revoke all on public.banco_cuentas, public.banco_mov from anon;
+grant select, insert, update, delete on public.banco_cuentas, public.banco_mov to authenticated;
+notify pgrst, 'reload schema';
+
 
 -- #####################################################################
 --  COMPROBACIÓN FINAL (solo lectura)
@@ -868,7 +911,7 @@ select 'Tabla ' || t as elemento,
        case when to_regclass('public.' || t) is not null then '✅ OK' else '❌ FALTA' end as estado
 from unnest(array['cuentas','categorias','movimientos','inmuebles','vehiculos','deudas','snapshots','ajustes',
                   'valoraciones','precios_m2','amortizaciones','amortizaciones_plan','aportaciones_periodicas',
-                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas']) as t
+                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas','banco_cuentas','banco_mov']) as t
 union all
 select 'Columna ' || tb || '.' || col,
        case when exists (select 1 from information_schema.columns

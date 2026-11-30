@@ -1,0 +1,41 @@
+# Conexión con el banco (open banking PSD2, SOLO LECTURA) vía Enable Banking → Supabase.
+# Secretos en GitHub (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   (ya existen para los precios)
+#   EB_APP_ID        id de la aplicación de Enable Banking
+#   EB_PRIVATE_KEY   contenido completo del fichero .pem que se descargó al crear la aplicación
+name: Banco diario
+
+on:
+  schedule:
+    - cron: '23 5 * * *'     # 06:23 / 07:23 en España
+    - cron: '41 17 * * *'    # 18:41 / 19:41 en España
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'auth | sesion | sync'
+        default: 'sync'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: banco
+  cancel-in-progress: false
+
+jobs:
+  banco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Banco → Supabase
+        run: node scripts/banco.mjs
+        env:
+          MODO: ${{ github.event.inputs.modo || 'sync' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          EB_APP_ID: ${{ secrets.EB_APP_ID }}
+          EB_PRIVATE_KEY: ${{ secrets.EB_PRIVATE_KEY }}

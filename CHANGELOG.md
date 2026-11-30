@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 5.41.0 — 30/11/2026 · Banco conectado (open banking)
+- Nueva conexión con el banco vía Enable Banking (PSD2, solo lectura; gratis para uso personal): una tarea de GitHub descarga movimientos y saldos dos veces al día.
+- Al abrir la app, los movimientos nuevos de cada cuenta enlazada se clasifican con vuestras reglas (Bizum, nómina, transferencias) y se guardan solos; sin duplicar lo que ya estaba (Excel o a mano).
+- Ajustes › Banco conectado: conectar/renovar, enlazar cada cuenta del banco con la de la app, saldo del banco frente al de la app («Igualar al banco»), actualizar ahora y aviso antes de que caduque el permiso (180 días).
+- SQL: bloque 17 (tablas banco_cuentas y banco_mov).
+
 ## 5.40.3 — 30/11/2026
 - Ordenador: la página vuelve a ocupar su ancho centrado de siempre con el menú escondido; menú algo más ancho para que «Qué ha pasado» se lea entero.
 
