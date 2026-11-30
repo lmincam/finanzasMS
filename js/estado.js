@@ -42,7 +42,7 @@ const TABS = [
 const SECCIONES = [
   // Cada sección responde a UNA pregunta; dentro, sus pestañas siempre visibles
   { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'analisis', 'cierre'], extra: ['calendario'] },
-  { k: 'movimientos', l: 'Movimientos', i: 'arrows', q: '¿Qué ha pasado con el dinero?', tabs: ['cuentas', 'categorias', 'pendientes'] },
+  { k: 'movimientos', l: 'Movimientos', i: 'arrows', q: '¿Qué ha pasado?', tabs: ['cuentas', 'categorias', 'pendientes'] },
   { k: 'patrimonio', l: 'Patrimonio', i: 'wallet', q: '¿Qué tenemos?', tabs: ['patrimonio', 'inversiones', 'inmuebles', 'vehiculos', 'deudas', 'seguros', 'pertenencias', 'auditoria'] },
   { k: 'planificar', l: 'Futuro', i: 'target', q: '¿Qué viene?', tabs: ['vencimientos', 'planificacion', 'futuro', 'simuladores', 'notas'] },
   { k: 'ajustes', l: 'Ajustes', i: 'sliders', tabs: ['ajustes'] }

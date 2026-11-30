@@ -169,7 +169,12 @@ def test_menu_lateral_en_ordenador(app):
     a = app
     a.page.set_viewport_size({'width': 1400, 'height': 900}); a.ir('dashboard'); a.page.wait_for_timeout(200)
     assert a.page.locator('#sidenav').is_visible() and not a.page.locator('#tabs').is_visible()
-    assert a.page.locator('#sidenav .sn-t').count() >= 20   # todas las pestañas a la vista
+    assert a.page.locator('#sidenav .sn-t').count() >= 20   # todas las pestañas
+    assert a.page.locator('#sidenav .sn-buscar').count() == 0
+    x0 = a.ev("document.getElementById('sidenav').getBoundingClientRect().right")
+    assert x0 < 30                                              # escondido: solo asoma el borde
+    a.page.hover('#sidenav'); a.page.wait_for_timeout(400)
+    assert a.ev("document.getElementById('sidenav').getBoundingClientRect().right") > 200   # aparece al acercar el cursor
     a.page.click('#sidenav .sn-t[data-tab="vencimientos"]'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'vencimientos'
     for t in ['calendario', 'cierre', 'pendientes', 'simuladores']:

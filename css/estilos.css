@@ -1570,21 +1570,28 @@ html,body{overflow-x:clip}
 .ira-it.on,.ira-it:hover{background:var(--card2)}
 .sidenav{display:none}
 @media (min-width:1100px){
-  .sidenav{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:var(--hdr-h,60px);bottom:0;width:236px;padding:14px 12px 20px;overflow-y:auto;border-right:1px solid var(--line);background:var(--card);z-index:20}
-  body.con-sidenav #tabs,body.con-sidenav #subtabs{display:none!important}
-  body.con-sidenav main{margin-left:236px}
-  .sn-plus{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:inherit;font-weight:700;font-size:14.5px;padding:10px;cursor:pointer;margin-bottom:6px}
+  /* Menú lateral que se esconde: asoma un borde fino y se despliega al acercar el cursor */
+  .sidenav{display:flex;flex-direction:column;gap:6px;position:fixed;left:0;top:var(--hdr-h,60px);bottom:0;width:250px;padding:14px 12px 20px;overflow-y:auto;
+    border-right:1px solid var(--line);background:var(--card);z-index:60;transform:translateX(calc(-100% + 10px));transition:transform .22s ease,box-shadow .22s ease}
+  .sidenav::after{content:'';position:absolute;top:50%;right:3px;width:4px;height:46px;margin-top:-23px;border-radius:4px;background:var(--line2);transition:opacity .2s}
+  .sidenav:hover,.sidenav:focus-within{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.25)}
+  .sidenav:hover::after,.sidenav:focus-within::after{opacity:0}
+  .sidenav>*{transition:opacity .15s}.sidenav:not(:hover):not(:focus-within)>*{opacity:0}
+  body.con-sidenav #tabs,body.con-sidenav #subtabs,body.con-sidenav .topbar [data-action="ir-a"]{display:none!important}
+  body.con-sidenav main{margin-left:10px}
+  .sn-plus{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:inherit;font-weight:700;font-size:14.5px;padding:10px;cursor:pointer;margin-bottom:8px}
   .sn-plus svg{width:18px;height:18px}
-  .sn-buscar{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--muted);font:inherit;font-size:13.5px;padding:8px 10px;cursor:pointer;margin-bottom:10px}
-  .sn-buscar svg{width:16px;height:16px}.sn-buscar kbd{margin-left:auto;font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-  .sn-sec{padding:6px 0 8px;border-top:1px solid var(--line)}
-  .sn-h{display:flex;align-items:center;gap:9px;border:0;background:none;color:var(--txt);font:inherit;font-weight:750;font-size:14.5px;padding:6px 8px;cursor:pointer;width:100%}
-  .sn-h svg{width:18px;height:18px}
-  .sn-q{font-size:11.5px;color:var(--muted);padding:0 8px 4px 35px}
-  .sn-t{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:7px 8px 7px 35px;border-radius:9px;cursor:pointer}
-  .sn-t:hover{background:var(--card2);color:var(--txt)}
-  .sn-t.active{background:color-mix(in srgb,#16a34a 14%,transparent);color:var(--txt);font-weight:700}
-  .sn-aj{padding-left:8px;margin-top:6px;border-top:1px solid var(--line);border-radius:0;padding-top:12px}.sn-aj svg{width:18px;height:18px}
+  .sn-sec{border-radius:12px;padding:4px 4px 6px;background:transparent}
+  .sn-sec.on{background:var(--card2)}
+  .sn-h{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--txt);font:inherit;padding:7px 8px;cursor:pointer;width:100%;text-align:left}
+  .sn-h svg{width:19px;height:19px;flex:none}
+  .sn-hl{display:flex;align-items:baseline;gap:7px;font-weight:750;font-size:15px;min-width:0}
+  .sn-hl small{font-weight:500;font-size:11.5px;color:var(--muted);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sn-t{display:block;width:calc(100% - 22px);margin-left:22px;text-align:left;border:0;border-left:2px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13.5px;padding:6px 10px;cursor:pointer;border-radius:0 8px 8px 0}
+  .sn-t:hover{color:var(--txt);background:color-mix(in srgb,var(--txt) 5%,transparent)}
+  .sn-t.active{border-left-color:#16a34a;color:var(--txt);font-weight:700;background:color-mix(in srgb,#16a34a 12%,transparent)}
+  .sn-aj{display:flex;align-items:center;gap:10px;margin:8px 0 0;width:100%;border-left:0;border-top:1px solid var(--line);border-radius:0;padding:12px 8px 4px;color:var(--txt)}
+  .sn-aj svg{width:19px;height:19px}
 }
 
 /* Inicio en el móvil: que Liquidez y Patrimonio se vean sin desplazar (con la fila de pestañas) */

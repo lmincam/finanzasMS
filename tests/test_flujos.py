@@ -5,7 +5,7 @@ def test_gasto_tras_conciliar_resta(app):
     a = app
     a.ir('cuentas')
     a.page.click('.acc-card[data-id="c"]'); a.page.click('.modal [data-op="cuenta-conciliar"]'); a.page.fill('.modal [name="saldo"]', '150'); a.page.click('.modal [type=submit]'); a.page.wait_for_timeout(250)
-    a.page.click('[data-action="plus-menu"]:visible >> nth=0'); a.page.click('.mm-it[data-i="0"]'); a.page.fill('#q-imp', '12,50'); a.page.fill('#q-concepto', 'Panadería'); a.page.click('#q-form [type=submit]'); a.page.wait_for_timeout(250)
+    a.ev("Actions['plus-menu']()"); a.page.click('.mm-it[data-i="0"]'); a.page.fill('#q-imp', '12,50'); a.page.fill('#q-concepto', 'Panadería'); a.page.click('#q-form [type=submit]'); a.page.wait_for_timeout(250)
     assert a.ev("Calc.saldo(cuentaById('c'))") == 137.5
 
 

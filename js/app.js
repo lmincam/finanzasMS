@@ -32,8 +32,7 @@ function renderTabs() {
   document.body.classList.add('con-sidenav');
   const hdr = document.querySelector('.topbar'); if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.getBoundingClientRect().height + 'px');
   if (sn) sn.innerHTML = `<button class="sn-plus" data-action="plus-menu">${icono('plus')}<span>Añadir</span></button>
-    <button class="sn-buscar" data-action="ir-a">${icono('search')}<span>Ir a…</span><kbd>Ctrl K</kbd></button>
-    ${SECCIONES.filter(x => x.k !== 'ajustes').map(x => `<div class="sn-sec ${x.k === sec.k ? 'on' : ''}"><button class="sn-h" data-action="sec" data-sec="${x.k}">${icono(x.i)}<span>${esc(x.l)}</span></button><div class="sn-q">${esc(x.q || '')}</div>
+    ${SECCIONES.filter(x => x.k !== 'ajustes').map(x => `<div class="sn-sec ${x.k === sec.k ? 'on' : ''}"><button class="sn-h" data-action="sec" data-sec="${x.k}" title="${esc(x.q || '')}">${icono(x.i)}<span class="sn-hl">${esc(x.l)}<small>${esc((x.q || '').replace(/[¿?]/g, ''))}</small></span></button>
       ${x.tabs.map(k => `<button class="sn-t ${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`).join('')}
     <button class="sn-t sn-aj ${S.tab === 'ajustes' ? 'active' : ''}" data-action="tab" data-tab="ajustes">${icono('sliders')}<span>Ajustes</span></button>`;
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + S.tab));

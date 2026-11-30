@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 5.40.2 — 30/11/2026 · Menú lateral del ordenador
+- Se esconde en el borde izquierdo y aparece al acercar el cursor (la página usa todo el ancho).
+- Cada sección en su bloque, con la pregunta como subtítulo pequeño en la misma línea y las pestañas colgando de una guía vertical.
+- Sin buscador en el ordenador (el menú ya lo enseña todo); Ctrl/⌘ K sigue funcionando.
+
 ## 5.40.1 — 29/11/2026
 - Inicio: ya no aparece el aviso «mes cerrado · Ver resumen»; el resumen está en Inicio › Cierre de mes.
 
