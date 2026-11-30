@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.43.2 — 30/11/2026
+- Presupuestos: fuera el aviso de «categorías del árbol recomendado». Se mantiene el buscador «¿Dónde meto este gasto?».
+
 ## 5.43.1 — 30/11/2026
 - Presupuestos: las categorías salen plegadas; al tocar una se despliegan u ocultan sus subcategorías (se recuerda). Botón «Desplegar / Plegar todo».
 

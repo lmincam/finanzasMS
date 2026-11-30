@@ -186,19 +186,18 @@ function faltanCategorias() {
 }
 
 function renderGuiaCatCard() {
-  const f = faltanCategorias(), n = f.nuevasRaices.length + f.nuevasSubs.length;
   return `<div class="card gc-card"><div class="card-head"><div><h3>🧭 ¿Dónde meto este gasto?</h3><div class="small muted">Escribe qué es o dónde lo compraste</div></div>
     <button class="btn sm ghost" data-action="guia-cat">Ver guía completa</button></div>
     <input type="search" id="gc-q" class="gc-q" placeholder="p. ej. farmacia, ITV, Glovo, regalo, pañales…" autocomplete="off">
     <div id="gc-res" class="gc-res"></div>
-    ${n ? `<div class="gc-falta"><span>Os faltan <b>${n}</b> categorías del árbol recomendado.</span><button class="btn sm primary" data-action="guia-completar">Completar mis categorías</button></div>` : '<div class="small muted" style="margin-top:8px">✓ Tenéis todas las categorías del árbol recomendado.</div>'}</div>`;
+    </div>`;
 }
 function pintarResultadosGuia(q, el) {
   const rs = buscarGuiaCat(q);
   el.innerHTML = !q || normCat(q).length < 2 ? '' : rs.length ? rs.map(x => {
     const raiz = catRaizGuia(x.tipo, GUIA_CAT[x.tipo].find(r => r.n === x.root)), sub = subGuia(raiz, x.sub) || subEnCualquierRaiz(x.tipo, x.sub);
     const donde = sub ? `${esc(catById(sub.parent_id)?.nombre || x.root)} › ${esc(sub.nombre)}` : `${esc(x.root)} › ${esc(x.sub)}`;
-    return `<div class="gc-hit"><div><b>${donde}</b>${x.tipo === 'ingreso' ? ' <span class="badge green">ingreso</span>' : ''}${sub ? '' : ' <span class="badge" title="Aún no existe en vuestras categorías">falta</span>'}</div><div class="small muted">${esc(x.desc)}</div></div>`;
+    return `<div class="gc-hit"><div><b>${donde}</b>${x.tipo === 'ingreso' ? ' <span class="badge green">ingreso</span>' : ''}</div><div class="small muted">${esc(x.desc)}</div></div>`;
   }).join('') : '<div class="small muted">No lo encuentro. Mira las reglas de la guía completa o usa «Imprevistos y otros».</div>';
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'gc-q') pintarResultadosGuia(e.target.value, document.getElementById('gc-res')); });
