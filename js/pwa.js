@@ -22,6 +22,8 @@ function iniciarPWA() {
     let recargando = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (recargando) return; recargando = true;
+      // Con la pantalla de Face ID puesta no se recarga (saldría un segundo Face ID): se recarga justo tras desbloquear
+      if (typeof faceIdPendiente === 'function' && faceIdPendiente()) { window._recargaTrasFaceId = true; return; }
       if (!document.querySelector('.modal')) location.reload(); else toast('Hay una versión nueva de la app: se aplicará al recargar', 'ok', 6000);
     });
   }

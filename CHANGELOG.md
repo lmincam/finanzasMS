@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.43.3 — 30/11/2026
+- Face ID: ya no se pide dos veces al abrir tras una actualización. Si llega una versión nueva mientras está la pantalla de Face ID, la app espera a que desbloquees y recarga sin volver a pedirlo.
+
 ## 5.43.2 — 30/11/2026
 - Presupuestos: fuera el aviso de «categorías del árbol recomendado». Se mantiene el buscador «¿Dónde meto este gasto?».
 

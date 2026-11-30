@@ -37,6 +37,7 @@ async function verificarFaceId() {
 }
 
 /* ---------- Pantalla de bloqueo ---------- */
+const faceIdPendiente = () => _bloqueada || _verificando;
 let _bloqueada = false, _ocultaDesde = null, _desbloqueoTs = 0, _verificando = false;
 // Un desbloqueo reciente vale también tras una recarga (p. ej. al instalar una versión nueva al abrir)
 const desbloqueoReciente = () => { try { const t = +sessionStorage.getItem('pf_fid_ok') || 0; return Date.now() - t < Math.max(60000, num((lockCfg() || {}).min) * 60000); } catch (e) { return false; } };
@@ -60,7 +61,8 @@ async function desbloquear() {
   if (_verificando) return; _verificando = true;
   const err = document.getElementById('fid-err'); if (err) err.textContent = '';
   try {
-    if (await verificarFaceId()) { _bloqueada = false; _desbloqueoTs = Date.now(); _ocultaDesde = null; try { sessionStorage.setItem('pf_fid_ok', String(Date.now())); } catch (e) { /* */ } document.body.classList.remove('fid-on'); const el = document.getElementById('fid-lock'); if (el) el.remove(); }
+    if (await verificarFaceId()) { _bloqueada = false; _desbloqueoTs = Date.now(); _ocultaDesde = null; try { sessionStorage.setItem('pf_fid_ok', String(Date.now())); } catch (e) { /* */ } document.body.classList.remove('fid-on'); const el = document.getElementById('fid-lock'); if (el) el.remove();
+      if (window._recargaTrasFaceId) { window._recargaTrasFaceId = false; location.reload(); } }
   } catch (e) {
     if (err && e && e.name !== 'NotAllowedError') err.textContent = 'No se pudo verificar. Vuelve a intentarlo.';
     else if (err) err.textContent = 'Pulsa el botón para desbloquear.';
