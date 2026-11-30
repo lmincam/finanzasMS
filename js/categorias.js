@@ -23,6 +23,24 @@ function colorearCategorias() {
   for (const c of S.categorias) if (c.parent_id) { const r = catById(c.parent_id); c.color = r && r.color ? aclarar(r.color) : '#cbd5e1'; }
 }
 
+/* Categorías plegadas/desplegadas en Presupuestos (por defecto plegadas; se recuerda en este dispositivo) */
+let _catAbiertas = null;
+function catAbiertas() { if (!_catAbiertas) { try { _catAbiertas = new Set(JSON.parse(localStorage.getItem('pf_cat_abiertas') || '[]')); } catch (_) { _catAbiertas = new Set(); } } return _catAbiertas; }
+function catAbierta(id) { return catAbiertas().has(id); }
+function guardarCatAbiertas() { try { localStorage.setItem('pf_cat_abiertas', JSON.stringify([...catAbiertas()])); } catch (_) {} }
+Object.assign(Actions, {
+  'cat-plegar': (el, e) => {
+    if (e && e.target && e.target.closest('button, a, .cr-acts')) return;
+    const A = catAbiertas(), id = el.dataset.id; A.has(id) ? A.delete(id) : A.add(id); guardarCatAbiertas();
+    const g = el.closest('.cat-grp'); if (g) { g.classList.toggle('abierta', A.has(id)); g.classList.toggle('plegada', !A.has(id)); }
+    el.setAttribute('aria-expanded', A.has(id));
+  },
+  'cat-plegar-todo': el => {
+    const A = catAbiertas(), roots = S.categorias.filter(c => c.tipo === el.dataset.tipo && !c.parent_id && childrenOf(c.id).length);
+    const abrir = !roots.some(r => A.has(r.id)); roots.forEach(r => abrir ? A.add(r.id) : A.delete(r.id)); guardarCatAbiertas(); render();
+  }
+});
+
 function renderCategorias() {
   const el = $('#tab-categorias');
   const col = tipo => {
@@ -37,17 +55,18 @@ function renderCategorias() {
       const imp = pa ? `<b>${fmtEUR(pa, 0)}</b><small>/año · ${fmtEUR(pa / 12, 0)}/mes</small>`
         : pm ? `<b>${fmtEUR(pm, 0)}</b><small>/mes</small>`
         : suma ? `<b>${fmtEUR(suma, 0)}</b><small>/mes · suma</small>` : '<small class="muted">—</small>';
-      return `<div class="cat-r lvl${lvl}"${lvl ? ` data-sort-id="${c.id}"` : ''}>
+      const nh = lvl ? 0 : childrenOf(c.id).length;
+      return `<div class="cat-r lvl${lvl}"${lvl ? ` data-sort-id="${c.id}"` : nh ? ` data-action="cat-plegar" data-id="${c.id}" role="button" aria-expanded="${catAbierta(c.id)}" title="Mostrar u ocultar subcategorías"` : ''}>
         <span class="cdot" style="background:${esc(c.color || (lvl ? '#cbd5e1' : '#94a3b8'))}"></span>
-        <div class="cr-main"><div class="cr-name">${esc(c.nombre)}</div>${tags ? `<div class="cr-tags">${tags}</div>` : ''}</div>
+        <div class="cr-main"><div class="cr-name">${nh ? `<span class="cr-chev" aria-hidden="true">›</span>` : ''}${esc(c.nombre)}${nh ? ` <span class="cr-nsub">${nh}</span>` : ''}</div>${tags ? `<div class="cr-tags">${tags}</div>` : ''}</div>
         <div class="cr-amt">${imp}</div>
         <div class="cr-acts">${lvl === 0 ? `<button class="mini" data-action="cat-new" data-tipo="${tipo}" data-parent="${c.id}" title="Añadir subcategoría" aria-label="Añadir subcategoría a ${esc(c.nombre)}">${icono('plus')}</button>` : ''}<button class="mini" data-action="cat-edit" data-id="${c.id}" title="Editar" aria-label="Editar ${esc(c.nombre)}">${icono('edit')}</button><button class="mini" data-action="cat-del" data-id="${c.id}" title="Eliminar" aria-label="Eliminar ${esc(c.nombre)}">${icono('trash')}</button></div></div>`;
     };
     return `<div class="card"><div class="card-head"><div><h3>${tipo === 'gasto' ? '💸 Categorías de gasto' : '💰 Categorías de ingreso'}</h3>
       <div class="cat-tot"><b>${fmtEUR(total, 0)}</b> <span>${tipo === 'gasto' ? 'presupuesto' : 'previsión'} al mes</span></div>
       ${tipo === 'gasto' && anualesMes ? `<div class="small muted">De ello ${fmtEUR(anualesMes, 0)}/mes son <a href="#" data-action="anual-ver">anualidades</a></div>` : ''}</div>
-      <button class="btn sm" data-action="cat-new" data-tipo="${tipo}">+ Categoría</button></div>
-      <div class="cat-list" data-sort="categorias">${roots.map(r => `<div class="cat-grp" data-sort-id="${r.id}" data-sort="categorias">${row(r, 0)}${childrenOf(r.id).map(c => row(c, 1)).join('')}</div>`).join('') || '<div class="empty">Sin categorías</div>'}</div>${roots.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden (categorías y subcategorías)</div>' : ''}</div>`;
+      <div class="btn-row"><button class="btn sm ghost" data-action="cat-plegar-todo" data-tipo="${tipo}">${roots.some(r => childrenOf(r.id).length && catAbierta(r.id)) ? '▴ Plegar todo' : '▾ Desplegar todo'}</button><button class="btn sm" data-action="cat-new" data-tipo="${tipo}">+ Categoría</button></div></div>
+      <div class="cat-list" data-sort="categorias">${roots.map(r => `<div class="cat-grp ${catAbierta(r.id) ? 'abierta' : 'plegada'}" data-sort-id="${r.id}" data-sort="categorias">${row(r, 0)}${childrenOf(r.id).map(c => row(c, 1)).join('')}</div>`).join('') || '<div class="empty">Sin categorías</div>'}</div>${roots.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden (categorías y subcategorías)</div>' : ''}</div>`;
   };
   el.innerHTML = `<div class="section-head"><div><h2>Presupuestos</h2></div></div>
     ${renderGuiaCatCard()}

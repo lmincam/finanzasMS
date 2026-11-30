@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.43.1 — 30/11/2026
+- Presupuestos: las categorías salen plegadas; al tocar una se despliegan u ocultan sus subcategorías (se recuerda). Botón «Desplegar / Plegar todo».
+
 ## 5.43.0 — 30/11/2026 · Ordenar arrastrando
 - Cuentas, cuentas de inversión, productos de cada cuenta de inversión, categorías y subcategorías se ordenan manteniendo pulsado y arrastrando con el dedo (o el ratón) hasta su sitio. Se guarda al soltar.
 - Desaparece el campo «Orden» de los formularios; lo nuevo se añade al final.

@@ -584,3 +584,18 @@ def test_ordenar_categorias_arrastrando(app):
     nuevo = a.ev("[...document.querySelector('.cat-list').children].filter(n=>n.dataset.sortId).map(n=>n.dataset.sortId)")
     assert nuevo[:2] == [ids[1], ids[0]]
     assert a.ev(f"catById('{ids[0]}').orden") == 2
+
+
+def test_presupuestos_categorias_plegables(app):
+    a = app
+    a.ev("localStorage.removeItem('pf_cat_abiertas')")
+    a.ir('categorias')
+    r = a.ev("S.categorias.find(c=>c.tipo==='gasto'&&!c.parent_id&&childrenOf(c.id).length).id")
+    sub = f'.cat-grp[data-sort-id="{r}"] .cat-r.lvl1 >> nth=0'
+    assert not a.page.locator(sub).is_visible()          # plegadas por defecto
+    a.page.click(f'.cat-grp[data-sort-id="{r}"] .cat-r.lvl0 .cr-name'); a.page.wait_for_timeout(100)
+    assert a.page.locator(sub).is_visible()
+    a.ev("render()"); a.page.wait_for_timeout(100)
+    assert a.page.locator(sub).is_visible()              # se recuerda
+    a.page.click(f'.cat-grp[data-sort-id="{r}"] .cat-r.lvl0 .cr-name'); a.page.wait_for_timeout(100)
+    assert not a.page.locator(sub).is_visible()
