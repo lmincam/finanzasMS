@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.51.2 — 01/12/2026
+- Patrimonio (móvil, en vertical): con nombres largos (inmueble, vehículos…) la lista se salía por la derecha y cortaba los importes. Ahora el texto largo se corta con «…» y los importes quedan siempre a la vista, con su margen.
+
 ## 5.51.1 — 01/12/2026
 - Patrimonio (móvil): «Lo que tenéis» se agranda (filas más altas, letra e iconos algo mayores) hasta quedar justo encima de la barra de abajo, con un pequeño margen, como Liquidez y Patrimonio en Inicio. Se ajusta solo a cada pantalla.
 

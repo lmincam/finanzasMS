@@ -1810,3 +1810,8 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .pz-list.pz-grande .pz-rs{font-size:13px}
 .pz-list.pz-grande .pz-rv b{font-size:18px}
 .pz-list.pz-grande .pz-lh{font-size:14px}.pz-list.pz-grande .pz-lh b{font-size:17px}
+
+/* ===== v5.51.2 · Patrimonio: los textos largos ya no ensanchan la columna (se cortan con «…») ===== */
+.pz-cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.pz-cols>*,.pz-side>*,.pz-list,.pz-row{min-width:0;max-width:100%}
+@media (max-width:900px){ .pz-cols{grid-template-columns:minmax(0,1fr)} }

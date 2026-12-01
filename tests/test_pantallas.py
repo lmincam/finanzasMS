@@ -253,3 +253,14 @@ def test_patrimonio_movil_lo_que_teneis_hasta_la_barra(navegador):
           return bn.getBoundingClientRect().top - l.getBoundingClientRect().bottom; })()""")
         assert 6 <= hueco <= 14, (ancho, hueco)
         page.close(); assert not errores
+
+
+def test_patrimonio_movil_nombres_largos_no_desbordan(movil):
+    """Con nombres largos (inmueble, vehículos…) las filas cortan el texto con «…» y nada se sale por la derecha."""
+    a = movil
+    a.ev("""S.inmuebles[0].nombre = 'Vivienda habitual La Zubia con parking y trastero';
+      S.vehiculos.push({id:'v3',tipo:'moto',nombre:'Moto de carretera grande',valor_actual:9000,valor_compra:12000}); S.tab = 'patrimonio'; render()""")
+    a.page.wait_for_timeout(250)
+    fuera = a.ev("""[...document.querySelectorAll('#tab-patrimonio .pz-list, #tab-patrimonio .pz-row, #tab-patrimonio .pz-rv')]
+      .filter(e => e.getBoundingClientRect().right > innerWidth - 4).length""")
+    assert fuera == 0
