@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.45.0 — 01/12/2026 · Conciliar inversiones y dividir movimientos
+- Inversiones: botón «⚖️ Conciliar con el bróker». Pones el valor real que te muestra el bróker y la app ajusta las participaciones de cada producto en la misma proporción para que cuadre; desde ahí sigue subiendo y bajando cada día con el precio de cada fondo/ETF. Queda guardado en el histórico de valoraciones.
+- Movimientos: nueva opción «✂️ Dividir en varias categorías» (menú ⋯ del movimiento y botón al editarlo). Reparte un cargo en varias partes con su categoría; la primera parte se ajusta sola para que cuadre el total y el saldo no cambia. Si era un traspaso entre cuentas, pasa a ser gasto/ingreso y se borra su otra mitad.
+
 ## 5.44.0 — 30/11/2026 · Transferencias sin duplicar
 - Transferencias entre cuentas: la misma transferencia ya no cuenta dos veces aunque llegue por varias vías (a mano, aportación periódica, Excel de una u otra cuenta, banco conectado) y cada banco la feche con hasta 4 días de diferencia.
   - Banco conectado y Excel: si la transferencia ya estaba apuntada, se marca como duplicada en vez de crearla otra vez; si la cuenta de destino ya tenía ese dinero (como ingreso importado o pata suelta), se enlaza en lugar de crear otra entrada.

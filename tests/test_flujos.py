@@ -591,3 +591,38 @@ def test_presupuestos_categorias_plegables(app):
     assert a.page.locator(sub).is_visible()              # se recuerda
     a.page.click(f'.cat-grp[data-sort-id="{r}"] .cat-r.lvl0 .cr-name'); a.page.wait_for_timeout(100)
     assert not a.page.locator(sub).is_visible()
+
+
+def test_conciliar_inversion_con_broker(app):
+    a = app
+    if not a.ev("S.v10 && !!valorAutoCuenta(cuentaById('d'))"):
+        return
+    antes = a.ev("Calc.valor(cuentaById('d'))")
+    real = round(antes * 0.97, 2)
+    a.ir('inversiones'); a.ev("Actions['inv-open']({dataset:{id:'d'}})"); a.page.wait_for_timeout(200)
+    a.page.click('[data-action="cuenta-valor"][data-id="d"] >> nth=0'); a.page.wait_for_timeout(150)
+    a.page.fill('.modal [name="valor"]', str(real)); a.page.wait_for_timeout(50)
+    assert 'Diferencia con la app' in a.texto('.modal')
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
+    assert abs(a.ev("Calc.valor(cuentaById('d'))") - real) < 0.02
+    # El cálculo por participaciones × precio ya da lo mismo que el valor conciliado
+    assert abs(a.ev("valorAutoCuenta(cuentaById('d')).valor - num(cuentaById('d').valor_mercado)")) < 0.02
+    # Las participaciones se han ajustado en la misma proporción y siguen al precio
+    assert a.ev("S.posiciones.find(p=>p.id==='ps1').participaciones") != 250
+
+
+def test_dividir_movimiento(app):
+    a = app
+    a.ev("S.tab='cuentas'; render()"); a.page.wait_for_timeout(100)
+    n0 = a.ev("S.movimientos.length"); sa = a.ev("Calc.saldo(cuentaById('a'))")
+    a.ev("abrirDividir(S.movimientos.find(m=>m.id==='m3'))"); a.page.wait_for_timeout(150)   # Mercadona −120,50
+    imps = a.page.locator('.modal .dv-imp')
+    imps.nth(1).fill('30'); a.page.wait_for_timeout(50)
+    assert imps.nth(0).input_value() == '90.50'           # la primera se ajusta sola
+    cat = a.ev("S.categorias.find(c=>c.tipo==='gasto' && c.id!=='g4').id")
+    a.ev(f"(()=>{{const s=document.querySelectorAll('.modal select.dv-cat')[1]; s.value='{cat}'; s.dispatchEvent(new Event('change',{{bubbles:true}}));}})()")
+    a.page.click('.modal .dv-ok'); a.page.wait_for_timeout(400)
+    assert a.ev("S.movimientos.length") == n0 + 1
+    assert a.ev("Calc.saldo(cuentaById('a'))") == sa      # el saldo no cambia
+    partes = a.ev("S.movimientos.filter(m=>m.concepto==='Mercadona' && m.fecha==='2026-11-05').map(m=>[m.importe, m.categoria_id]).sort()")
+    assert sorted(p[0] for p in partes) == [-90.5, -30]

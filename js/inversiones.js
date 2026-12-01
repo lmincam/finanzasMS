@@ -234,7 +234,7 @@ function renderInversionDetalle(c) {
     <div class="section-head"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm ghost" data-action="inv-back">← Inversiones</button>
       <div><h2>${esc(c.nombre)}</h2><div class="small muted">${esc(c.entidad || '')}${A ? ` · 📡 valor automático · cierre del ${fmtDate(A.fecha)}` : x.tieneVM ? ` · valor manual del ${fmtDate(c.fecha_valor_mercado)}` : ' · sin valoración de mercado'}</div></div></div>
       <div class="btn-row"><button class="btn sm primary" data-action="quick-open" data-tipo="transferencia" data-destino="${c.id}">+ Aportación puntual</button>
-        ${A ? '' : `<button class="btn sm" data-action="cuenta-valor" data-id="${c.id}">Actualizar valor</button>`}
+        <button class="btn sm" data-action="cuenta-valor" data-id="${c.id}" title="Pon el valor real que muestra ${esc(c.entidad || 'el bróker')} y la app ajusta su cálculo">⚖️ Conciliar con ${esc(c.entidad || 'el bróker')}</button>
         <button class="mini" data-action="cuenta-edit" data-id="${c.id}" title="Editar cuenta">✎</button><button class="mini" data-action="cuenta-del" data-id="${c.id}" title="Eliminar">🗑</button></div></div>
     ${bannerV4()}
     ${avisosInversion([c])}
@@ -329,6 +329,38 @@ async function guardarAportPeriodica(cid, id, v) {
   await generarAportaciones();
 }
 
+/* ---------- Conciliar una cuenta valorada sola con el valor real del bróker ----------
+   La app calcula el valor con participaciones × precio de cierre. Con el tiempo se separa del real (comisiones,
+   divisa, dividendos, redondeos, precios de compra distintos…). Al conciliar, se ajustan las participaciones de cada
+   producto en la misma proporción para que hoy dé exactamente el valor real; a partir de ahí, la cuenta sigue subiendo
+   y bajando con el precio diario de cada producto (su índice), pero desde la cifra buena. */
+function conciliarInversion(c) {
+  const A = valorAutoCuenta(c), actual = Calc.valor(c), pendiente = round2(actual - A.valor);
+  const autos = S.posiciones.filter(p => p.cuenta_id === c.id && tieneAuto(p)), fijos = round2(A.valor - sum(autos, p => A.pos.get(p.id).valor));
+  openForm({ title: `⚖️ Conciliar · ${c.nombre}`, submitLabel: 'Conciliar',
+    intro: `<p class="small muted" style="line-height:1.5">Pon el <b>valor total que te muestra ${esc(c.entidad || 'el bróker')} ahora</b>. La app calcula <b>${fmtEUR(actual)}</b> (precios de cierre del ${fmtDate(A.fecha)}). Ajustaré las participaciones de cada producto en la misma proporción para que cuadre, y desde ahí seguirá a su índice cada día.</p>
+      <div class="cv-dif small" style="margin:-2px 0 8px"></div>`,
+    fields: [{ name: 'valor', label: `Valor real en ${c.entidad || 'el bróker'} (€)`, type: 'number', required: true, full: true }], values: { valor: actual },
+    onMount: form => { const i = form.elements.valor, d = form.parentElement.querySelector('.cv-dif');
+      const p = () => { const v = parseNum(i.value), x = round2(v - actual); d.innerHTML = !isFinite(v) || Math.abs(x) < 0.005 ? '' : `Diferencia con la app: <b class="${x >= 0 ? 'pos' : 'neg'}">${signed(x)}</b> (${fmtPct(actual ? x / actual : 0)})`; };
+      i.addEventListener('input', p); i.select && i.select(); p(); },
+    onSubmit: async v => {
+      const real = round2(num(v.valor)), base = round2(A.valor - fijos), objetivo = round2(real - pendiente - fijos);
+      if (!(real > 0)) throw new Error('Indica un valor mayor que 0');
+      if (!(base > 0) || !(objetivo > 0)) throw new Error('Con ese valor no puedo repartir el ajuste entre los productos');
+      const f = objetivo / base;
+      for (const p of autos) { const x = A.pos.get(p.id); await DB.update('posiciones', p.id, { participaciones: Math.round(x.acciones * f * 1e6) / 1e6, fecha_participaciones: x.fecha }); }
+      const valor = round2(real - pendiente);
+      await DB.update('cuentas', c.id, { valor_mercado: valor, fecha_valor_mercado: A.fecha, ...(S.v7 ? { valor_actualizado: new Date().toISOString() } : {}) });
+      if (S.tablaValoraciones) {
+        const prev = S.valoraciones.find(x => x.cuenta_id === c.id && x.fecha === A.fecha), row = { cuenta_id: c.id, fecha: A.fecha, valor, aportado_neto: Calc.aportadoA(c, A.fecha) };
+        if (prev) await DB.update('valoraciones', prev.id, row); else await DB.insert('valoraciones', [row]);
+      }
+      await reloadTables('posiciones', 'cuentas', ...(S.tablaValoraciones ? ['valoraciones'] : []));
+      toast(`Conciliada: ${fmtEUR(real)} (${signed(round2(real - actual))} respecto a la app)`, 'ok', 5000);
+    } });
+}
+
 Views.inversiones = renderInversiones;
 
 Object.assign(Actions, {
@@ -337,6 +369,7 @@ Object.assign(Actions, {
   'inv-dist': el => { if (S.invSel) S.invDistD = el.dataset.k; else S.invDist = el.dataset.k; render(); },
   'cuenta-valor': el => {
     const c = cuentaById(el.dataset.id);
+    if (S.v10 && valorAutoCuenta(c)) return conciliarInversion(c);
     openForm({ title: `Valor de mercado · ${c.nombre}`, intro: `<p class="small muted">Introduce el valor total actual de la cartera (lo que muestra ${esc(c.entidad || 'el bróker')}). Las aportaciones posteriores a esta fecha se sumarán automáticamente.</p>`,
       fields: [{ name: 'valor', label: 'Valor actual (€)', type: 'number', required: true }, { name: 'fecha', label: 'Fecha', type: 'date' }], values: { valor: Calc.valor(c), fecha: todayISO() },
       onSubmit: async v => {

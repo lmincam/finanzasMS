@@ -1650,3 +1650,8 @@ tr.ord-arrastrando{transform:none;background:var(--card2)}
 .cr-chev{display:inline-block;width:14px;margin-right:4px;color:var(--muted);font-weight:700;transition:transform .15s}
 .cat-grp.abierta .cr-chev{transform:rotate(90deg)}
 .cr-nsub{font-size:11px;font-weight:600;color:var(--muted);background:var(--line);border-radius:9px;padding:0 6px;margin-left:4px;vertical-align:1px}
+/* Dividir movimiento */
+.dv-fila{display:grid;grid-template-columns:110px 1fr 32px;gap:8px;align-items:start;margin-bottom:8px}
+.dv-fila .catpick{display:flex;flex-direction:column;gap:6px}
+.dv-fila .dv-imp{font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:520px){.dv-fila{grid-template-columns:92px 1fr 30px}}

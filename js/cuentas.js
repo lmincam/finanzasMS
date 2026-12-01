@@ -27,7 +27,7 @@ function abrirMenuCuenta(id) {
       <button class="btn sm" data-op="cuenta-contar-fuera" style="margin-top:8px">Que cuenten en el saldo (${signed(sum(fuera, 'importe'))})</button></div>` : '')(S.movimientos.filter(m => m.cuenta_id === c.id && Calc.fueraDeSaldo(m)))}
     ${resumenAnualidades(c)}
     <div class="mv-ops">
-    ${inv ? op('cuenta-valor', '📈', 'Actualizar valor') : op('cuenta-conciliar', '🏦', 'Conciliar saldo con el banco')}
+    ${inv ? op('cuenta-valor', '⚖️', 'Conciliar valor con el bróker') : op('cuenta-conciliar', '🏦', 'Conciliar saldo con el banco')}
     ${op('mov-filtrar-cuenta', '🔎', 'Ver sus movimientos')}
     ${op('cuenta-edit', '✎', 'Editar')}${op('cuenta-del', '🗑', 'Eliminar', 'style="color:var(--red)"')}</div>`);
   md.el.addEventListener('click', async e => { if (e.target.closest('[data-action="anual-ver"]')) { md.close(); return; } const b = e.target.closest('[data-op]'); if (!b) return; md.close();
@@ -192,6 +192,7 @@ function abrirMenuMov(m) {
   if (S.v6 && m.tipo === 'gasto' && imp < 0 && !m.reembolso_de) ops.push(op('mov-compartir', '👥', 'Gasto compartido (cuánto te deben)'));
   if (S.v6 && imp > 0 && m.tipo !== 'transferencia' && !m.reembolso_de) ops.push(op('mov-reembolso', '↩', 'Es la devolución de un gasto (Bizum…)'));
   if (S.v6 && m.reembolso_de) ops.push(op('mov-desvincular', '⛓', 'Quitar vínculo con el gasto'));
+  if (Math.abs(imp) >= 0.02 && m.origen !== 'auto') ops.push(op('mov-dividir', '✂️', 'Dividir en varias categorías'));
   ops.push(op('mov-icono', '🎨', 'Icono de este comercio'));
   ops.push(op('mov-hist', '🕘', 'Ver historial de cambios'));
   ops.push(op('mov-del', '🗑', 'Eliminar'));
@@ -322,10 +323,14 @@ function openMovEdit(mv) {
     { name: 'subtipo_transferencia', label: 'Naturaleza de la transferencia', type: 'select', options: Object.entries(SUBTIPO).map(([v, l]) => ({ v, l })), cls: 'only-t' },
     { name: 'notas', label: 'Notas / concepto original del banco', type: 'textarea', full: true }
   ];
-  openForm({
+  const puedeDividir = Math.abs(num(mv.importe)) >= 0.02 && mv.origen !== 'auto';
+  const f = openForm({
     title: 'Editar movimiento', fields, values: { ...mv, mes: ymOf(mv.mes_imputacion) },
+    intro: puedeDividir ? '<button type="button" class="btn sm ghost mf-dividir" style="margin:-4px 0 10px">✂️ Dividir en varias categorías</button>' : '',
     onSubmit: vals => guardarMovimiento(vals, mv),
     onMount: form => {
+      const bd = form.parentElement && form.parentElement.querySelector('.mf-dividir');
+      if (bd) bd.addEventListener('click', () => { f.close(); abrirDividir(mv); });
       const t = () => { const isT = form.elements.tipo.value === 'transferencia'; $$('.only-t', form).forEach(x => x.style.display = isT ? '' : 'none'); $$('.only-nt', form).forEach(x => x.style.display = isT ? 'none' : ''); };
       form.elements.tipo.addEventListener('change', t); t();
     }

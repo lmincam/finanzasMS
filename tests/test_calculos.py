@@ -108,7 +108,10 @@ def test_hipoteca_act360_cuadra_con_recibos_del_banco(app, tin, base, p0, pend, 
     assert [p[1] for p in r['pagos']] == [b[1] for b in banco]
     assert abs(r['pend'] - pend) < 0.01
     # Diciembre (30 días de noviembre): 112745,31 × 1,875 % × 30 / 360
-    assert r['sig']['ym'] == '2026-12' and r['sig']['interes'] == round(pend * tin / 100 * 30 / dias, 2)
+    # La próxima cuota depende de la fecha de hoy: la de diciembre solo mientras no haya pasado su vencimiento
+    assert r['sig']['ym'] in ('2026-12', '2027-01')
+    if r['sig']['ym'] == '2026-12':
+        assert r['sig']['interes'] == round(pend * tin / 100 * 30 / dias, 2)
 
 
 def test_hipoteca_cuotas_anteriores_al_dato_del_banco(app):
