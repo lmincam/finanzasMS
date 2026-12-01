@@ -111,6 +111,9 @@ for (const id of tablas) {                    // primero el histórico; la base 
   try {
     const datos = await tabla(id); let t = parsearTabla(datos);
     if (!Object.keys(t).length) t = parsearTabla(datos, true);   // tabla solo nacional, sin «Nacional.» en el nombre
+    // Solo tablas mensuales (alguna «general y de grupos» es de medias anuales: daría un dato por año)
+    const hace2 = `${new Date().getUTCFullYear() - 2}-01`, recientes = Object.keys(t.general || {}).filter(m => m >= hace2).length;
+    if (recientes < 6) { console.log(`Tabla ${id}: no es mensual o no tiene datos recientes, se ignora.`); continue; }
     for (const [k, v] of Object.entries(t)) series[k] = { ...(series[k] || {}), ...v };
     console.log(`Tabla ${id}: ${Object.keys(t).length} grupos (${Object.keys(t).join(', ')})${t.general ? ` · general: ${Object.entries(t.general).sort().slice(-3).map(([m, v]) => `${m} ${v} %`).join(', ')}` : ''}`);
     if (!Object.keys(t).length) console.log(`  Ejemplo: ${JSON.stringify((Array.isArray(datos) ? datos : [])[2] || null).slice(0, 600)}`);

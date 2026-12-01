@@ -16,7 +16,9 @@ def test_ipc_del_ine_encadena_bases_y_grupos():
     v = json.loads(r.stdout.split('IPC:', 1)[1])
     s = v['series']
     assert v['ultimo'] == '2026-10'
-    assert s['general'] == {'2025-11': 3.0, '2025-12': 2.9, '2026-01': 2.4, '2026-10': 3.1}   # sin Andalucía ni índices
+    g = s['general']
+    assert g['2025-11'] == 3.0 and g['2025-12'] == 2.9 and g['2026-01'] == 2.4 and g['2026-10'] == 3.1   # sin Andalucía ni índices
+    assert 9.9 not in g.values()                                   # la tabla de medias anuales se ignora
     assert s['alimentos'] == {'2025-12': 2.6, '2026-10': 4.2}
     assert s['hogar'] == {'2025-12': 0.5, '2026-10': 0.8}
     assert s['restaurantes']['2026-10'] == 4.5 and s['seguros']['2026-10'] == 6.0 and s['alcohol']['2025-12'] == 1.1
