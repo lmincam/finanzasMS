@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   SIMULADOR DE INTERÉS COMPUESTO (pestaña Inversiones)
+   SIMULADOR DE INTERÉS COMPUESTO (Futuro › Calculadoras)
    ---------------------------------------------------------------------
    Capital inicial + aportaciones periódicas (con subida anual), rentabilidad
    anual con la capitalización elegida, comisiones, inflación e impuestos al
@@ -161,8 +161,8 @@ function pintarSimulacion() {
 }
 
 Object.assign(Actions, {
-  'sic-open': () => { S.invSim = true; S.invSel = null; render(); window.scrollTo(0, 0); },
-  'sic-close': () => { S.invSim = false; render(); window.scrollTo(0, 0); },
+  'sic-open': () => { S.calc = 'interes'; Actions.tab({ dataset: { tab: 'simuladores' } }); },
+  'sic-close': () => { S.calc = null; render(); window.scrollTo(0, 0); },
   'sic-reset': () => { simGuardar(SIM_DEF); render(); },
   'sic-cartera': () => { const d = simDatos();
     d.inicial = round2(sum(S.cuentas.filter(c => c.tipo === 'inversion' && c.activa !== false), c => Calc.valor(c))); d.aport = round2(aportacionMensual()); d.freq = 12;

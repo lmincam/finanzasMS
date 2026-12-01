@@ -116,8 +116,7 @@ function renderCuentas() {
     ${ultimosMovs(liq)}
     <div class="card">
       <div class="card-head mv-head"><h3>Movimientos</h3><div class="btn-row">${chipPendientes()}
-        <button class="btn sm mf-orden" data-action="mf-orden" title="${S.movOrden === 'asc' ? 'Más antiguos primero · pulsa para ver los más recientes primero' : 'Más recientes primero · pulsa para ver los más antiguos primero'}" aria-label="${S.movOrden === 'asc' ? 'Orden: más antiguos primero' : 'Orden: más recientes primero'}">${S.movOrden === 'asc' ? '↑' : '↓'}</button>
-        <button class="btn sm" data-action="mov-regla" title="Imputa al mes siguiente los ingresos de los últimos días laborables del mes">⏭ Regla de nómina</button></div></div>
+        <button class="btn sm mf-orden" data-action="mf-orden" title="${S.movOrden === 'asc' ? 'Más antiguos primero · pulsa para ver los más recientes primero' : 'Más recientes primero · pulsa para ver los más antiguos primero'}" aria-label="${S.movOrden === 'asc' ? 'Orden: más antiguos primero' : 'Orden: más recientes primero'}">${S.movOrden === 'asc' ? '↑' : '↓'}</button></div></div>
       <div class="mov-filters">
         <div class="mf-mes"><button class="btn ghost" data-action="mf-mes-shift" data-d="-1" aria-label="Mes anterior" ${S.movFilter.mes ? '' : 'disabled'}>‹</button><button type="button" class="mpick" data-action="mf-mes-pick">${S.movFilter.mes ? ymLabel(S.movFilter.mes) + (mesNominaActivo() ? (r => `<small class="mf-rango">${r[1] ? `${fmtDate(r[0]).slice(0, 5)} – ${fmtDate(r[1]).slice(0, 5)}` : `desde el ${fmtDate(r[0]).slice(0, 5)}`}</small>`)(rangoMesMov(S.movFilter.mes)) : '') : 'Todos los meses'}</button><button class="btn ghost" data-action="mf-mes-shift" data-d="1" aria-label="Mes siguiente" ${S.movFilter.mes ? '' : 'disabled'}>›</button></div>
         <select id="mf-cuenta">${accOpts(S.movFilter.cuenta, { empty: 'Todas las cuentas', soloActivas: false })}</select>

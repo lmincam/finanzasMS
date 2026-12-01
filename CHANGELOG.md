@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.48.1 — 01/12/2026
+- Inversiones: fuera el botón «Simulador». El simulador de interés compuesto está en Futuro › Calculadoras.
+- Movimientos: fuera el botón «Regla de nómina» (con el mes de nómina ya no hacía falta). Sigue en Ajustes › Mes de nómina por si alguna vez hay que reaplicarla.
+
 ## 5.48.0 — 01/12/2026 · Estadísticas y Calculadoras
 - **Análisis › 📊 Estadísticas**: ingresos, gastos y balance por **día, semana, mes o año**, frente al periodo anterior. Gasto medio de los últimos periodos y cuánto se aleja el elegido, gráfico de los últimos 14 días, 12 semanas, 12 meses o 5 años (tocar una barra la elige), gasto por categoría frente al anterior y mayores gastos. Las semanas van de lunes a domingo; mes y año, por mes de nómina.
 - **Futuro › Calculadoras** (antes «Simuladores»): todas las calculadoras en un panel por temas. Las que pueden arrancan con vuestros datos, recuerdan lo que escribes y tienen «↺ Valores iniciales».
