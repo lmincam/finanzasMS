@@ -97,6 +97,7 @@ for (const id of tablas) {                    // primero el histórico; la base 
     if (!Object.keys(t).length) t = parsearTabla(datos, true);   // tabla solo nacional, sin «Nacional.» en el nombre
     for (const [k, v] of Object.entries(t)) series[k] = { ...(series[k] || {}), ...v };
     console.log(`Tabla ${id}: ${Object.keys(t).length} grupos (${Object.keys(t).join(', ')})`);
+    if (!Object.keys(t).length) console.log(`  Ejemplo: ${JSON.stringify((Array.isArray(datos) ? datos : [])[2] || null).slice(0, 600)}`);
     if (!Object.keys(t).length) console.log(`  Series de ejemplo: ${(Array.isArray(datos) ? datos : [datos]).slice(0, 8).map(x => x && (x.Nombre || JSON.stringify(x).slice(0, 120))).join(' | ')} · total ${Array.isArray(datos) ? datos.length : '?'}`);
   } catch (e) { console.warn(`Tabla ${id}: ${e.message}`); }
 }
