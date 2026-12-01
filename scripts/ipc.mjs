@@ -5,8 +5,9 @@
 //  grupos de gasto (alimentos, vivienda, transporte…), mes a mes. La app la usa en Análisis › Mi inflación
 //  para comparar «cuánto te ha subido la vida» con el IPC oficial y calcular tu IPC con tu propia cesta.
 //  Tablas del INE (API pública, sin clave):
-//    · 78824  IPC base 2025 (ECOICOP v2, 13 grupos), desde enero de 2026
 //    · 50913  IPC base 2021 (ECOICOP, 12 grupos), histórico hasta diciembre de 2025
+//    · la tabla vigente «Índices nacionales: general y de grupos ECOICOP» (base 2025, 13 grupos): se busca sola
+//      entre las tablas de la operación IPC (así sigue funcionando si el INE cambia su número)
 //  Las tasas anuales no dependen de la base, así que se encadenan sin más (la base nueva manda si coinciden).
 //  Lo lanza ipc.yml cada viernes (o a mano). Si ya tiene el último mes publicado y consultó hace < 7 días, no hace nada.
 //  Secretos: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. Sin dependencias: Node 20.
@@ -44,7 +45,9 @@ const GRUPOS = [
 ];
 /** 'AAAA-MM' de un dato del INE (T3_Periodo 'M11', FK_Periodo 1-12 o la fecha). */
 function mesDato(d) {
-  const t = String(d.T3_Periodo || ''); let m = t.match(/^M(\d{1,2})$/i);
+  let m = String(d.NombrePeriodo || '').match(/^(\d{4})\s*M(\d{1,2})$/i);
+  if (m) return `${m[1]}-${String(+m[2]).padStart(2, '0')}`;
+  const t = String(d.T3_Periodo || ''); m = t.match(/^M(\d{1,2})$/i);
   if (m && d.Anyo) return `${d.Anyo}-${String(+m[1]).padStart(2, '0')}`;
   const p = Number(d.FK_Periodo); if (p >= 1 && p <= 12 && d.Anyo) return `${d.Anyo}-${String(p).padStart(2, '0')}`;
   const f = new Date(typeof d.Fecha === 'number' ? d.Fecha : Date.parse(d.Fecha));
@@ -89,7 +92,20 @@ const forzar = process.env.FORZAR === '1' || process.env.INE_FIXTURE;
 if (prev && prev.valor && prev.valor.consultado && (Date.parse(hoy) - Date.parse(prev.valor.consultado)) / 864e5 < 7 && !forzar) {
   console.log(`IPC ya consultado el ${prev.valor.consultado} (último mes ${prev.valor.ultimo}). Nada que hacer.`); process.exit(0);
 }
-const tablas = (process.env.INE_TABLAS || '50913,78824').split(',').map(x => x.trim()).filter(Boolean);
+/** Tablas «Índices nacionales: general y de grupos» del IPC (no IPCA ni anuarios), de la más antigua a la más reciente. */
+async function tablasVigentes() {
+  if (process.env.INE_FIXTURE) return ['78824'];
+  try {
+    const r = await fetch('https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/IPC', { headers: { 'User-Agent': 'patrimonio-familiar (IPC mensual)' } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const L = (await r.json()).filter(t => { const n = norm(t.Nombre); return /indices nacionales/.test(n) && /general y de grupos/.test(n) && !/ipca|armonizad|anual|subgrupo/.test(n); });
+    L.sort((a, b) => (Number(a.Ultima_Modificacion) || 0) - (Number(b.Ultima_Modificacion) || 0) || Number(a.Id) - Number(b.Id));
+    console.log(`Tablas del INE encontradas: ${L.map(t => `${t.Id} «${t.Nombre}»`).join(' · ') || 'ninguna'}`);
+    return L.slice(-4).map(t => String(t.Id));
+  } catch (e) { console.warn(`No se pudo listar las tablas del IPC: ${e.message}`); return []; }
+}
+const tablas = process.env.INE_TABLAS ? process.env.INE_TABLAS.split(',').map(x => x.trim()).filter(Boolean)
+  : [...new Set(['50913', ...(await tablasVigentes()).filter(id => id !== '50913')])];
 const series = {};
 for (const id of tablas) {                    // primero el histórico; la base nueva manda en los meses que coinciden
   try {
