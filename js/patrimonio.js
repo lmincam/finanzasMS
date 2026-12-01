@@ -84,10 +84,10 @@ function renderResumenPatrimonio() {
 
     <div class="pz-sec">Lo que debéis</div>
     <div class="pz-grid pz-grid-2">
-      ${caja({ k: 'hipoteca', tab: 'deudas', ico: icono('bank'), titulo: 'Hipoteca', cls: hip.length ? 'pz-debt' : 'pz-debt pz-cero', valor: hip.length ? `−${fmtEUR(sum(hip, o => o.x.pendienteHoy), 0)}` : '0 €',
+      ${caja({ k: 'hipoteca', tab: 'deudas', ico: icono('bank'), titulo: 'Hipoteca', cls: hip.length ? 'pz-debt' : 'pz-debt pz-cero', valor: hip.length ? `−${fmtEUR(sum(hip, o => o.x.pendienteHoy), 0)}` : fmtEUR(0, 0),
         pie: hip.length ? `Cuota ${fmtEUR(sum(hip, o => o.x.cuota))}/mes` : 'Sin hipoteca',
         lineas: hip.length > 1 ? hip.map(o => linea(esc(o.d.nombre), o.x.pendienteHoy)).join('') : '' })}
-      ${caja({ k: 'prestamos', tab: 'deudas', ico: icono('card'), titulo: 'Préstamos personales y otros', cls: prest.length ? 'pz-debt' : 'pz-debt pz-cero', valor: prest.length ? `−${fmtEUR(sum(prest, o => o.x.pendienteHoy), 0)}` : '0 €',
+      ${caja({ k: 'prestamos', tab: 'deudas', ico: icono('card'), titulo: 'Préstamos personales y otros', cls: prest.length ? 'pz-debt' : 'pz-debt pz-cero', valor: prest.length ? `−${fmtEUR(sum(prest, o => o.x.pendienteHoy), 0)}` : fmtEUR(0, 0),
         pie: prest.length ? `Cuota ${fmtEUR(sum(prest, o => o.x.cuota))}/mes` : 'Sin préstamos',
         lineas: prest.map(o => linea(`${esc(o.d.nombre)} <small class="muted">${esc(TIPO_DEUDA[o.d.tipo] || '')}</small>`, o.x.pendienteHoy)).join('') })}
     </div>

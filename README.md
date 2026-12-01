@@ -28,6 +28,8 @@ js/
   dashboard.js        Pestaña Dashboard
   cuentas.js          Pestaña Cuentas y movimientos + registro rápido
   etiquetas.js        Etiquetas de movimientos (recuadro en Inicio, campo al editar)
+  raros.js            Cargos raros: duplicados, importes inusuales, comercios nuevos, comisiones…
+  privado.js          Modo «ocultar números» (ojo de la cabecera)
   compartidos.js      Gastos compartidos y reembolsos (Bizum)
   reglas.js           Motor de reglas de categorización (predefinidas + aprendidas)
   importador.js       Importador de extractos de Unicaja

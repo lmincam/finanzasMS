@@ -153,6 +153,10 @@ function buildAlertas(months, st, P, rows) {
     else if (tin < 2) add('blue', '🏦', `${d.nombre}: TIN bajo (${fmtNum(tin, 2)} %)`, 'Con un interés tan bajo, amortizar anticipadamente suele aportar menos que mantener liquidez o invertir a largo plazo. Prioriza fondo de emergencia e inversión periódica.', `tin:${d.id}`, 180);
   }
 
+  // Cargos raros del periodo (duplicados, importes inusuales, comercios nuevos…)
+  if (typeof rarosDeMeses === 'function') { const R = rarosDeMeses(months);
+    if (R.length) add('amber', '⚠️', `${R.length} cargo${R.length === 1 ? '' : 's'} raro${R.length === 1 ? '' : 's'} en el periodo`,
+      ` ${R.slice(0, 3).map(m => `${esc(m.concepto || '—')} (${fmtEUR(-num(m.importe), 0)})`).join(', ')}${R.length > 3 ? '…' : ''}. <a href="#" data-action="raros-ver" data-mes="${months.length === 1 ? months[0] : ''}">Revisarlos</a>`, 'raros|' + R.map(m => m.id).sort().join(',').slice(0, 200), 7); }
   // 10) Suscripciones y gastos sin categoría
   const susc = S.categorias.find(c => !c.parent_id && c.tipo === 'gasto' && /suscrip/i.test(c.nombre));
   if (susc && hist && hist.porRaiz[susc.id] > 0) add('blue', '🔁', `Suscripciones: ${fmtEUR(hist.porRaiz[susc.id] * 12, 0)}/año`, 'Revisa una vez al trimestre cuáles usas de verdad. Es el ahorro más fácil: se cancela una vez y se nota todos los meses.', 'suscripciones', 90);

@@ -95,7 +95,7 @@ function renderFuturo() {
   const hitos = [];
   const finDeuda = S.deudas.filter(d => d.activa !== false).map(d => deudaInfo(d).fin).filter(Boolean).sort().pop();
   if (finDeuda) hitos.push(['🏦', 'Sin deudas', ymLabel(finDeuda)]);
-  for (const [meta, txt] of [[100000, '100.000 € invertidos'], [250000, '250.000 € invertidos'], [500000, '500.000 € invertidos']]) { const r = ME.find(x => x.inversiones >= meta); if (r && r.t > 0 && Calc.patrimonio().inversiones < meta) hitos.push(['📈', txt, `${r.anio}${edad(r.t)}`]); }
+  for (const [meta, txt] of [100000, 250000, 500000].map(x => [x, `${fmtEUR(x, 0)} invertidos`])) { const r = ME.find(x => x.inversiones >= meta); if (r && r.t > 0 && Calc.patrimonio().inversiones < meta) hitos.push(['📈', txt, `${r.anio}${edad(r.t)}`]); }
   for (const [meta, txt] of [[500000, 'Patrimonio neto de 500.000 €'], [1000000, 'Patrimonio neto de 1 millón']]) { const r = ME.find(x => v(x) >= meta); if (r && r.t > 0) hitos.push(['🏆', txt + (real ? ' (euros de hoy)' : ''), `${r.anio}${edad(r.t)}`]); }
   const tabla = ME.filter(r => r.t % 5 === 0 || r.t === ME.length - 1);
 

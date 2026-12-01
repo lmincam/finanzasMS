@@ -112,3 +112,64 @@ def test_novedades_en_movil(movil):
         assert a.ev("document.documentElement.scrollWidth <= window.innerWidth + 1"), sec
     a.ir('vehiculos')
     assert a.ev("document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+
+# ---------------- v5.47 ----------------
+RAROS = """S.movimientos = [...S.movimientos,
+  {id:'r1',cuenta_id:'a',fecha:'2026-11-06',mes_imputacion:'2026-11-01',concepto:'Mercadona',importe:-120.5,tipo:'gasto',categoria_id:'g4'},
+  {id:'r2',cuenta_id:'a',fecha:'2026-11-20',mes_imputacion:'2026-11-01',concepto:'Mercadona',importe:-900,tipo:'gasto',categoria_id:'g4'},
+  {id:'r3',cuenta_id:'a',fecha:'2026-11-21',mes_imputacion:'2026-11-01',concepto:'COMISION MANTENIMIENTO',importe:-15,tipo:'gasto',categoria_id:'g1'}]; render();"""
+
+
+def test_cargos_raros(app):
+    a = app
+    a.ev(RAROS); a.page.wait_for_timeout(150)
+    k = lambda i: a.ev(f"(motivosRaro(S.movimientos.find(m => m.id === '{i}')) || []).map(x => x.k)")
+    assert 'dup' in k('r1') and 'inusual' in k('r2') and 'comision' in k('r3')
+    assert k('m3') == []                                # el primero de los dos iguales no es el duplicado
+    assert 'sincat' in k('x1')                          # 1.200 € sin categoría
+    # Filtro en Movimientos e insignia
+    a.ev("S.tab = 'cuentas'; S.movFilter.mes = ''; S.movFilter.tipo = 'raro'; render()"); a.page.wait_for_timeout(150)
+    ids = a.ev("filteredMovs().map(m => m.id)")
+    assert {'r1', 'r2', 'r3', 'x1'} <= set(ids) and 'm3' not in ids
+    assert a.page.locator('#mov-list .badge.raro').count() >= 4
+    # Menú ⋯ → explicación → «Es normal» lo quita para siempre
+    a.ev("abrirMenuMov(S.movimientos.find(m => m.id === 'r1'))"); a.page.wait_for_timeout(100)
+    a.page.click('.mv-op[data-action="mov-raro"]'); a.page.wait_for_timeout(150)
+    assert 'Posible cargo duplicado' in a.texto('.modal')
+    a.page.click('.modal [data-r="ok"]'); a.page.wait_for_timeout(300)
+    assert k('r1') == [] and 'r1' in a.ev("anCfg('raros_ok', [])")
+    # Aviso en Inicio
+    a.ev("S.period = { mode: 'mes', ref: '2026-11', from: '2026-09', to: '2026-11' }; S.tab = 'dashboard'; render()"); a.page.wait_for_timeout(150)
+    assert 'raro' in a.texto('#tab-dashboard')
+
+
+def test_modo_ocultar_numeros(app):
+    import re
+    a = app
+    a.ev("S.period = { mode: 'mes', ref: '2026-11', from: '2026-09', to: '2026-11' }; S.tab = 'dashboard'; render()"); a.page.wait_for_timeout(150)
+    assert re.search(r'\d,\d\d €', a.texto('#tab-dashboard'))
+    a.page.click('#btn-privado'); a.page.wait_for_timeout(250)
+    assert a.ev("document.body.classList.contains('privado')") and a.ev("localStorage.getItem('pf_privado')") == '1'
+    for tab in ('dashboard', 'cuentas', 'patrimonio', 'inversiones', 'deudas', 'vehiculos', 'futuro', 'categorias'):
+        a.ir(tab)
+        t = a.texto('#tab-' + tab)
+        assert not re.search(r'\d[\d.]*(,\d+)?\s?(€|%)', t), (tab, re.findall(r'.{0,30}\d[\d.]*(?:,\d+)?\s?(?:€|%).{0,10}', t)[:3])
+    # Lo que se descarga lleva las cifras reales
+    assert re.search(r'\d,\d\d €|\d+ €', a.ev("informeClaude()"))
+    assert a.ev("PRIV.pausa") == 0 and a.ev("fmtEUR(12)") == '••• €'
+    # Los campos numéricos de los formularios se tapan, pero guardan su valor
+    a.ev("openMovEdit(S.movimientos.find(m => m.id === 'm3'))"); a.page.wait_for_timeout(150)
+    assert a.page.input_value('.modal input[name="importe"]') == '-120,5'
+    a.page.click('.modal-x')
+    a.page.click('#btn-privado'); a.page.wait_for_timeout(250)
+    assert a.ev("fmtEUR(12)") == '12,00 €' and not a.ev("document.body.classList.contains('privado')")
+
+
+def test_nombre_de_la_app_en_movil(movil):
+    a = movil
+    caja = a.ev("(() => { const r = e => document.querySelector(e).getBoundingClientRect(); return { b1: r('.topbar .b1'), b2: r('.topbar .b2'), bar: r('.topbar'), ojo: r('#btn-privado') }; })()")
+    # «Miñán Sánchez» en una sola línea, debajo de «Patrimonio», y todo cabe en la cabecera
+    assert caja['b2']['height'] < 26 and caja['b2']['top'] > caja['b1']['top']
+    assert caja['ojo']['right'] <= 390 and a.ev("document.querySelector('.topbar').scrollWidth <= document.querySelector('.topbar').clientWidth + 1")
+    assert a.ev("getComputedStyle(document.querySelector('.topbar .b2')).whiteSpace") == 'nowrap'

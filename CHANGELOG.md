@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 5.47.0 — 01/12/2026 · Cargos raros, ocultar números y nombre en el móvil
+- **Cargos raros**: la app marca sola con «⚠» los gastos que conviene revisar. No hace falta tocar la base de datos.
+  - Posible cargo duplicado: mismo importe, cuenta y comercio en 3 días o menos.
+  - Importe inusual en un comercio habitual: más de 2,5 veces lo normal, y al menos 25 € más.
+  - Comercio nuevo: la primera vez en los últimos 90 días, desde 30 €.
+  - Importe de 40 € o más sin categoría, comisiones o recargos del banco y cargos en moneda extranjera.
+  - En Movimientos: la insignia en cada fila (al mantener el ratón encima se ve el motivo) y el filtro «⚠ Cargos raros» en el desplegable de tipos (también vale buscar «raro»). En el menú ⋯, la explicación y «Es normal, quitar aviso», que no vuelve a salir.
+  - Inicio: aviso con los cargos raros del periodo y enlace para revisarlos.
+- **Modo «ocultar números»** para enseñar la app: botón del ojo en la cabecera, al lado de Recargar. Con el ojo cerrado, todos los importes, porcentajes, km y la nota de salud salen como •••, también en los ejes y etiquetas de los gráficos y en los campos numéricos de los formularios. Se puede ir a todas las secciones. Se recuerda en el dispositivo. El informe PDF, «Exportar para Claude» y el CSV salen siempre con las cifras reales.
+- **Móvil**: el nombre de la cabecera queda en dos líneas, con «PATRIMONIO» pequeño (y la versión) arriba y «Miñán Sánchez» entero debajo.
+
 ## 5.46.0 — 01/12/2026 · Comparar periodos, mi inflación, coste por km y etiquetas
 > **Base de datos:** ejecuta entero `sql/esquema_completo.sql` (bloque 18: etiquetas en movimientos y km de los vehículos).
 > **IPC:** lanza una vez en GitHub *Actions › IPC (INE) › Run workflow*; después se actualiza solo cada viernes.

@@ -1703,3 +1703,25 @@ tr.ord-arrastrando{transform:none;background:var(--card2)}
 .vk-bar{display:flex;height:9px;border-radius:99px;overflow:hidden;margin:10px 0 8px;background:var(--card2)}.vk-bar span{display:block;height:100%}
 .vk-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--slate)}.vk-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .vk-empty{border-style:dashed}
+
+/* ===== v5.47 · Cargos raros ===== */
+.badge.raro{background:var(--orange-bg,#ffedd5);color:#c2410c}
+.raro-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.raro-list li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:var(--orange-soft,#fff7ed);border:1px solid var(--orange-line,#fdba74)}
+.raro-list li span{font-size:13.5px;color:var(--slate);line-height:1.45}
+
+/* ===== v5.47 · Modo «ocultar números» ===== */
+#btn-privado.on{background:#f59e0b;color:#0f1f3a}
+#btn-privado.on:hover{background:#fbbf24}
+body.privado input[inputmode="decimal"],body.privado input[inputmode="numeric"],body.privado input[type="number"]{-webkit-text-security:disc;text-security:disc}
+body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
+
+/* ===== v5.47 · Nombre de la app en el móvil: «PATRIMONIO» pequeño arriba y «Miñán Sánchez» debajo ===== */
+@media (max-width:640px){
+  .topbar{gap:10px}
+  .topbar .brand{display:grid;grid-template-columns:auto 1fr;column-gap:7px;row-gap:1px;align-items:center;min-width:0;line-height:1.1}
+  .topbar .brand .b1{grid-area:1/1;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#cbd5e1;opacity:.85}
+  .topbar .brand .brand-ver{grid-area:1/2;justify-self:start;font-size:9px;padding:0 5px;line-height:15px}
+  .topbar .brand .b2{grid-area:2/1/3/3;font-size:17.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .icon-btn{padding:8px 9px}
+}

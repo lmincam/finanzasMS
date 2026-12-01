@@ -121,7 +121,7 @@ function renderCuentas() {
       <div class="mov-filters">
         <div class="mf-mes"><button class="btn ghost" data-action="mf-mes-shift" data-d="-1" aria-label="Mes anterior" ${S.movFilter.mes ? '' : 'disabled'}>‹</button><button type="button" class="mpick" data-action="mf-mes-pick">${S.movFilter.mes ? ymLabel(S.movFilter.mes) + (mesNominaActivo() ? (r => `<small class="mf-rango">${r[1] ? `${fmtDate(r[0]).slice(0, 5)} – ${fmtDate(r[1]).slice(0, 5)}` : `desde el ${fmtDate(r[0]).slice(0, 5)}`}</small>`)(rangoMesMov(S.movFilter.mes)) : '') : 'Todos los meses'}</button><button class="btn ghost" data-action="mf-mes-shift" data-d="1" aria-label="Mes siguiente" ${S.movFilter.mes ? '' : 'disabled'}>›</button></div>
         <select id="mf-cuenta">${accOpts(S.movFilter.cuenta, { empty: 'Todas las cuentas', soloActivas: false })}</select>
-        <select id="mf-tipo"><option value="">Todos los tipos</option>${Object.entries(TIPO_MOV).map(([k, l]) => `<option value="${k}" ${S.movFilter.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <select id="mf-tipo"><option value="">Todos los tipos</option>${Object.entries(TIPO_MOV).map(([k, l]) => `<option value="${k}" ${S.movFilter.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}<option value="raro" ${S.movFilter.tipo === 'raro' ? 'selected' : ''}>⚠ Cargos raros</option></select>
         <input class="q" id="mf-q" type="search" placeholder="Buscar concepto o #etiqueta…" value="${esc(S.movFilter.q)}">
       </div>
       <div id="mov-list"></div>
@@ -133,8 +133,8 @@ function filteredMovs() {
   const f = S.movFilter, q = normText(f.q);
   // Con un mes elegido se muestra su mes de nómina (de la nómina al día antes de la siguiente). Orden: lo más reciente arriba (o al revés con el botón ⇅)
   const asc = S.movOrden === 'asc', rango = f.mes ? rangoMesMov(f.mes) : null;
-  return S.movimientos.filter(m => (!rango || (m.fecha >= rango[0] && (!rango[1] || m.fecha <= rango[1]))) && (!f.cuenta || m.cuenta_id === f.cuenta) && (!f.tipo || m.tipo === f.tipo) &&
-    (!q || normText(`${m.concepto} ${m.notas || ''} ${etiquetasDe(m).map(t => '#' + t).join(' ')}`).includes(q)))
+  return S.movimientos.filter(m => (!rango || (m.fecha >= rango[0] && (!rango[1] || m.fecha <= rango[1]))) && (!f.cuenta || m.cuenta_id === f.cuenta) && (!f.tipo || (f.tipo === 'raro' ? esRaro(m) : m.tipo === f.tipo)) &&
+    (!q || normText(`${m.concepto} ${m.notas || ''} ${etiquetasDe(m).map(t => '#' + t).join(' ')}${esRaro(m) ? ' raro' : ''}`).includes(q)))
     .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.tipo === 'ingreso') !== (b.tipo === 'ingreso') ? (a.tipo === 'ingreso' ? -1 : 1) : String(a.created_at).localeCompare(String(b.created_at))) * (asc ? 1 : -1));
 }
 /** Primer y último día del mes de nómina ym. Si la nómina que lo cierra aún no ha llegado, no tiene último día (null):
@@ -175,6 +175,7 @@ function movRow(m) {
   if (S.v6 && num(m.a_cobrar) > 0) { const i = infoCompartido(m); tags.push(`<span class="badge ${i.pendiente > 0.01 ? 'amber' : 'green'}">👥 ${i.pendiente > 0.01 ? `te deben ${fmtEUR(i.pendiente)}` : 'cobrado'}</span>`); }
   if (!isT && ymOf(m.mes_imputacion) !== ymOf(m.fecha)) tags.push(`<span class="badge blue">→ ${ymLabel(ymOf(m.mes_imputacion), true)}</span>`);
   if (!isT && !m.categoria_id) tags.push('<span class="badge amber">sin categoría</span>');
+  const br = badgeRaro(m); if (br) tags.push(br);
   for (const t of etiquetasDe(m)) tags.push(`<span class="badge etq">#${esc(t)}</span>`);
   if (Calc.fueraDeSaldo(m)) tags.push(`<span class="badge red" title="Lo apuntaste después de conciliar ${esc(cta ? cta.nombre : 'la cuenta')} y tiene fecha anterior: no suma al saldo. Ábrelo desde la tarjeta de la cuenta para contarlo.">no suma al saldo</span>`);
   return `<div class="mv" data-action="mov-edit" data-id="${m.id}" role="button" tabindex="0">
@@ -189,6 +190,7 @@ function movRow(m) {
 function abrirMenuMov(m) {
   const imp = num(m.importe), op = (a, ic, t, extra = '') => `<button class="mv-op" data-action="${a}" data-id="${m.id}"><span>${ic}</span>${t}${extra}</button>`;
   const ops = [op('mov-edit', '✎', 'Editar')];
+  if (esRaro(m)) ops.unshift(op('mov-raro', '⚠', `Cargo raro: ${motivosRaro(m).map(x => RARO_TXT[x.k][0]).join(', ')}`));
   if (m.tipo === 'ingreso') ops.push(op('mov-imput', '⏭', ymOf(m.mes_imputacion) === ymOf(m.fecha) ? 'Imputar al mes siguiente' : 'Imputar al mes de su fecha'));
   if (S.v6 && m.tipo === 'gasto' && imp < 0 && !m.reembolso_de) ops.push(op('mov-compartir', '👥', 'Gasto compartido (cuánto te deben)'));
   if (S.v6 && imp > 0 && m.tipo !== 'transferencia' && !m.reembolso_de) ops.push(op('mov-reembolso', '↩', 'Es la devolución de un gasto (Bizum…)'));

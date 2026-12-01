@@ -63,7 +63,7 @@ function anilloNota(n, tam = 92) {
   const r = tam / 2 - 7, L = 2 * Math.PI * r, c = colorNota(n);
   return `<svg width="${tam}" height="${tam}" viewBox="0 0 ${tam} ${tam}" class="an-ring"><circle cx="${tam / 2}" cy="${tam / 2}" r="${r}" fill="none" stroke="var(--card2)" stroke-width="9"/>
     <circle cx="${tam / 2}" cy="${tam / 2}" r="${r}" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(n / 100) * L} ${L}" transform="rotate(-90 ${tam / 2} ${tam / 2})"/>
-    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="${tam * 0.3}" font-weight="800" fill="currentColor">${n}</text></svg>`;
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="${tam * 0.3}" font-weight="800" fill="currentColor">${PRIV.on && !PRIV.pausa ? OCULTO : n}</text></svg>`;
 }
 /** Línea compacta para Inicio. */
 function renderSaludMini() {

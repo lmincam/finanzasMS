@@ -37,8 +37,13 @@ const num = v => { const n = parseNum(v); return (n === null || isNaN(n)) ? 0 : 
 const sum = (arr, f) => arr.reduce((a, x) => a + num(typeof f === 'function' ? f(x) : (f ? x[f] : x)), 0);
 
 /** Formato español estricto: 1.250,50 € (con separador de miles siempre). */
+/** Modo «ocultar números» (ojo de la cabecera, js/privado.js): todas las cifras formateadas salen como •••.
+    pausa > 0 lo suspende un momento (exportaciones, informe PDF), para no estropear lo que se descarga. */
+const PRIV = { on: false, pausa: 0 };
+const OCULTO = '•••';
 function fmtNum(n, dec = 2) {
   if (n === null || n === undefined || isNaN(n) || !isFinite(n)) return '—';
+  if (PRIV.on && !PRIV.pausa) return OCULTO;
   const fixed = Math.abs(n).toFixed(dec);
   const neg = n < 0 && Number(fixed) !== 0;
   const [i, d] = fixed.split('.');
