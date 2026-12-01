@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.47.1 — 01/12/2026
+- Todo lo que se puede pulsar (tarjetas de Salud financiera y Fondo de emergencia, filas, recuadros…) muestra la mano al pasar el ratón.
+- Banco conectado: los movimientos se llaman igual que en el banco, sin el «/TXT/» que añade Enable Banking. Los ya importados se corrigen solos al abrir la app, y las reglas aprendidas con ese prefijo también.
+
 ## 5.47.0 — 01/12/2026 · Cargos raros, ocultar números y nombre en el móvil
 - **Cargos raros**: la app marca sola con «⚠» los gastos que conviene revisar. No hace falta tocar la base de datos.
   - Posible cargo duplicado: mismo importe, cuenta y comercio en 3 días o menos.

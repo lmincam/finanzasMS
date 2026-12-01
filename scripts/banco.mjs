@@ -6,6 +6,8 @@
 //  Sin dependencias: Node 20 (fetch y crypto nativos). Nunca puede mover dinero: solo se piden permisos de lectura.
 import crypto from 'node:crypto';
 
+/** Concepto tal como lo enseña el banco: sin las marcas SEPA del texto de remesa (/TXT/, /REF/…). */
+const limpiarConcepto = s => String(s || '').replace(/(^|\s)\/[A-Z]{2,5}\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
 const URL_SB = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), KEY_SB = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const APP_ID = process.env.EB_APP_ID, PEM = (process.env.EB_PRIVATE_KEY || '').replace(/\\n/g, '\n');
 const MODO = process.env.MODO || 'sync', EB = 'https://api.enablebanking.com';
@@ -89,7 +91,7 @@ async function modoSync() {
       const filas = movs.filter(t => !t.status || t.status === 'BOOK').map(t => {
         const imp = Number(t.transaction_amount.amount) * (t.credit_debit_indicator === 'DBIT' ? -1 : 1);
         const fecha = t.booking_date || t.value_date || t.transaction_date;
-        const concepto = [...(t.remittance_information || [])].join(' ').trim() || t.note || (t.bank_transaction_code && t.bank_transaction_code.description) || '';
+        const concepto = limpiarConcepto([...(t.remittance_information || [])].join(' ')) || t.note || (t.bank_transaction_code && t.bank_transaction_code.description) || '';
         const contraparte = imp < 0 ? (t.creditor && t.creditor.name) : (t.debtor && t.debtor.name);
         let ref = t.entry_reference || t.transaction_id;
         if (!ref) { const k = `${fecha}|${imp.toFixed(2)}|${concepto}`; occ[k] = (occ[k] || 0) + 1; ref = crypto.createHash('sha1').update(`${k}#${occ[k]}`).digest('hex').slice(0, 20); }

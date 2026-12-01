@@ -8,7 +8,7 @@ def test_banco_importa_clasifica_y_no_duplica(app):
       const hoy = todayISO(), ayer = addDias(hoy, -1);
       const existente = S.movimientos.filter(m => m.cuenta_id === 'a').sort((x, y) => x.fecha < y.fecha ? 1 : -1)[0];
       __T.banco_mov.push(
-        {id:'u1:1', cuenta_uid:'u1', fecha: ayer, importe:-62.40, concepto:'COMPRA MERCADONA GRANADA', estado:'nuevo'},
+        {id:'u1:1', cuenta_uid:'u1', fecha: ayer, importe:-62.40, concepto:'/TXT/COMPRA MERCADONA GRANADA', estado:'nuevo'},
         {id:'u1:2', cuenta_uid:'u1', fecha: hoy, importe:-12.99, concepto:'NETFLIX.COM', estado:'nuevo'},
         {id:'u1:3', cuenta_uid:'u1', fecha: existente.fecha, importe: num(existente.importe), concepto: existente.concepto, estado:'nuevo'},
         {id:'u1:4', cuenta_uid:'u1', fecha:'2020-01-01', importe:-5, concepto:'ANTIGUO', estado:'nuevo'});
@@ -20,6 +20,7 @@ def test_banco_importa_clasifica_y_no_duplica(app):
     nuevos = a.ev("S.movimientos.filter(m => (m.hash_import || '').startsWith('banco|')).map(m => [m.concepto, m.categoria_id, m.importe])")
     assert len(nuevos) == 2, nuevos                    # el duplicado y el anterior a «desde» no entran
     assert all(c for _, c, _ in nuevos)                # Mercadona y Netflix salen ya con categoría por vuestras reglas
+    assert 'COMPRA MERCADONA GRANADA' in [c for c, _, _ in nuevos]   # sin el «/TXT/» de Enable Banking
     assert a.ev("S.movimientos.length") == n0 + 2
     est = a.ev("Object.fromEntries(__T.banco_mov.map(m => [m.id, m.estado]))")
     assert est['u1:1'] == 'importado' and est['u1:3'] == 'duplicado' and est['u1:4'] == 'anterior'
@@ -74,3 +75,26 @@ def test_transferencia_manual_ya_apuntada_avisa(app):
     assert a.ev("S.movimientos.length") == n1 + 1          # solo la salida de la cuenta principal
     assert a.ev("Calc.saldo(cuentaById('c'))") == sc         # el efectivo no se duplica
     assert a.ev("S.movimientos.find(m => m.id === 'ef1').tipo") == 'transferencia'
+
+
+def test_conceptos_del_banco_sin_txt(app):
+    """Los movimientos ya importados con «/TXT/» delante se corrigen solos al abrir la app (una vez), y las reglas aprendidas también."""
+    a = app
+    a.ev("""(async () => {
+      const m = { id: 'bk1', cuenta_id: 'a', fecha: '2026-11-10', mes_imputacion: '2026-11-01', concepto: '/TXT/PAGO MOVIL EN FARMACIA LUNA', importe: -8.5, tipo: 'gasto', hash_import: 'banco|u9:1', origen: 'import' };
+      await DB.insert('movimientos', [m]); S.movimientos.push(m);
+      S.reglas_categoria.push({ id: 'rg1', patron: 'txt farmacia luna', tipo_mov: 'gasto', categoria_id: 'g3', activa: true });
+      S._conceptosBanco = false; for (const f of AfterLoad) { try { await f(); } catch (e) {} }
+    })()""")
+    a.page.wait_for_timeout(300)
+    assert a.ev("S.movimientos.find(m => m.id === 'bk1').concepto") == 'PAGO MOVIL EN FARMACIA LUNA'
+    assert a.ev("S.reglas_categoria.find(r => r.id === 'rg1').patron") == 'farmacia luna'
+    assert a.ev("limpiarConceptoBanco('/TXT/Bizum de Ana')") == 'Bizum de Ana' and a.ev("limpiarConceptoBanco('Recibo 3/4 luz')") == 'Recibo 3/4 luz'
+
+
+def test_lo_pulsable_muestra_la_mano(app):
+    a = app
+    a.ir('dashboard')
+    for sel in ('.an-mini', '.fe-card', '.kpi.clickable'):
+        if a.page.locator(sel).count():
+            assert a.ev(f"getComputedStyle(document.querySelector('{sel}')).cursor") == 'pointer', sel

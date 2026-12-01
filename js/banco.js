@@ -38,6 +38,23 @@ async function cargarBanco() {
   S.bancoNuevos = n.error ? [] : (n.data || []).filter(m => m.estado === 'nuevo');
 }
 
+/** Concepto tal como lo enseña el banco: sin las marcas SEPA del texto de remesa (/TXT/, /REF/…) que añade Enable Banking. */
+const limpiarConceptoBanco = s => String(s || '').replace(/(^|\s)\/[A-Z]{2,5}\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
+/** Una vez: quita «/TXT/» de los movimientos ya importados del banco. */
+AfterLoad.push(async () => {
+  if (S.offline || S._conceptosBanco) return; S._conceptosBanco = true;
+  // Reglas aprendidas con «txt …» delante: sin el prefijo seguirían sin coincidir con los conceptos limpios
+  for (const r of (S.reglas_categoria || []).filter(r => /^txt\s+\S/.test(normPatron(r.patron || '')))) {
+    const p = normPatron(r.patron).replace(/^txt\s+/, '');
+    if (p.length < 2 || S.reglas_categoria.some(x => x !== r && normPatron(x.patron) === p)) continue;
+    try { await DB.update('reglas_categoria', r.id, { patron: p }); r.patron = p; } catch (e) { console.warn(e); }
+  }
+  const fix = S.movimientos.filter(m => String(m.hash_import || '').startsWith('banco|') && /(^|\s)\/[A-Z]{2,5}\//.test(m.concepto || ''));
+  if (!fix.length) return;
+  for (let i = 0; i < fix.length; i += 10) await Promise.all(fix.slice(i, i + 10).map(m => { const c = limpiarConceptoBanco(m.concepto) || m.concepto; m.concepto = c; return DB.update('movimientos', m.id, { concepto: c }); }));
+  console.log(`Conceptos del banco limpiados: ${fix.length}`);
+});
+
 /* ---------- De banco_mov a movimientos (mismo criterio que el importador) ---------- */
 async function procesarBanco({ silencioso = false } = {}) {
   if (S.bancoOff || !S.bancoCuentas || !S.bancoNuevos || !S.bancoNuevos.length || S._procBanco) return 0;
@@ -63,7 +80,7 @@ async function procesarBanco({ silencioso = false } = {}) {
           if (!pata.hash_import) { cambios.push([pata.id, { hash_import: `banco|${b.id}` }]); pata.hash_import = `banco|${b.id}`; }
           continue;
         }
-        const concepto = (b.concepto || b.contraparte || '(sin concepto)').trim(), cOrig = [b.contraparte, b.concepto].filter(Boolean).join(' · ');
+        const concepto = (limpiarConceptoBanco(b.concepto) || b.contraparte || '(sin concepto)').trim(), cOrig = [b.contraparte, b.concepto].filter(Boolean).join(' · ');
         const bizum = esBizum(concepto, cOrig);
         let sg, reemb = null;
         if (bizum && imp > 0 && S.v6) { reemb = sugerirReembolso(imp, b.fecha, pendImport); if (reemb) pendImport.set(reemb.id, (pendImport.get(reemb.id) || 0) + imp);
