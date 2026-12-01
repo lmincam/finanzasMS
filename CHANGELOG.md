@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 5.51.0 — 01/12/2026
+- Patrimonio › Resumen: cada fila dice en una sola línea corta lo que hay dentro (nº de cuentas y colchón, rentabilidad de las inversiones, el inmueble, los vehículos, la cuota y hasta cuándo, nº de pólizas…).
+- Patrimonio: fuera «Lo que tenéis / Lo que debéis / Endeudamiento» de arriba (ya está desglosado debajo). La barra y sus % siguen igual.
+- Ordenador: el menú lateral vuelve a mostrar todos los apartados de Patrimonio. En el móvil sigue sin menú de pestañas (se entra desde el Resumen).
+- Inicio (móvil): si sobra pantalla, todo baja un poco para que Liquidez y Patrimonio queden justo encima de la barra de abajo, con un pequeño margen. Se ajusta solo al tamaño de cada pantalla.
+
 ## 5.50.1 — 01/12/2026
 - Patrimonio: fuera el menú de pestañas de arriba (Inversiones, Inmuebles, Vehículos, Deudas, Seguros, Pertenencias, Evolución). Todo se abre desde el Resumen tocando su fila. Dentro de cada apartado, arriba sale «‹ Resumen» para volver, y el botón Patrimonio de la barra de abajo también vuelve al Resumen.
 - El buscador (🔍) sigue llevando directo a cada apartado.

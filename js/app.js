@@ -36,7 +36,7 @@ function renderTabs() {
   const hdr = document.querySelector('.topbar'); if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.getBoundingClientRect().height + 'px');
   if (sn) sn.innerHTML = `<button class="sn-plus" data-action="plus-menu">${icono('plus')}<span>Añadir</span></button>
     ${SECCIONES.filter(x => x.k !== 'ajustes').map(x => `<div class="sn-sec ${x.k === sec.k ? 'on' : ''}"><button class="sn-h" data-action="sec" data-sec="${x.k}" title="${esc(x.q || '')}">${icono(x.i)}<span class="sn-hl">${esc(x.l)}<small>${esc((x.q || '').replace(/[¿?]/g, ''))}</small></span></button>
-      ${x.tabs.map(k => `<button class="sn-t ${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`).join('')}
+      ${[...x.tabs, ...(x.k === 'patrimonio' ? x.extra || [] : [])].map(k => `<button class="sn-t ${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`).join('')}
     <button class="sn-t sn-aj ${S.tab === 'ajustes' ? 'active' : ''}" data-action="tab" data-tab="ajustes">${icono('sliders')}<span>Ajustes</span></button>`;
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + S.tab));
 }
@@ -61,7 +61,7 @@ function render() {
       <button class="btn primary" data-action="tab" data-tab="ajustes">Ir a ⚙️ Ajustes para configurarla</button></div></div>`;
     return;
   }
-  try { (Views[S.tab] || Views.dashboard)(); }
+  try { (Views[S.tab] || Views.dashboard)(); if (S.tab === 'dashboard' && typeof ajustarInicioMovil === 'function') requestAnimationFrame(ajustarInicioMovil); }
   catch (e) { console.error(e); el.innerHTML = `<div class="banner red">Error al pintar esta pestaña: ${esc(e.message)}</div>`; }
 }
 

@@ -43,7 +43,7 @@ const SECCIONES = [
   // Cada sección responde a UNA pregunta; dentro, sus pestañas siempre visibles
   { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'analisis', 'cierre'], extra: ['calendario'] },
   { k: 'movimientos', l: 'Movimientos', i: 'arrows', q: '¿Qué ha pasado?', tabs: ['cuentas', 'categorias', 'pendientes'] },
-  // Patrimonio: el Resumen enseña todo y cada fila abre su apartado, así que sus pestañas no van en el menú de arriba
+  // Patrimonio: el Resumen enseña todo y cada fila abre su apartado, así que en el móvil sus pestañas no van en el menú de arriba (en el menú lateral del ordenador, sí)
   { k: 'patrimonio', l: 'Patrimonio', i: 'wallet', q: '¿Qué tenemos?', tabs: ['patrimonio'], extra: ['inversiones', 'inmuebles', 'vehiculos', 'deudas', 'seguros', 'pertenencias', 'auditoria'] },
   { k: 'planificar', l: 'Futuro', i: 'target', q: '¿Qué viene?', tabs: ['vencimientos', 'planificacion', 'futuro', 'simuladores', 'notas'] },
   { k: 'ajustes', l: 'Ajustes', i: 'sliders', tabs: ['ajustes'] }

@@ -245,6 +245,29 @@ function renderBudgetCard(rows, nM, totBud, totSpent) {
 
 Views.dashboard = renderDashboard;
 
+/* Móvil: que Inicio llegue justo hasta Liquidez y Patrimonio, encima de la barra de abajo con un pequeño margen.
+   Si sobra pantalla, se reparte: un poco arriba y el resto entre las filas de indicadores (todo baja un poco). */
+const INICIO_MARGEN = 10, INICIO_MAX = 120;
+function ajustarInicioMovil() {
+  const tab = $('#tab-dashboard'), bn = $('#bottomnav'), grid = tab && tab.querySelector('.kpi-grid');
+  if (!tab || !grid) return;
+  tab.style.paddingTop = ''; grid.style.rowGap = '';
+  if (S.tab !== 'dashboard' || S.dashDet || !bn || !bn.offsetHeight) return;
+  const ult = [...grid.querySelectorAll('.kpi')].pop(); if (!ult) return;
+  // En coordenadas de la página (vale aunque se haya desplazado): dónde acaba Patrimonio con la página arriba del todo
+  const hueco = (window.innerHeight - bn.offsetHeight) - INICIO_MARGEN - (ult.getBoundingClientRect().bottom + window.scrollY);
+  if (hueco <= 1) return;
+  const extra = Math.min(hueco, INICIO_MAX), filas = Math.max(1, Math.round(grid.offsetHeight / Math.max(1, ult.offsetHeight)) - 1);
+  const arriba = Math.round(extra * 0.4), entre = (extra - arriba) / filas;
+  tab.style.paddingTop = arriba + 'px';
+  grid.style.rowGap = (parseFloat(getComputedStyle(grid).rowGap) || 0) + entre + 'px';
+  // Segunda pasada: lo que quede (por redondeos o filas de distinta altura) se corrige arriba
+  const resto = (window.innerHeight - bn.offsetHeight) - INICIO_MARGEN - (ult.getBoundingClientRect().bottom + window.scrollY);
+  if (Math.abs(resto) > 0.5) tab.style.paddingTop = Math.max(0, arriba + resto) + 'px';
+}
+window.addEventListener('resize', debounce(ajustarInicioMovil, 150));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.tab === 'dashboard') ajustarInicioMovil(); });
+
 Object.assign(Actions, {
   'period-mode': el => { S.period.mode = el.dataset.mode; render(); },
   'period-shift': el => { const d = +el.dataset.d; S.period.ref = addMonths(S.period.ref, S.period.mode === 'anio' ? d * 12 : d); render(); },

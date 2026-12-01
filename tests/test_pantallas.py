@@ -175,7 +175,7 @@ def test_menu_lateral_en_ordenador(app):
     a = app
     a.page.set_viewport_size({'width': 1400, 'height': 900}); a.ir('dashboard'); a.page.wait_for_timeout(200)
     assert a.page.locator('#sidenav').is_visible() and not a.page.locator('#tabs').is_visible()
-    assert a.page.locator('#sidenav .sn-t').count() >= 13   # todas las pestañas (las de Patrimonio se abren desde su Resumen)
+    assert a.page.locator('#sidenav .sn-t').count() >= 20   # todas las pestañas, también las de Patrimonio
     assert a.page.locator('#sidenav .sn-buscar').count() == 0
     x0 = a.ev("document.getElementById('sidenav').getBoundingClientRect().right")
     assert x0 < 30                                              # escondido: solo asoma el borde
@@ -220,3 +220,24 @@ def test_presupuesto_inicio_solo_partidas_con_presupuesto(app):
         assert 'Panadería' not in t and 'general' not in t and 'Sin categoría' not in t, t
         assert 'Restaurantes y bares' in t and 'Supermercado' in t
         assert a.page.locator('.bud-tbl td[data-l="Presupuesto"] .muted').count() == 0   # ninguna fila con «—»
+
+
+def test_inicio_movil_acaba_en_patrimonio(navegador):
+    """Móvil grande (iPhone Pro Max): Liquidez y Patrimonio quedan justo encima de la barra de abajo, con un pequeño margen."""
+    from conftest import _abrir
+    page, errores = _abrir(navegador, 440, 956)
+    page.evaluate("S.tab = 'dashboard'; render()"); page.wait_for_timeout(300)
+    r = page.evaluate("""(() => { const u = [...document.querySelectorAll('#tab-dashboard .kpi-grid .kpi')].pop(), bn = document.querySelector('#bottomnav');
+      return [u.textContent.includes('Patrimonio') || u.textContent.includes('PATRIMONIO'), bn.getBoundingClientRect().top - u.getBoundingClientRect().bottom]; })()""")
+    assert r[0] and 6 <= r[1] <= 14, r
+    page.close(); assert not errores
+
+
+def test_patrimonio_resumen_conciso(app):
+    a = app
+    a.ir('patrimonio')
+    assert a.page.locator('.pz-hero-side').count() == 0 and 'Lo que tenéis' in a.texto('.pz-cols')
+    # Cada fila: una sola línea de detalle, corta
+    for t in a.page.locator('.pz-rs').all_inner_texts():
+        assert len(t) <= 45 and '\n' not in t, t
+    assert 'Coche y Autocaravana' in a.texto('.pz-box[data-k="vehiculos"]')
