@@ -650,3 +650,39 @@ def test_cambiar_dia_plan_quita_aportacion_adelantada(app):
     a.page.wait_for_timeout(400)
     assert a.ev("S.movimientos.filter(m => (m.hash_import||'').startsWith('auto|apX|')).length") == 0
     assert abs(a.ev("Calc.valor(cuentaById('d'))") - (vd - 100)) < 0.01
+
+
+def test_presupuesto_bimensual(app):
+    """Pienso: 60 € cada 2 meses. El mes que compras el saco no salta «presupuesto superado»: se compara con los últimos 2 meses."""
+    a = app
+    a.ev("""(async () => { await DB.insert('categorias', [{ id: 'gP', nombre: 'Pienso', tipo: 'gasto', parent_id: 'g3', presupuesto_mensual: 30 }]); await reloadTable('categorias'); })()""")
+    a.page.wait_for_timeout(200)
+    a.ev("openCatForm(catById('gP'), 'gasto')"); a.page.wait_for_timeout(200)
+    assert a.page.locator('.modal [name="periodo"] option[value="2"]').count() == 1
+    a.page.select_option('.modal [name="periodo"]', '2')
+    assert 'cada 2 meses' in a.texto('.modal')
+    a.page.fill('.modal [name="importe"]', '60')
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
+    assert a.ev("catById('gP').presupuesto_mensual") == 30 and a.ev("presPeriodo(catById('gP'))") == 2
+    # Al reabrir, se ve como «Bimensual · 60 €»
+    a.ev("openCatForm(catById('gP'), 'gasto')"); a.page.wait_for_timeout(200)
+    assert a.page.input_value('.modal [name="periodo"]') == '2' and float(a.page.input_value('.modal [name="importe"]')) == 60
+    a.page.keyboard.press('Escape'); a.page.wait_for_timeout(150)
+    # Compro un saco de 60 € este mes
+    a.ev("""(async () => { const ym = periodMonths()[0]; const f = rangoCiclo(ym).ini;
+      await DB.insert('movimientos', [{ id: 'saco', cuenta_id: 'a', fecha: f, mes_imputacion: ym + '-01', concepto: 'Saco pienso', importe: -60, tipo: 'gasto', categoria_id: 'gP' }]); await reloadTable('movimientos'); })()""")
+    a.page.wait_for_timeout(300)
+    r = a.ev("""(() => { const ms = periodMonths(), st = periodStats(ms), rows = budgetRows(st.movs.filter(m => m.tipo === 'gasto'), 1, ms);
+      const f = rows.find(x => x.catId === 'gP'); const A = buildAlertas(ms, st, Calc.patrimonio(), rows).map(x => x.t);
+      return [f && f.periodo, f && f.bud, f && f.spent, A.filter(t => t.includes('Pienso'))]; })()""")
+    assert r == [2, 60, 60, []], r
+    a.ir('dashboard')
+    t = a.texto('#tab-dashboard')
+    assert 'bimensual' in t
+    # Si en esos 2 meses se gasta más de 60 €, sí avisa
+    a.ev("""(async () => { const ym = periodMonths()[0];
+      await DB.insert('movimientos', [{ id: 'saco2', cuenta_id: 'a', fecha: rangoCiclo(ym).ini, mes_imputacion: ym + '-01', concepto: 'Otro saco', importe: -40, tipo: 'gasto', categoria_id: 'gP' }]); await reloadTable('movimientos'); })()""")
+    a.page.wait_for_timeout(300)
+    r = a.ev("""(() => { const ms = periodMonths(), st = periodStats(ms), rows = budgetRows(st.movs.filter(m => m.tipo === 'gasto'), 1, ms);
+      return buildAlertas(ms, st, Calc.patrimonio(), rows).map(x => x.t).filter(t => t.includes('Pienso')); })()""")
+    assert len(r) == 1 and 'bimensual' in r[0], r

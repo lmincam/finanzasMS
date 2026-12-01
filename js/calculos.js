@@ -25,6 +25,18 @@ const budgetOf = r => num(r.presupuesto_mensual) > 0 ? num(r.presupuesto_mensual
 const presAnual = c => c && num(c.presupuesto_anual) > 0 ? num(c.presupuesto_anual) : 0;
 /** Categoría con presupuesto anual que cubre a esta (ella misma o su principal), o null. */
 const catAnualDe = id => { const c = catById(id); if (!c) return null; if (presAnual(c)) return c; const p = c.parent_id ? catById(c.parent_id) : null; return presAnual(p) ? p : null; };
+/** Presupuesto que se paga cada N meses (pienso cada 2 meses, agua trimestral…): { catId: N } en ajustes «pres_periodo».
+ *  En presupuesto_mensual se guarda el equivalente mensual (60 € cada 2 meses → 30 €/mes) para que los totales cuadren. */
+const PERIODOS_PRES = [[2, 'Bimensual (cada 2 meses)'], [3, 'Trimestral (cada 3 meses)'], [6, 'Semestral (cada 6 meses)']];
+const nombrePeriodo = n => ({ 2: 'bimensual', 3: 'trimestral', 6: 'semestral' })[n] || `cada ${n} meses`;
+const periodosPres = () => (((S.ajustesRows || []).find(r => r.clave === 'pres_periodo') || {}).valor) || {};
+const presPeriodo = c => { if (!c || presAnual(c)) return 1; const n = +periodosPres()[c.id]; return n > 1 && n < 12 ? n : 1; };
+/** Categoría con presupuesto cada N meses que cubre a esta (ella misma o su principal), o null. */
+const catPeriodoDe = id => { const c = catById(id); if (!c) return null; if (presPeriodo(c) > 1) return c; const p = c.parent_id ? catById(c.parent_id) : null; return p && presPeriodo(p) > 1 ? p : null; };
+/** Gastado entre dos meses (incluidos, por mes de imputación) en esas categorías; lo que te deben devolver no cuenta. */
+const gastadoEnMeses = (ids, desdeYm, hastaYm) => { const set = new Set(ids);
+  return round2(sum(S.movimientos.filter(m => m.tipo === 'gasto' && set.has(m.categoria_id) && mesDe(m) >= desdeYm && mesDe(m) <= hastaYm),
+    m => -num(m.importe) - (num(m.importe) < 0 && num(m.a_cobrar) > 0 && typeof infoCompartido === 'function' ? infoCompartido(m).pendiente : 0))); };
 /** Marca manual de gasto fijo (de la categoría o, si no tiene, de su principal): true / false / null (automático). */
 const fijoManual = id => { const c = catById(id); if (!c) return null; if (c.gasto_fijo === true || c.gasto_fijo === false) return c.gasto_fijo;
   const p = c.parent_id ? catById(c.parent_id) : null; return p && (p.gasto_fijo === true || p.gasto_fijo === false) ? p.gasto_fijo : null; };

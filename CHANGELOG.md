@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.52.0 — 01/12/2026
+- Presupuestos cada N meses: en 🏷️ Categorías, «El pago es…» admite ahora Bimensual, Trimestral y Semestral además de Mensual y Anual. Pones lo que cuesta cada vez (p. ej. pienso, 60 € cada 2 meses) y la app compara lo gastado en los últimos 2 meses con esos 60 €: el mes que compras el saco ya no salta «presupuesto superado» ni el aviso de gasto disparado. Solo avisa si en esos meses te pasas. En Presupuesto vs. gastado sale con la etiqueta «bimensual» y los meses que abarca.
+
 ## 5.51.4 — 01/12/2026
 - Inicio (móvil): cuando Gastos muestra la barra de capital amortizado (tras pasar la cuota de la hipoteca) o hay varios tipos de ingreso, Liquidez y Patrimonio ya no quedan tapados por la barra de abajo. La pantalla se compacta lo justo, por pasos: tasas y cálculo del balance más apretados, luego tarjetas algo más justas y, solo si aún no cabe, se oculta el desglose del balance (repite Ingresos y Gastos de arriba). Antes de la cuota puede quedar un hueco encima de la barra.
 

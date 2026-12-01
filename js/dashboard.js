@@ -63,9 +63,9 @@ function renderDashboard() {
       return { m, bruto: -num(m.importe), dev, pend, neto: round2(-num(m.importe) - dev - pend) }; })
     .filter(x => x.neto > 0.005).sort((a, b) => b.neto - a.neto).slice(0, 8);
   const rowsAll = budgetRows(gastosMov, nM, months);
-  const totBud = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'bud'), totSpent = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'spent');
+  const totBud = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual && !r.periodo), 'bud'), totSpent = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual && !r.periodo), 'spent');
   // Solo las categorías con presupuesto asignado y con gasto en el periodo (ni «0 € de 50 €» ni gasto sin presupuesto)
-  const conGasto = r => (r.anual ? r.spentPeriodo : r.spent) > 0.005;
+  const conGasto = r => (r.anual || r.periodo ? r.spentPeriodo : r.spent) > 0.005;
   const rows = rowsAll.filter(r => conGasto(r) && r.bud > 0.005);
 
   el.innerHTML = `
@@ -173,19 +173,27 @@ function budgetRows(gastosMov, nM, months) {
   // Anualidad: se compara lo gastado en el año natural con el presupuesto anual (un seguro de 600 € no "se pasa" el mes que se cobra)
   const filaAnual = (c, lvl, color, ids) => ({ lvl, nombre: c.nombre, color, spent: gastadoEnAnio(ids, hasta), bud: presAnual(c), own: true, catId: c.id, anual: true, anio, ids,
     spentPeriodo: sum(ids, id => spentBy[id] || 0) });
+  // Cada N meses (pienso cada 2 meses…): si se mira menos de N meses, se compara lo gastado en los últimos N con lo presupuestado para N.
+  // Mirando N meses o más, cuenta como cualquier otro presupuesto mensual (su equivalente × meses).
+  const porPeriodo = c => presPeriodo(c) > nM;
+  const filaPeriodo = (c, lvl, color, ids) => { const N = presPeriodo(c), desde = addMonths(hasta, -(N - 1));
+    return { lvl, nombre: c.nombre, color, spent: gastadoEnMeses(ids, desde, hasta), bud: round2(num(c.presupuesto_mensual) * N), own: true, catId: c.id, periodo: N, desde, ids,
+      spentPeriodo: sum(ids, id => spentBy[id] || 0) }; };
   for (const r of S.categorias.filter(c => c.tipo === 'gasto' && !c.parent_id).sort(byOrden)) {
     const ch = childrenOf(r.id), color = r.color || '#94a3b8';
     if (presAnual(r)) { const f = filaAnual(r, 0, color, [r.id, ...ch.map(c => c.id)]); if (f.spent || f.bud) rows.push(f); continue; }
-    const mens = ch.filter(c => !presAnual(c)), anuales = ch.filter(c => presAnual(c));
+    if (porPeriodo(r)) { const f = filaPeriodo(r, 0, color, [r.id, ...ch.map(c => c.id)]); if (f.spent || f.bud) rows.push(f); continue; }
+    const mens = ch.filter(c => !presAnual(c) && !porPeriodo(c)), anuales = ch.filter(c => presAnual(c)), periodicas = ch.filter(c => !presAnual(c) && porPeriodo(c));
     const spent = (spentBy[r.id] || 0) + sum(mens, c => spentBy[c.id] || 0);
     const bud = (num(r.presupuesto_mensual) > 0 ? num(r.presupuesto_mensual) : sum(mens, 'presupuesto_mensual')) * nM;
     const hijos = mens.map(c => ({ lvl: 1, nombre: c.nombre, color: c.color || color, spent: spentBy[c.id] || 0, pend: pendBy[c.id] || 0, bud: num(c.presupuesto_mensual) * nM, own: true, catId: c.id, ids: [c.id], padre: r.nombre, padreOwn: num(r.presupuesto_mensual) > 0 }))
-      .filter(x => x.spent || x.bud).concat(anuales.map(c => ({ ...filaAnual(c, 1, c.color || color, [c.id]), padre: r.nombre })).filter(x => x.spent || x.bud));
+      .filter(x => x.spent || x.bud).concat(anuales.map(c => ({ ...filaAnual(c, 1, c.color || color, [c.id]), padre: r.nombre })).filter(x => x.spent || x.bud))
+      .concat(periodicas.map(c => ({ ...filaPeriodo(c, 1, c.color || color, [c.id]), padre: r.nombre })).filter(x => x.spent || x.bud));
     if (!spent && !bud && !hijos.length) continue;
     rows.push({ lvl: 0, nombre: r.nombre, color, ids: [r.id, ...mens.map(c => c.id)], spent, pend: (pendBy[r.id] || 0) + sum(mens, c => pendBy[c.id] || 0), bud, own: num(r.presupuesto_mensual) > 0, catId: r.id, directo: spentBy[r.id] || 0, pendDirecto: pendBy[r.id] || 0, conHijos: mens.length > 0 }, ...hijos);
   }
   if (spentBy._none) rows.push({ lvl: 0, nombre: 'Sin categoría', color: '#94a3b8', ids: ['_none'], spent: spentBy._none, pend: pendBy._none || 0, bud: 0 });
-  for (const r of rows) r.fijo = !r.anual && !!r.catId && esGastoFijo(r.catId, months[0]);
+  for (const r of rows) r.fijo = !r.anual && !r.periodo && !!r.catId && esGastoFijo(r.catId, months[0]);
   return rows;
 }
 
@@ -195,13 +203,14 @@ const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e)
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
 
 function filaPresupuesto(r, nombre) {
-  const pc = r.bud > 0 ? r.spent / r.bud : null; const cls = pc === null ? 'navy' : pc > 1 ? 'red' : pc > 0.85 ? 'amber' : '';
+  // Un pago cada N meses o anual al 100 % es lo normal (se compró lo de todo el periodo): sin ámbar, solo rojo si se pasa
+  const pc = r.bud > 0 ? r.spent / r.bud : null; const cls = pc === null ? 'navy' : pc > 1.005 ? 'red' : pc > 0.85 && !r.periodo ? 'amber' : '';
   const dev = r.bud > 0 ? r.bud - r.spent : null;
-  const tag = r.anual ? ` <span class="badge blue" title="Presupuesto anual: se compara con lo gastado en ${r.anio}">anual</span>` : r.fijo ? ' <span class="badge" title="Gasto fijo: estar al 100 % es lo normal">fijo</span>' : '';
-  const ver = r.ids ? ` data-action="bud-ver" data-ids="${esc(r.ids.join(','))}" data-anual="${r.anual ? r.anio : ''}" data-nombre="${esc(r.padre && r.lvl ? r.padre + ' › ' + r.nombre : r.nombre)}" data-spent="${round2(r.spent)}" tabindex="0" title="Ver sus movimientos"` : '';
+  const tag = r.anual ? ` <span class="badge blue" title="Presupuesto anual: se compara con lo gastado en ${r.anio}">anual</span>` : r.periodo ? ` <span class="badge blue" title="Se paga cada ${r.periodo} meses: se compara con lo gastado en los últimos ${r.periodo} meses">${nombrePeriodo(r.periodo)}</span>` : r.fijo ? ' <span class="badge" title="Gasto fijo: estar al 100 % es lo normal">fijo</span>' : '';
+  const ver = r.ids ? ` data-action="bud-ver" data-ids="${esc(r.ids.join(','))}" data-anual="${r.anual ? r.anio : ''}" data-desde="${r.periodo ? r.desde : ''}" data-nombre="${esc(r.padre && r.lvl ? r.padre + ' › ' + r.nombre : r.nombre)}" data-spent="${round2(r.spent)}" tabindex="0" title="Ver sus movimientos"` : '';
   return `<tr class="${r.lvl && !nombre ? 'sub' : 'root'} ${r.fijo ? 'muted-row' : ''} ${ver ? 'bud-click' : ''}"${ver}><td><span class="cdot" style="background:${esc(r.color)}"></span>${nombre || esc(r.nombre)}${tag}</td>
-    <td class="right num" data-l="Presupuesto">${r.bud ? fmtEUR(r.bud) + (r.anual ? '<span class="small muted">/año</span>' : '') : '<span class="muted">—</span>'}</td>
-    <td class="right num" data-l="Gastado">${fmtEUR(r.spent)}${r.anual ? `<div class="small muted">en ${r.anio}</div>` : ''}${r.pend > 0.01 ? `<div class="bud-pend" title="Gastos compartidos: lo que te deben devolver (Bizum…) ya está descontado">↩ ${fmtEUR(r.pend)} por cobrar</div>` : ''}</td>
+    <td class="right num" data-l="Presupuesto">${r.bud ? fmtEUR(r.bud) + (r.anual ? '<span class="small muted">/año</span>' : r.periodo ? `<span class="small muted">/${r.periodo} meses</span>` : '') : '<span class="muted">—</span>'}</td>
+    <td class="right num" data-l="Gastado">${fmtEUR(r.spent)}${r.anual ? `<div class="small muted">en ${r.anio}</div>` : r.periodo ? `<div class="small muted">${ymLabel(r.desde, true)} – ${ymLabel(addMonths(r.desde, r.periodo - 1), true)}</div>` : ''}${r.pend > 0.01 ? `<div class="bud-pend" title="Gastos compartidos: lo que te deben devolver (Bizum…) ya está descontado">↩ ${fmtEUR(r.pend)} por cobrar</div>` : ''}</td>
     <td class="bud-bar"><div style="display:flex;gap:8px;align-items:center">${pctBar(pc === null ? 0 : pc, cls)}<span class="small num ${pc > 1 ? 'neg' : ''}">${pc === null ? '' : fmtPct(pc, 0)}</span></div></td>
     <td class="right num ${dev === null ? 'muted' : dev >= 0 ? 'pos' : 'neg'}" data-l="${dev !== null && dev < 0 ? 'Te pasas' : 'Queda'}">${dev === null ? '—' : fmtEUR(dev)}</td></tr>`;
 }
@@ -226,10 +235,10 @@ function renderBudgetCard(rows, nM, totBud, totSpent) {
         fijosHijos.forEach(x => items.push({ ...x, ruta: ruta(x) }));
         if (sp || bu) items.push({ ...r, spent: sp, bud: bu, fijo: fijosHijos.length ? false : r.fijo, ids: r.ids.filter(id => !fijosHijos.some(x => x.catId === id)), ruta: esc(r.nombre) + (fijosHijos.length ? ' <span class="muted small">(sin fijos)</span>' : '') });
       } else if (r.anual || r.own || !r.conHijos) { if (r.spent || r.bud) items.push({ ...r, ruta: esc(r.nombre) }); }
-    } else if (r.anual || !r.padreOwn) items.push({ ...r, ruta: ruta(r) });
+    } else if (r.anual || r.periodo || !r.padreOwn) items.push({ ...r, ruta: ruta(r) });
   }
   // Solo partidas con presupuesto asignado y con gasto en el periodo (nada de «—» en la columna de presupuesto)
-  for (let i = items.length - 1; i >= 0; i--) { const x = items[i]; if (!(x.bud > 0.005 && (x.anual ? x.spentPeriodo : x.spent) > 0.005)) items.splice(i, 1); }
+  for (let i = items.length - 1; i >= 0; i--) { const x = items[i]; if (!(x.bud > 0.005 && (x.anual || x.periodo ? x.spentPeriodo : x.spent) > 0.005)) items.splice(i, 1); }
   if (!items.length) return `<div class="card">${head}<div class="empty">Aún no hay gasto en las categorías con presupuesto.</div></div>`;
   const rank = orden === 'gasto' ? (a, b) => b.spent - a.spent
     : (a, b) => (b.bud > 0) - (a.bud > 0) || (a.bud > 0 ? b.spent / b.bud - a.spent / a.bud : b.spent - a.spent);
@@ -454,7 +463,7 @@ Actions['bud-ver'] = el => {
   const ids = new Set(String(el.dataset.ids || '').split(',').filter(Boolean)), anio = el.dataset.anual;
   const known = new Set(S.categorias.filter(c => c.tipo === 'gasto').map(c => c.id));
   const enCat = m => ids.has(m.categoria_id) || (ids.has('_none') && !(m.categoria_id && known.has(m.categoria_id)));
-  const months = periodMonths(), desde = anio ? anio + '-01' : months[0], hasta = months[months.length - 1];
+  const months = periodMonths(), desde = el.dataset.desde || (anio ? anio + '-01' : months[0]), hasta = months[months.length - 1];
   const movs = S.movimientos.filter(m => m.tipo === 'gasto' && enCat(m) && mesDe(m) >= desde && mesDe(m) <= hasta)
     .sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0);
   let gastado = 0, devuelto = 0, porCobrar = 0;

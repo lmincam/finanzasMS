@@ -52,7 +52,9 @@ function renderCategorias() {
         S.deudas.some(d => categoriaCuota(d) === c.id) ? '<span class="badge blue" title="Se separa en intereses (gasto) y capital (ahorro)">cuota préstamo</span>' : '',
         tipo === 'gasto' ? badgeFijo(c).trim() : ''].filter(Boolean).join('');
       const pa = presAnual(c), pm = num(c.presupuesto_mensual), suma = lvl === 0 && !pa && !pm ? budgetOf(c) : 0;
+      const cn = presPeriodo(c);
       const imp = pa ? `<b>${fmtEUR(pa, 0)}</b><small>/año · ${fmtEUR(pa / 12, 0)}/mes</small>`
+        : cn > 1 && pm ? `<b>${fmtEUR(pm * cn, 0)}</b><small>/${cn} meses · ${fmtEUR(pm, 0)}/mes</small>`
         : pm ? `<b>${fmtEUR(pm, 0)}</b><small>/mes</small>`
         : suma ? `<b>${fmtEUR(suma, 0)}</b><small>/mes · suma</small>` : '<small class="muted">—</small>';
       const nh = lvl ? 0 : childrenOf(c.id).length;
@@ -98,7 +100,7 @@ function openCatForm(cat, tipo, parentId) {
     { name: 'nombre', label: 'Nombre', required: true },
     { name: 'parent_id', label: 'Categoría principal', type: 'select', options: () => [{ v: '', l: '— Ninguna (es principal) —' }].concat(S.categorias.filter(c => c.tipo === t && !c.parent_id && (!cat || c.id !== cat.id)).sort(byOrden).map(c => ({ v: c.id, l: c.nombre }))) },
     ...(S.v8 && t === 'gasto'
-      ? [{ name: 'periodo', label: 'El pago es…', type: 'select', options: [{ v: 'mensual', l: 'Mensual' }, { v: 'anual', l: 'Anual (anualidad: seguro, IBI, ITV…)' }] },
+      ? [{ name: 'periodo', label: 'El pago es…', type: 'select', options: [{ v: 'mensual', l: 'Mensual' }, ...PERIODOS_PRES.map(([n, l]) => ({ v: String(n), l })), { v: 'anual', l: 'Anual (anualidad: seguro, IBI, ITV…)' }] },
          { name: 'importe', label: 'Presupuesto (€)', type: 'number' },
          { name: 'fijo', label: 'Gasto fijo', type: 'select', options: [{ v: '', l: 'Que lo decida la app' }, { v: 'si', l: 'Sí: fijo (hipoteca, alquiler, cuotas…)' }, { v: 'no', l: 'No: variable' }] }]
       : [{ name: 'presupuesto_mensual', label: t === 'gasto' ? 'Presupuesto mensual (€)' : 'Previsión mensual (€)', type: 'number' }]),
@@ -106,12 +108,12 @@ function openCatForm(cat, tipo, parentId) {
   ];
   openForm({
     title: cat ? 'Editar categoría' : (parentId ? 'Nueva subcategoría' : 'Nueva categoría'), fields,
-    values: cat ? { ...cat, es_amort: cat.naturaleza === 'amortizacion', periodo: presAnual(cat) ? 'anual' : 'mensual', importe: presAnual(cat) || num(cat.presupuesto_mensual) || null,
+    values: cat ? { ...cat, es_amort: cat.naturaleza === 'amortizacion', periodo: presAnual(cat) ? 'anual' : presPeriodo(cat) > 1 ? String(presPeriodo(cat)) : 'mensual', importe: presAnual(cat) || round2(num(cat.presupuesto_mensual) * presPeriodo(cat)) || null,
         fijo: cat.gasto_fijo === true ? 'si' : cat.gasto_fijo === false ? 'no' : '' }
       : { parent_id: parentId || '', orden: S.categorias.length + 1, periodo: 'mensual' },
-    intro: S.v8 && t === 'gasto' ? '<div class="small muted" style="margin-bottom:10px">Si el pago es <b>anual</b>, pon lo que cuesta al año: la app lo reparte en 12 meses y te dice cuánto pasar cada mes a tu cuenta de anualidades. Un <b>gasto fijo</b> no avisa por estar al 100 % y va aparte en el Dashboard.</div>' : '',
+    intro: S.v8 && t === 'gasto' ? '<div class="small muted" style="margin-bottom:10px">Si lo compras <b>cada 2, 3 o 6 meses</b> (pienso, agua…), elígelo y pon lo que cuesta cada vez: el mes que compras no salta como presupuesto superado. Si el pago es <b>anual</b>, pon lo que cuesta al año: la app lo reparte en 12 meses y te dice cuánto pasar cada mes a tu cuenta de anualidades. Un <b>gasto fijo</b> no avisa por estar al 100 % y va aparte en el Dashboard.</div>' : '',
     onMount: form => { const sel = form.elements.periodo, lab = sel && form.elements.importe.closest('div').querySelector('label');
-      const upd = () => { if (lab) lab.textContent = sel.value === 'anual' ? 'Importe al año (€)' : 'Presupuesto mensual (€)'; };
+      const upd = () => { if (lab) lab.textContent = sel.value === 'anual' ? 'Importe al año (€)' : +sel.value > 1 ? `Importe cada ${sel.value} meses (€)` : 'Presupuesto mensual (€)'; };
       if (sel) { sel.addEventListener('change', upd); upd(); } },
     onSubmit: async v => {
       if (cat && v.parent_id && childrenOf(cat.id).length) throw new Error('Una categoría con subcategorías no puede convertirse en subcategoría');
@@ -119,11 +121,18 @@ function openCatForm(cat, tipo, parentId) {
       if (S.v8 && t === 'gasto') {
         const anual = v.periodo === 'anual' && num(v.importe) > 0;
         row.presupuesto_anual = anual ? round2(v.importe) : null;
-        row.presupuesto_mensual = anual ? round2(v.importe / 12) : (v.importe || 0);   // el equivalente mensual mantiene los totales
+        const cadaN = !anual && +v.periodo > 1 && num(v.importe) > 0 ? +v.periodo : 1;
+        row.presupuesto_mensual = anual ? round2(v.importe / 12) : cadaN > 1 ? round2(v.importe / cadaN) : (v.importe || 0);   // el equivalente mensual mantiene los totales
+        row._cadaN = cadaN;
         row.gasto_fijo = v.fijo === 'si' ? true : v.fijo === 'no' ? false : null;
       }
       if (S.v5 && t === 'gasto') row.naturaleza = v.es_amort ? 'amortizacion' : null;
-      if (cat) await DB.update('categorias', cat.id, row); else await DB.insert('categorias', [row]);
+      const cadaN = row._cadaN || 1; delete row._cadaN;
+      let id = cat && cat.id;
+      if (cat) await DB.update('categorias', cat.id, row); else { const r = await DB.insert('categorias', [row]); id = r && r[0] && r[0].id; }
+      // Pago cada N meses: se guarda aparte (ajustes), sin tocar la tabla de categorías
+      const per = { ...periodosPres() };
+      if (id && (per[id] || 1) !== cadaN) { if (cadaN > 1) per[id] = cadaN; else delete per[id]; await anGuardar('pres_periodo', per); }
       await reloadTable('categorias');
     }
   });
