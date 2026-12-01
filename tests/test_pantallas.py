@@ -197,3 +197,20 @@ def test_cuentas_respetan_el_orden(app):
     assert nombres[-1] == 'Trade Republic efectivo'
     a.ev("S.cuentas.find(c => c.id === 'tre').orden = -1"); a.ir('cuentas')
     assert a.page.locator('.acc-card .acc-name').all_inner_texts()[0] == 'Trade Republic efectivo'
+
+
+def test_presupuesto_inicio_solo_partidas_con_presupuesto(app):
+    """Inicio › Presupuesto vs. gastado: solo partidas con presupuesto asignado y con gasto en el periodo."""
+    a = app
+    a.ev("""S.categorias.push({id:'gS',nombre:'Panadería',tipo:'gasto',parent_id:'g3',presupuesto_mensual:0});
+      S.movimientos.push({id:'pn1',cuenta_id:'a',fecha:'2026-11-12',mes_imputacion:'2026-11-01',concepto:'Panadería Paco',importe:-9,tipo:'gasto',categoria_id:'gS'},
+                         {id:'al1',cuenta_id:'a',fecha:'2026-11-13',mes_imputacion:'2026-11-01',concepto:'Frutería',importe:-14,tipo:'gasto',categoria_id:'g3'});
+      S.movimientos = [...S.movimientos];
+      S.period = { mode: 'mes', ref: '2026-11', from: '2026-09', to: '2026-11' }; S.tab = 'dashboard'; render()""")
+    a.page.wait_for_timeout(150)
+    for orden in ('cerca', 'gasto'):
+        a.page.select_option('#bud-orden', orden); a.page.wait_for_timeout(150)
+        t = a.texto('.bud-tbl')
+        assert 'Panadería' not in t and 'general' not in t and 'Sin categoría' not in t, t
+        assert 'Restaurantes y bares' in t and 'Supermercado' in t
+        assert a.page.locator('.bud-tbl td[data-l="Presupuesto"] .muted').count() == 0   # ninguna fila con «—»

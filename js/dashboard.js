@@ -65,7 +65,8 @@ function renderDashboard() {
   const rowsAll = budgetRows(gastosMov, nM, months);
   const totBud = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'bud'), totSpent = sum(rowsAll.filter(r => r.lvl === 0 && !r.anual), 'spent');
   // Solo las categorías con presupuesto asignado y con gasto en el periodo (ni «0 € de 50 €» ni gasto sin presupuesto)
-  const rows = rowsAll.filter(r => r.spent > 0.005 && r.bud > 0.005);
+  const conGasto = r => (r.anual ? r.spentPeriodo : r.spent) > 0.005;
+  const rows = rowsAll.filter(r => conGasto(r) && r.bud > 0.005);
 
   el.innerHTML = `
     ${snapshotBanner()}
@@ -225,9 +226,11 @@ function renderBudgetCard(rows, nM, totBud, totSpent) {
         fijosHijos.forEach(x => items.push({ ...x, ruta: ruta(x) }));
         if (sp || bu) items.push({ ...r, spent: sp, bud: bu, fijo: fijosHijos.length ? false : r.fijo, ids: r.ids.filter(id => !fijosHijos.some(x => x.catId === id)), ruta: esc(r.nombre) + (fijosHijos.length ? ' <span class="muted small">(sin fijos)</span>' : '') });
       } else if (r.anual || r.own || !r.conHijos) { if (r.spent || r.bud) items.push({ ...r, ruta: esc(r.nombre) }); }
-      else if (r.directo > 0) items.push({ ...r, spent: r.directo, pend: r.pendDirecto, bud: 0, ids: [r.id], ruta: `${esc(r.nombre)} <span class="muted">› general</span>` });
     } else if (r.anual || !r.padreOwn) items.push({ ...r, ruta: ruta(r) });
   }
+  // Solo partidas con presupuesto asignado y con gasto en el periodo (nada de «—» en la columna de presupuesto)
+  for (let i = items.length - 1; i >= 0; i--) { const x = items[i]; if (!(x.bud > 0.005 && (x.anual ? x.spentPeriodo : x.spent) > 0.005)) items.splice(i, 1); }
+  if (!items.length) return `<div class="card">${head}<div class="empty">Aún no hay gasto en las categorías con presupuesto.</div></div>`;
   const rank = orden === 'gasto' ? (a, b) => b.spent - a.spent
     : (a, b) => (b.bud > 0) - (a.bud > 0) || (a.bud > 0 ? b.spent / b.bud - a.spent / a.bud : b.spent - a.spent);
   const varis = items.filter(x => !x.fijo && !x.anual).sort(rank), anuales = items.filter(x => x.anual).sort(rank), fijos = items.filter(x => x.fijo && !x.anual).sort(rank);

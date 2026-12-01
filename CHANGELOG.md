@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.49.1 — 01/12/2026
+- Inicio › Presupuesto vs. gastado: solo salen las partidas con presupuesto asignado y con gasto en el periodo. Desaparecen las filas sin presupuesto (subcategorías sin presupuesto, «› general» de una categoría principal y «(sin fijos)» que se quedaba a 0) y las anualidades que no han tenido gasto ese mes.
+
 ## 5.49.0 — 01/12/2026 · Informe PDF en 2 páginas
 - El informe del botón «📄 Informe» pasa de 4 a **2 páginas**, pensado para que cualquiera entienda de un vistazo cómo vais sin conocer vuestras finanzas.
   - Página 1 · ¿Cómo ha ido el mes?: veredicto en una frase con semáforo (buen mes / justo / en negativo); entró, salió, sobró y ahorrado e invertido, frente al mes anterior; «¿A dónde fue cada euro?» (barra de 100 € repartida entre categorías, ahorro e inversión y lo que queda en cuenta); gasto por categoría con su presupuesto (✓/✗); últimos 6 meses; lo más destacado en lenguaje llano y los 5 gastos más grandes.
