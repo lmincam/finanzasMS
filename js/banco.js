@@ -70,8 +70,12 @@ async function procesarBanco({ silencioso = false } = {}) {
       // Duplicados: lo que ya está en la app (importado de Excel o a mano) con misma fecha e importe, uno a uno
       const ya = new Map(); for (const m of mem.filter(x => x.cuenta_id === cuentaId)) { const k = `${m.fecha}|${round2(num(m.importe)).toFixed(2)}`; ya.set(k, (ya.get(k) || 0) + 1); }
       const ctx = contextoClasificacion(cuentaId), pendImport = new Map(), rows = [], marcas = [], cambios = [];
+      // Movimientos divididos: el banco trae el cargo entero (100 €) y en la app está en partes (70 + 30): se reconoce por la suma
+      const divididos = typeof gruposDivididos === 'function' ? gruposDivididos(mem.filter(x => x.cuenta_id === cuentaId)) : [];
       for (const b of validos) {
         const imp = round2(num(b.importe)), k = `${b.fecha}|${imp.toFixed(2)}`;
+        const dv = divididos.find(g => !g.usado && Math.abs(g.total - imp) < 0.005 && Math.abs(diasEntre(g.fecha, b.fecha)) <= 4);
+        if (dv) { dv.usado = true; marcas.push({ ...b, estado: 'duplicado', movimiento_id: dv.ids[0] }); continue; }
         if ((ya.get(k) || 0) > 0) { ya.set(k, ya.get(k) - 1); marcas.push({ ...b, estado: 'duplicado' }); continue; }
         // Transferencia que ya existe con 1-4 días de diferencia (apuntada a mano, aportación periódica o pata creada desde la otra cuenta)
         const pata = pataExistente(mem, cuentaId, imp, b.fecha, usados);

@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.51.3 — 01/12/2026
+- Gastos divididos: al sincronizar con el banco ya no se vuelve a importar el cargo original entero (100 € partido en 70 + 30 ya no acaba como 70 + 30 + 100). La app reconoce el cargo por la suma de sus partes, aunque el banco le cambie la referencia o la fecha un par de días.
+- Si ya se coló alguno, aparece en Movimientos › «⚠ Cargos raros» como duplicado («Este cargo ya lo dividiste en N partes…») para borrarlo.
+
 ## 5.51.2 — 01/12/2026
 - Patrimonio (móvil, en vertical): con nombres largos (inmueble, vehículos…) la lista se salía por la derecha y cortaba los importes. Ahora el texto largo se corta con «…» y los importes quedan siempre a la vista, con su margen.
 

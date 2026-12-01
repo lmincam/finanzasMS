@@ -5,8 +5,34 @@
    Un cargo de 100 € que en realidad son 70 € de bares y 30 € de educación:
    el movimiento se parte en varios con la misma fecha, cuenta y concepto,
    cada uno con su importe y su categoría. La suma sigue siendo la del
-   banco, así que el saldo no cambia. El primero conserva la marca de
-   importación (para que no se vuelva a importar).
+   banco, así que el saldo no cambia. Todas las partes comparten una marca
+   (hash_import «…~parteN», o «split|<id>» si el original no venía del
+   banco) para que la sincronización reconozca el cargo original por la
+   suma de sus partes y no lo vuelva a importar (gruposDivididos).
+   ===================================================================== */
+
+/** Clave de grupo de un movimiento dividido (null si no es parte de ninguno). Vale también para divisiones antiguas sin marca. */
+function claveDivision(m) {
+  const h = String(m.hash_import || '');
+  if (/~parte\d+$/.test(h)) return 'h:' + h.replace(/~parte\d+$/, '');
+  if (h.startsWith('split|')) return 'h:' + h;
+  if (/✂️ Parte de /.test(m.notas || '')) return `n:${m.cuenta_id}|${m.fecha}|${normText(m.concepto || '')}`;
+  return null;
+}
+/** Movimientos divididos agrupados: [{ cuenta_id, fecha, total, ids }] (solo grupos de 2 o más partes). */
+function gruposDivididos(movs) {
+  const G = new Map(), porHash = new Map();
+  for (const m of movs) { const h = String(m.hash_import || ''); if (h) porHash.set(h, m); }
+  for (const m of movs) {
+    let k = claveDivision(m);
+    if (!k && m.hash_import && porHash.has(m.hash_import + '~parte2')) k = 'h:' + m.hash_import;   // el original, que conserva la marca sin «~parte»
+    if (!k) continue;
+    const g = G.get(k) || { cuenta_id: m.cuenta_id, fecha: m.fecha, total: 0, ids: [] };
+    g.total = round2(g.total + num(m.importe)); g.ids.push(m.id); if (m.fecha < g.fecha) g.fecha = m.fecha; G.set(k, g);
+  }
+  return [...G.values()].filter(g => g.ids.length > 1);
+}
+/* =====================================================================
    ===================================================================== */
 
 function abrirDividir(m) {
@@ -64,9 +90,11 @@ async function dividirMovimiento(m, partes, otra) {
   const notas = [m.notas, nota].filter(Boolean).join(' · ');
   const comun = { tipo, transfer_id: null, cuenta_contraria_id: null, subtipo_transferencia: null, notas };
   const [p0, ...resto] = partes;
-  await DB.update('movimientos', m.id, { ...comun, importe: p0.importe, categoria_id: p0.categoria_id });
+  // Marca común de las partes: si el original no la tenía, se le pone una propia
+  const marca = m.hash_import || `split|${m.id}`;
+  await DB.update('movimientos', m.id, { ...comun, importe: p0.importe, categoria_id: p0.categoria_id, ...(m.hash_import ? {} : { hash_import: marca }) });
   const nuevos = resto.map((p, i) => ({ id: uuid(), cuenta_id: m.cuenta_id, fecha: m.fecha, mes_imputacion: m.mes_imputacion || ymOf(m.fecha) + '-01', concepto: m.concepto,
-    origen: m.origen || 'manual', hash_import: m.hash_import ? `${m.hash_import}~parte${i + 2}` : null, ...comun, importe: p.importe, categoria_id: p.categoria_id }));
+    origen: m.origen || 'manual', hash_import: `${marca}~parte${i + 2}`, ...comun, importe: p.importe, categoria_id: p.categoria_id }));
   await DB.insert('movimientos', nuevos);
   if (otra) await DB.remove('movimientos', otra.id);
   await reloadTable('movimientos');

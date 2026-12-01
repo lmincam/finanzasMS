@@ -56,6 +56,15 @@ function cargosRaros() {
       if (gemelo) add(m, 'dup', () => `Hay otro cargo igual (${fmtEUR(imp)}) el ${fmtDate(gemelo.fecha)} en la misma cuenta. Si no compraste dos veces, reclámalo.`);
     });
   }
+  // Cargo que ya está dividido en partes y se ha vuelto a importar entero (p. ej. 100 € junto a sus partes de 70 y 30)
+  if (typeof gruposDivididos === 'function') {
+    const G = gruposDivididos(S.movimientos);
+    for (const m of gastos) {
+      if (claveDivision(m) || (m.hash_import && S.movimientos.some(x => x.hash_import === m.hash_import + '~parte2'))) continue;
+      const g = G.find(x => x.cuenta_id === m.cuenta_id && Math.abs(x.total - num(m.importe)) < 0.005 && Math.abs(diasEntre(x.fecha, m.fecha)) <= 4 && !x.ids.includes(m.id));
+      if (g) add(m, 'dup', () => `Este cargo ya lo dividiste en ${g.ids.length} partes (${fmtDate(g.fecha)}): se ha vuelto a importar entero. Bórralo para no contarlo dos veces.`);
+    }
+  }
   for (const m of gastos) {
     const imp = -num(m.importe), t = normText(`${m.concepto || ''} ${m.notas || ''}`);
     if (!m.categoria_id && imp >= RARO_UMBRAL.sincat) add(m, 'sincat', () => `Cargo de ${fmtEUR(imp)} que no encaja en ninguna categoría. Revisa qué es.`);

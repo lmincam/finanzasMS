@@ -98,3 +98,38 @@ def test_lo_pulsable_muestra_la_mano(app):
     for sel in ('.an-mini', '.fe-card', '.kpi.clickable'):
         if a.page.locator(sel).count():
             assert a.ev(f"getComputedStyle(document.querySelector('{sel}')).cursor") == 'pointer', sel
+
+
+def test_banco_no_reimporta_movimiento_dividido(app):
+    """Mercadona −120,50 dividido en 90,50 + 30: cuando el banco trae el cargo entero (aunque sea con otra referencia
+    o con la fecha movida un par de días), se reconoce por la suma de las partes y no se vuelve a importar."""
+    a = app
+    a.ev("""(async () => {
+      const m = S.movimientos.find(x => x.id === 'm3');
+      await dividirMovimiento(m, [{ importe: -90.5, categoria_id: 'g4' }, { importe: -30, categoria_id: 'gR' }], null);
+      __T.banco_cuentas.push({uid:'u7', banco:'Unicaja Banco', iban:'ES..7', nombre:'Unicaja', cuenta_id:'a', desde:'2026-11-01', saldo:1, created_at:'2026-11-01'});
+      __T.banco_mov.push({id:'u7:1', cuenta_uid:'u7', fecha:'2026-11-06', importe:-120.5, concepto:'COMPRA MERCADONA', estado:'nuevo'});
+    })()""")
+    a.page.wait_for_timeout(300)
+    partes = a.ev("S.movimientos.filter(m => m.concepto === 'Mercadona' && m.fecha === '2026-11-05').map(m => m.hash_import)")
+    assert len(partes) == 2 and all(partes) and any(h.endswith('~parte2') for h in partes)   # las dos partes comparten marca
+    n0 = a.ev("S.movimientos.length")
+    a.ev("cargarBanco().then(() => procesarBanco({silencioso:true}))"); a.page.wait_for_timeout(800)
+    assert a.ev("S.movimientos.length") == n0
+    assert a.ev("__T.banco_mov.find(m => m.id === 'u7:1').estado") == 'duplicado'
+
+
+def test_cargo_dividido_reimportado_sale_como_raro(app):
+    """Si ya se coló (100 € junto a sus partes 70 + 30), «Cargos raros» lo marca como duplicado para borrarlo."""
+    a = app
+    a.ev("""(async () => {
+      const m = S.movimientos.find(x => x.id === 'm3');
+      await dividirMovimiento(m, [{ importe: -90.5, categoria_id: 'g4' }, { importe: -30, categoria_id: 'gR' }], null);
+      const dup = { id: 'dupx', cuenta_id: 'a', fecha: '2026-11-05', mes_imputacion: '2026-11-01', concepto: 'COMPRA MERCADONA', importe: -120.5, tipo: 'gasto', categoria_id: 'g4', hash_import: 'banco|u7:9', origen: 'import' };
+      await DB.insert('movimientos', [dup]); await reloadTable('movimientos');
+    })()""")
+    a.page.wait_for_timeout(300)
+    r = a.ev("(motivosRaro(S.movimientos.find(m => m.id === 'dupx')) || []).map(x => x.txt())")
+    assert any('ya lo dividiste' in t for t in r), r
+    partes = a.ev("S.movimientos.filter(m => m.concepto === 'Mercadona' && m.fecha === '2026-11-05').map(m => (motivosRaro(m) || []).some(x => x.txt().includes('dividiste')))")
+    assert partes == [False, False]
