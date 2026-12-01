@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.49.0 — 01/12/2026 · Informe PDF en 2 páginas
+- El informe del botón «📄 Informe» pasa de 4 a **2 páginas**, pensado para que cualquiera entienda de un vistazo cómo vais sin conocer vuestras finanzas.
+  - Página 1 · ¿Cómo ha ido el mes?: veredicto en una frase con semáforo (buen mes / justo / en negativo); entró, salió, sobró y ahorrado e invertido, frente al mes anterior; «¿A dónde fue cada euro?» (barra de 100 € repartida entre categorías, ahorro e inversión y lo que queda en cuenta); gasto por categoría con su presupuesto (✓/✗); últimos 6 meses; lo más destacado en lenguaje llano y los 5 gastos más grandes.
+  - Página 2 · Lo que tenemos y cómo vamos: patrimonio neto y su cambio desde el último cierre, reparto (cuentas, inversiones, inmuebles, vehículos y deudas), indicadores clave con semáforo y explicación (colchón, ahorro, peso de las deudas, gastos fijos, presupuestos y nota de salud), préstamos (lo que queda, deuda devuelta e intereses del mes), próximos pagos, evolución del patrimonio y un mini glosario.
+  - Si algo no cabe (muchos préstamos o vencimientos), se quitan primero la gráfica de evolución y luego los próximos pagos, para que nunca se corte.
+  - Fuera del informe: el flujo de caja, las subcategorías, los comercios y el reparto ideal (siguen en la app).
+
 ## 5.48.1 — 01/12/2026
 - Inversiones: fuera el botón «Simulador». El simulador de interés compuesto está en Futuro › Calculadoras.
 - Movimientos: fuera el botón «Regla de nómina» (con el mes de nómina ya no hacía falta). Sigue en Ajustes › Mes de nómina por si alguna vez hay que reaplicarla.

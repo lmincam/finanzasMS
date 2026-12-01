@@ -484,10 +484,15 @@ def test_informe_pdf_directo_sin_vista_previa(app):
     a.ev("window.print = () => { window._impreso = true; }")
     a.page.click('[data-action="informe-pdf"]'); a.page.wait_for_timeout(1200)
     assert a.page.locator('.modal-full').count() == 0  # sin vista previa
-    # Sin las librerías (aquí no hay internet) cae a la impresión, con las 4 páginas en oscuro
-    assert a.ev("window._impreso === true") or a.page.locator('.inf-off .ip').count() == 4
+    # Sin las librerías (aquí no hay internet) cae a la impresión, con las 2 páginas en oscuro
+    assert a.ev("window._impreso === true") or a.page.locator('.inf-off .ip').count() == 2
     html = a.ev("htmlInforme(periodMonths())")
-    assert html.count('class="ip"') == 4 and 'NaN' not in html and 'undefined' not in html
+    assert html.count('class="ip"') == 2 and 'NaN' not in html and 'undefined' not in html
+    assert '¿A dónde fue cada euro?' in html and 'Indicadores clave' in html and 'Para entender el informe' in html
+    # Nada pisa el pie de página, ni con muchos préstamos y vencimientos
+    fondo = a.ev("""(() => { const c = document.createElement('div'); c.className = 'inf-root'; c.innerHTML = htmlInforme(periodMonths()); document.body.appendChild(c); ajustarPaginasInforme(c);
+      const r = [...c.querySelectorAll('.ip')].map(p => { const f = p.querySelector('.ip-f'); return Math.max(...[...p.querySelector('.ip-in').children].filter(x => x !== f).map(x => x.getBoundingClientRect().bottom)) <= f.getBoundingClientRect().top; }); c.remove(); return r; })()""")
+    assert fondo == [True, True]
     assert a.ev("getComputedStyle(Object.assign(document.body.appendChild(document.createElement('div')), {className: 'ip'})).backgroundColor") == 'rgb(11, 18, 32)'
 
 

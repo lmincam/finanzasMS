@@ -1745,3 +1745,29 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .calc-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px;margin-bottom:12px}
 .calc-form .hint{font-weight:400}
 @media (max-width:370px){ .topbar .brand .b2{font-size:16px} }
+
+/* ===== v5.49 · Informe de 2 páginas ===== */
+.ip-ver{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin-bottom:12px;font-size:14px;line-height:1.5;background:#111a2e;border:1px solid #1e293b}
+.ip-ver b{color:#fff}
+.ip-ver .ip-dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:4px}
+.ip-ver.ok{border-color:#166534}.ip-ver.ok .ip-dot{background:#22c55e}
+.ip-ver.medio{border-color:#854d0e}.ip-ver.medio .ip-dot{background:#f59e0b}
+.ip-ver.mal{border-color:#991b1b}.ip-ver.mal .ip-dot{background:#ef4444}
+.ip .ik small{line-height:1.35}
+.ip-eur{display:flex;height:22px;border-radius:7px;overflow:hidden;background:#1e293b}.ip-eur span{display:block;height:100%;border-right:1px solid #0b1220}
+.ip-eur-leg{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:7px;font-size:11.5px;color:#cbd5e1}.ip-eur-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}.ip-eur-leg b{color:#fff}
+.ip-nota{font-size:11.5px;color:#94a3b8;margin-top:6px;line-height:1.45}.ip-nota b{color:#e2e8f0}
+.ip-2b{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;align-items:start}
+.ip-chart.sm{height:190px}
+.ip .muted{color:#64748b}
+.ip-pat{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:10px}
+.ip-pat span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:700}.ip-pat b{font-size:32px;color:#93c5fd;font-variant-numeric:tabular-nums}.ip-pat small{display:block;font-size:11.5px;color:#94a3b8}
+.ip-pat-d{text-align:right}.ip-pat-d b{font-size:20px}.ip-pat-d.pos b{color:#4ade80}.ip-pat-d.neg b{color:#f87171}
+.ik-grid.c3{grid-template-columns:repeat(3,1fr)}
+.ip-ind td{vertical-align:top;padding:5px 6px}.ip-ind td:first-child{width:56%}
+.ip-exp{font-size:10.5px;color:#94a3b8;margin:1px 0 0 18px}
+.ip-sem{display:inline-block;width:10px;height:10px;border-radius:50%;background:#475569;margin-right:8px;vertical-align:-1px}.ip-sem.ok{background:#22c55e}.ip-sem.medio{background:#f59e0b}.ip-sem.mal{background:#ef4444}
+.ip-glos{margin-top:14px;font-size:10.5px;line-height:1.5;color:#94a3b8;border:1px solid #1e293b;border-radius:10px;padding:9px 11px}.ip-glos b{color:#e2e8f0}
+.ip-chart.xs{height:130px}
+.ik-grid.c5{grid-template-columns:repeat(5,1fr);gap:6px}.ik-grid.c5 .ik{padding:7px 8px}.ik-grid.c5 .ik b{font-size:15.5px}.ik-grid.c5 .ik span i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.ip-t.izq td:nth-child(2){text-align:left}
