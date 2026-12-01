@@ -264,3 +264,15 @@ def test_patrimonio_movil_nombres_largos_no_desbordan(movil):
     fuera = a.ev("""[...document.querySelectorAll('#tab-patrimonio .pz-list, #tab-patrimonio .pz-row, #tab-patrimonio .pz-rv')]
       .filter(e => e.getBoundingClientRect().right > innerWidth - 4).length""")
     assert fuera == 0
+
+
+def test_inicio_movil_compacta_si_no_cabe(navegador):
+    """Móvil normal (sin aviso de cierre): con la barra de capital en Gastos, Liquidez y Patrimonio siguen cabiendo encima de la barra."""
+    from conftest import _abrir
+    page, errores = _abrir(navegador, 395, 799)
+    page.evaluate("S.tab = 'dashboard'; render(); document.querySelectorAll('#tab-dashboard .cz-banner').forEach(e => e.remove()); ajustarInicioMovil()")
+    page.wait_for_timeout(300)
+    r = page.evaluate("""(() => { const u = [...document.querySelectorAll('#tab-dashboard .kpi-grid .kpi')].pop(), bn = document.querySelector('#bottomnav');
+      return [!!document.querySelector('.kg-bar'), document.querySelector('#tab-dashboard').className, bn.getBoundingClientRect().top - u.getBoundingClientRect().bottom]; })()""")
+    assert r[0] and 'ini-c1' in r[1] and 6 <= r[2] <= 14, r
+    page.close(); assert not errores

@@ -248,21 +248,31 @@ Views.dashboard = renderDashboard;
 /* Móvil: que Inicio llegue justo hasta Liquidez y Patrimonio, encima de la barra de abajo con un pequeño margen.
    Si sobra pantalla, se reparte: un poco arriba y el resto entre las filas de indicadores (todo baja un poco). */
 const INICIO_MARGEN = 10, INICIO_MAX = 120;
+// Si no cabe (p. ej. con la barra de capital amortizado en Gastos o 3 tipos de ingreso), se compacta por escalones:
+// 1) tasas y cálculo del balance más apretados · 2) tarjetas más justas · 3) fuera el cálculo del balance (repite Ingresos y Gastos de arriba)
+const INICIO_NIVELES = ['ini-c1', 'ini-c2', 'ini-c3'];
 function ajustarInicioMovil() {
   const tab = $('#tab-dashboard'), bn = $('#bottomnav'), grid = tab && tab.querySelector('.kpi-grid');
   if (!tab || !grid) return;
-  tab.style.paddingTop = ''; grid.style.rowGap = '';
+  tab.style.paddingTop = ''; grid.style.rowGap = ''; tab.classList.remove(...INICIO_NIVELES);
   if (S.tab !== 'dashboard' || S.dashDet || !bn || !bn.offsetHeight) return;
   const ult = [...grid.querySelectorAll('.kpi')].pop(); if (!ult) return;
   // En coordenadas de la página (vale aunque se haya desplazado): dónde acaba Patrimonio con la página arriba del todo
-  const hueco = (window.innerHeight - bn.offsetHeight) - INICIO_MARGEN - (ult.getBoundingClientRect().bottom + window.scrollY);
+  const medir = () => (window.innerHeight - bn.offsetHeight) - INICIO_MARGEN - (ult.getBoundingClientRect().bottom + window.scrollY);
+  let hueco = medir();
+  if (hueco < -0.5) {
+    let n = 0;
+    while (n < INICIO_NIVELES.length && hueco < -0.5) { tab.classList.add(INICIO_NIVELES[n++]); hueco = medir(); }
+    // Ni compactando cabe (p. ej. con el aviso de cierre de mes arriba): se deja normal y se desplaza
+    if (hueco < -0.5) { tab.classList.remove(...INICIO_NIVELES); return; }
+  }
   if (hueco <= 1) return;
   const extra = Math.min(hueco, INICIO_MAX), filas = Math.max(1, Math.round(grid.offsetHeight / Math.max(1, ult.offsetHeight)) - 1);
   const arriba = Math.round(extra * 0.4), entre = (extra - arriba) / filas;
   tab.style.paddingTop = arriba + 'px';
   grid.style.rowGap = (parseFloat(getComputedStyle(grid).rowGap) || 0) + entre + 'px';
   // Segunda pasada: lo que quede (por redondeos o filas de distinta altura) se corrige arriba
-  const resto = (window.innerHeight - bn.offsetHeight) - INICIO_MARGEN - (ult.getBoundingClientRect().bottom + window.scrollY);
+  const resto = medir();
   if (Math.abs(resto) > 0.5) tab.style.paddingTop = Math.max(0, arriba + resto) + 'px';
 }
 window.addEventListener('resize', debounce(ajustarInicioMovil, 150));

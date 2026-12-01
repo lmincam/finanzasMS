@@ -1815,3 +1815,15 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .pz-cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 .pz-cols>*,.pz-side>*,.pz-list,.pz-row{min-width:0;max-width:100%}
 @media (max-width:900px){ .pz-cols{grid-template-columns:minmax(0,1fr)} }
+
+/* ===== v5.51.4 · Inicio (móvil): si Liquidez y Patrimonio no caben encima de la barra, se compacta por escalones ===== */
+@media (max-width:640px){
+  #tab-dashboard.ini-c1 .kpi-grid .kpi.yellow{padding:10px 15px}
+  #tab-dashboard.ini-c1 .kpi-grid .kpi.yellow .v{font-size:20px;margin-top:4px}
+  #tab-dashboard.ini-c1 .kpi-grid .bal-calc{gap:1px;font-size:12px;padding-top:5px}
+  #tab-dashboard.ini-c1 .kpi-grid .kpi-wide{gap:8px}
+  #tab-dashboard.ini-c2 .kpi-grid{row-gap:8px}
+  #tab-dashboard.ini-c2 .kpi-grid .kpi{padding-top:11px;padding-bottom:11px}
+  #tab-dashboard.ini-c2 .kpi-grid .kpi .v{margin-top:6px}
+  #tab-dashboard.ini-c3 .kpi-grid .bal-calc{display:none}
+}

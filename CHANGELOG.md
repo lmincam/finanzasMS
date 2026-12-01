@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.51.4 — 01/12/2026
+- Inicio (móvil): cuando Gastos muestra la barra de capital amortizado (tras pasar la cuota de la hipoteca) o hay varios tipos de ingreso, Liquidez y Patrimonio ya no quedan tapados por la barra de abajo. La pantalla se compacta lo justo, por pasos: tasas y cálculo del balance más apretados, luego tarjetas algo más justas y, solo si aún no cabe, se oculta el desglose del balance (repite Ingresos y Gastos de arriba). Antes de la cuota puede quedar un hueco encima de la barra.
+
 ## 5.51.3 — 01/12/2026
 - Gastos divididos: al sincronizar con el banco ya no se vuelve a importar el cargo original entero (100 € partido en 70 + 30 ya no acaba como 70 + 30 + 100). La app reconoce el cargo por la suma de sus partes, aunque el banco le cambie la referencia o la fecha un par de días.
 - Si ya se coló alguno, aparece en Movimientos › «⚠ Cargos raros» como duplicado («Este cargo ya lo dividiste en N partes…») para borrarlo.
