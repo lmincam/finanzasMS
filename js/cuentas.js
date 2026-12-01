@@ -361,7 +361,8 @@ Object.assign(Actions, {
   'mov-edit': el => { const m = S.movimientos.find(x => x.id === el.dataset.id); if (m) openMovEdit(m); },
   'mov-del': async el => {
     const m = S.movimientos.find(x => x.id === el.dataset.id); if (!m) return;
-    if (!(await confirmDlg(`¿Eliminar “${esc(m.concepto || '')}” (${fmtEUR(num(m.importe))})?${m.transfer_id ? '<br>Se eliminará también la otra pata de la transferencia.' : ''}`, 'Eliminar'))) return;
+    const esAuto = S.movimientos.some(x => (x.id === m.id || (m.transfer_id && x.transfer_id === m.transfer_id)) && (x.hash_import || '').startsWith('auto|'));
+    if (!(await confirmDlg(`¿Eliminar “${esc(m.concepto || '')}” (${fmtEUR(num(m.importe))})?${m.transfer_id ? '<br>Se eliminará también la otra pata de la transferencia.' : ''}${esAuto ? '<br><br>Es una <b>aportación periódica</b>: ese mes ya no se volverá a registrar. Si solo se registró en un día equivocado, mejor cambia el <b>día del plan</b> (Inversiones → la cuenta → Aportación periódica): se quitará y se registrará sola en su día.' : ''}`, 'Eliminar'))) return;
     await withSaving(null, async () => {
       // Si es una aportación periódica automática, se anota ese mes como omitido para que no se vuelva a generar
       const auto = S.movimientos.find(x => (x.id === m.id || (m.transfer_id && x.transfer_id === m.transfer_id)) && x.hash_import && x.hash_import.startsWith('auto|'));

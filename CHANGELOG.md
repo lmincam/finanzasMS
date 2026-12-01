@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.45.1 — 01/12/2026
+- Aportaciones periódicas: al cambiar el día (o el importe) del plan, la aportación de este mes ya registrada se adapta. Si su nuevo día aún no ha llegado, se quita y se registra sola ese día; si ya pasó, se corrige su fecha e importe.
+- Al borrar una aportación periódica, la app avisa de que ese mes no se volverá a registrar y sugiere cambiar el día del plan si solo era un día equivocado.
+
 ## 5.45.0 — 01/12/2026 · Conciliar inversiones y dividir movimientos
 - Inversiones: botón «⚖️ Conciliar con el bróker». Pones el valor real que te muestra el bróker y la app ajusta las participaciones de cada producto en la misma proporción para que cuadre; desde ahí sigue subiendo y bajando cada día con el precio de cada fondo/ETF. Queda guardado en el histórico de valoraciones.
 - Movimientos: nueva opción «✂️ Dividir en varias categorías» (menú ⋯ del movimiento y botón al editarlo). Reparte un cargo en varias partes con su categoría; la primera parte se ajusta sola para que cuadre el total y el saldo no cambia. Si era un traspaso entre cuentas, pasa a ser gasto/ingreso y se borra su otra mitad.

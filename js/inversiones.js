@@ -44,6 +44,23 @@ async function generarAportaciones() {
 }
 AfterLoad.push(generarAportaciones);
 
+/** Al cambiar un plan (día o importe), las aportaciones ya registradas del mes en curso o posteriores se adaptan:
+ *  si su nuevo día aún no ha llegado, se quitan (se volverán a registrar solas ese día); si ya pasó, se corrige su fecha/importe.
+ *  Así, si se registró el día 1 y el plan es el día 2, cambiando el día del plan desaparece hasta mañana. */
+async function reajustarAportaciones(p) {
+  const hoy = todayISO(), ymHoy = ymOf(hoy), imp = round2(num(p.importe));
+  const legs = S.movimientos.filter(m => m.hash_import && m.hash_import.startsWith(`auto|${p.id}|`));
+  for (const o of legs) {
+    const ym = o.hash_import.split('|')[2]; if (!ym || ym < ymHoy) continue;
+    const fecha = fechaAportacion(p, ym), otra = o.transfer_id ? S.movimientos.find(x => x.transfer_id === o.transfer_id && x.id !== o.id) : null;
+    if (fecha === o.fecha && Math.abs(Math.abs(num(o.importe)) - imp) < 0.005) continue;
+    if (fecha > hoy || p.activo === false) { if (o.transfer_id) await DB.removeWhere('movimientos', 'transfer_id', o.transfer_id); else await DB.remove('movimientos', o.id); continue; }
+    await DB.update('movimientos', o.id, { fecha, importe: -imp });
+    if (otra) await DB.update('movimientos', otra.id, { fecha, importe: imp });
+  }
+  await reloadTable('movimientos');
+}
+
 /* ---------- Tarjeta "Precios automáticos" ---------- */
 const REPO_GH = 'https://github.com/lmincam/finanzasMS';
 function renderPreciosCard() {
@@ -325,6 +342,7 @@ async function guardarAportPeriodica(cid, id, v) {
   if (!(v.dia_mes >= 1 && v.dia_mes <= 28)) throw new Error('El día debe estar entre 1 y 28');
   const row = { ...v, cuenta_id: cid };
   if (id) await DB.update('aportaciones_periodicas', id, row); else await DB.insert('aportaciones_periodicas', [row]);
+  if (id) await reajustarAportaciones({ ...(S.aportaciones_periodicas.find(x => x.id === id) || {}), ...row, id });
   await reloadTable('aportaciones_periodicas');
   await generarAportaciones();
 }

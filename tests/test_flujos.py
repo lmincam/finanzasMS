@@ -626,3 +626,20 @@ def test_dividir_movimiento(app):
     assert a.ev("Calc.saldo(cuentaById('a'))") == sa      # el saldo no cambia
     partes = a.ev("S.movimientos.filter(m=>m.concepto==='Mercadona' && m.fecha==='2026-11-05').map(m=>[m.importe, m.categoria_id]).sort()")
     assert sorted(p[0] for p in partes) == [-90.5, -30]
+
+
+def test_cambiar_dia_plan_quita_aportacion_adelantada(app):
+    a = app
+    a.ev("""(async () => { const hoy = todayISO();
+      const [p] = await DB.insert('aportaciones_periodicas', [{id:'apX', cuenta_id:'d', cuenta_origen_id:'a', importe:100, dia_mes:+hoy.slice(8,10), desde: hoy, activo:true}]);
+      await reloadTable('aportaciones_periodicas'); await generarAportaciones(); })()""")
+    a.page.wait_for_timeout(300)
+    assert a.ev("S.movimientos.filter(m => (m.hash_import||'').startsWith('auto|apX|')).length") == 1
+    vd = a.ev("Calc.valor(cuentaById('d'))")
+    nuevo = a.ev("Math.min(28, +todayISO().slice(8,10) + 1)")
+    if nuevo <= a.ev("+todayISO().slice(8,10)"):
+        return  # día 28: no hay «mañana» en el mismo mes para el plan
+    a.ev(f"guardarAportPeriodica('d', 'apX', {{cuenta_origen_id:'a', importe:100, dia_mes:{nuevo}, desde: todayISO(), activo:true}})")
+    a.page.wait_for_timeout(400)
+    assert a.ev("S.movimientos.filter(m => (m.hash_import||'').startsWith('auto|apX|')).length") == 0
+    assert abs(a.ev("Calc.valor(cuentaById('d'))") - (vd - 100)) < 0.01
