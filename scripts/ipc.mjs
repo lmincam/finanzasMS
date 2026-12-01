@@ -98,7 +98,7 @@ async function tablasVigentes() {
   try {
     const r = await fetch('https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/IPC', { headers: { 'User-Agent': 'patrimonio-familiar (IPC mensual)' } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const L = (await r.json()).filter(t => { const n = norm(t.Nombre); return /indices nacionales/.test(n) && /general y de grupos/.test(n) && !/ipca|armonizad|anual|subgrupo/.test(n); });
+    const L = (await r.json()).filter(t => { const n = norm(t.Nombre); return /indices nacionales/.test(n) && /general y de grupos/.test(n) && !/ipca|armonizad|anual|subgrupo|impuestos constantes|constante/.test(n); });
     L.sort((a, b) => (Number(a.Ultima_Modificacion) || 0) - (Number(b.Ultima_Modificacion) || 0) || Number(a.Id) - Number(b.Id));
     console.log(`Tablas del INE encontradas: ${L.map(t => `${t.Id} «${t.Nombre}»`).join(' · ') || 'ninguna'}`);
     return L.slice(-4).map(t => String(t.Id));
@@ -112,7 +112,7 @@ for (const id of tablas) {                    // primero el histórico; la base 
     const datos = await tabla(id); let t = parsearTabla(datos);
     if (!Object.keys(t).length) t = parsearTabla(datos, true);   // tabla solo nacional, sin «Nacional.» en el nombre
     for (const [k, v] of Object.entries(t)) series[k] = { ...(series[k] || {}), ...v };
-    console.log(`Tabla ${id}: ${Object.keys(t).length} grupos (${Object.keys(t).join(', ')})`);
+    console.log(`Tabla ${id}: ${Object.keys(t).length} grupos (${Object.keys(t).join(', ')})${t.general ? ` · general: ${Object.entries(t.general).sort().slice(-3).map(([m, v]) => `${m} ${v} %`).join(', ')}` : ''}`);
     if (!Object.keys(t).length) console.log(`  Ejemplo: ${JSON.stringify((Array.isArray(datos) ? datos : [])[2] || null).slice(0, 600)}`);
     if (!Object.keys(t).length) console.log(`  Series de ejemplo: ${(Array.isArray(datos) ? datos : [datos]).slice(0, 8).map(x => x && (x.Nombre || JSON.stringify(x).slice(0, 120))).join(' | ')} · total ${Array.isArray(datos) ? datos.length : '?'}`);
   } catch (e) { console.warn(`Tabla ${id}: ${e.message}`); }
