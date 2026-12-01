@@ -56,13 +56,14 @@ function mesDato(d) {
 function parsearTabla(series, sinTerritorio = false) {
   const out = {};
   for (const s of series || []) {
-    const n = norm(s.Nombre);
+    // Nombres según la tabla: «Nacional. Alimentos y bebidas no alcohólicas. Variación anual.» (base 2021)
+    // o «01 Alimentos y bebidas no alcohólicas, Variación anual» (base 2025, tabla solo nacional)
+    const n = norm(s.Nombre).trim();
     if (!/variacion anual/.test(n)) continue;
-    if (!sinTerritorio && !/^(total )?nacional/.test(n.trim())) continue;
-    // El grupo es lo que va entre «Nacional.» y «. Variación anual» (o el primer trozo si la serie no lleva territorio)
-    const partes = n.split('.').map(x => x.trim()).filter(Boolean);
-    if (sinTerritorio && partes.length > 2) continue;
-    const grupo = partes.slice(sinTerritorio ? 0 : 1).filter(x => !/variacion|^indice$|^tasa/.test(x)).join(' ');
+    const nac = /^(total )?nacional[.,]\s*/.test(n);
+    if (!sinTerritorio && !nac) continue;
+    const grupo = n.replace(/^(total )?nacional[.,]\s*/, '').replace(/[.,]?\s*(tasa de )?variacion anual.*$/, '').replace(/^\d+\s+/, '').replace(/\.+$/, '').trim();
+    if (sinTerritorio && grupo.includes('.')) continue;   // otra dimensión (p. ej. «Andalucía. Índice general»)
     const g = GRUPOS.find(([, re]) => re.test(grupo)); if (!g) continue;
     // «Índice general» solo si de verdad es el general (no «general» dentro de otro nombre)
     if (g[0] === 'general' && !/^(indice )?general$/.test(grupo)) continue;

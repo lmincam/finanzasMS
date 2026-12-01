@@ -10,14 +10,14 @@ const t50913 = [
   serie('Nacional. Muebles, artículos del hogar y artículos para el mantenimiento corriente del hogar. Variación anual.', [[2025, 12, 0.5]]),
   serie('Andalucía. Índice general. Variación anual.', [[2025, 12, 9.9]])
 ];
-// 78824 (base 2025, ECOICOP v2): desde ene-2026, con nombres nuevos de grupo; sin «Nacional.» delante (tabla solo nacional)
+// 78824 (base 2025, ECOICOP v2): desde ene-2026, formato real «01 Grupo, Variación anual», sin «Nacional.» (tabla solo nacional)
 const t78824 = [
-  serie('Índice general. Variación anual.', [[2026, 1, 2.4], [2026, 10, 3.1]]),
-  serie('Alimentos y bebidas no alcohólicas. Variación anual.', [[2026, 10, 4.2]]),
-  serie('Mobiliario, equipamiento del hogar y mantenimiento rutinario del hogar. Variación anual.', [[2026, 10, 0.8]]),
-  serie('Restaurantes y servicios de alojamiento. Variación anual.', [[2026, 10, 4.5]]),
-  serie('Servicios de seguros y financieros. Variación anual.', [[2026, 10, 6.0]]),
-  serie('Índice general. Índice.', [[2026, 10, 103.1]])
+  serie('Índice general, Variación anual', [[2026, 1, 2.4], [2026, 10, 3.1]]),
+  serie('01 Alimentos y bebidas no alcohólicas, Variación anual', [[2026, 10, 4.2]]),
+  serie('05 Mobiliario, equipamiento del hogar y mantenimiento rutinario del hogar, Variación anual', [[2026, 10, 0.8]]),
+  serie('11 Restaurantes y servicios de alojamiento, Variación anual', [[2026, 10, 4.5]]),
+  serie('12 Servicios de seguros y financieros, Variación anual', [[2026, 10, 6.0]]),
+  serie('Índice general, Índice', [[2026, 10, 103.1]])
 ];
 globalThis.fetch = async (url, opts = {}) => {
   const u = new URL(url); const ok = b => ({ ok: true, status: 200, text: async () => JSON.stringify(b), json: async () => b });
