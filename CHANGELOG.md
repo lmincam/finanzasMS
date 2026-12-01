@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.50.1 — 01/12/2026
+- Patrimonio: fuera el menú de pestañas de arriba (Inversiones, Inmuebles, Vehículos, Deudas, Seguros, Pertenencias, Evolución). Todo se abre desde el Resumen tocando su fila. Dentro de cada apartado, arriba sale «‹ Resumen» para volver, y el botón Patrimonio de la barra de abajo también vuelve al Resumen.
+- El buscador (🔍) sigue llevando directo a cada apartado.
+
 ## 5.50.0 — 01/12/2026 · Patrimonio › Resumen de un vistazo
 - Debajo de «Patrimonio neto de la familia» (sin cambios, salvo que ya no muestra la variación frente al mes anterior: está en Seguimiento), todo el patrimonio en filas compactas, sin tener que ir pestaña por pestaña:
   - Lo que tenéis: liquidez (corrientes, ahorro, anualidades, efectivo), inversiones (aportado y ganancia), inmuebles (cada uno y plusvalía), vehículos (cada uno y depreciación) y pertenencias. Cada fila con su importe y su % del total.

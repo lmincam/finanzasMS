@@ -24,7 +24,10 @@ function renderTabs() {
     + SECCIONES.slice(2).filter(x => x.k !== 'ajustes').map(x => btnSec(x, 'bn-item')).join('');
   const uc = $('#user-chip'); if (uc) uc.classList.toggle('active', S.tab === 'ajustes');
   const sub = $('#subtabs');
-  if (sub) { sub.hidden = sec.tabs.length < 2;
+  // Sección de una sola pestaña (Patrimonio): sin menú; dentro de un apartado, solo «‹ Resumen» para volver
+  const enApartado = sec.tabs.length < 2 && (sec.extra || []).includes(S.tab);
+  if (sub && enApartado) { sub.hidden = false; sub.innerHTML = `<div class="subtabs-in sub-volver"><button data-action="tab" data-tab="${sec.tabs[0]}">‹ ${esc(nombre(sec.tabs[0]))}</button><span class="sub-act">${esc(nombre(S.tab))}</span></div>`; }
+  else if (sub) { sub.hidden = sec.tabs.length < 2;
     sub.innerHTML = sec.tabs.length < 2 ? '' : `<div class="subtabs-in">${sec.tabs.map(k => `<button class="${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`;
     const act = sub.querySelector('.active'); if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   // Ordenador ancho: menú lateral con todas las secciones y sus pestañas a la vista

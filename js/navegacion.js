@@ -46,7 +46,7 @@ Actions['plus-menu'] = () => {
 /* ---------- «Ir a…» ---------- */
 function destinosIrA() {
   const nombre = k => (TABS.find(t => t[0] === k) || [k, k])[1], out = [];
-  for (const s of SECCIONES) for (const k of s.tabs) out.push({ t: s.k === 'ajustes' ? 'Ajustes' : `${s.l} › ${nombre(k)}`, k: `${nombre(k)} ${s.l} ${s.q || ''}`, ir: { tab: k } });
+  for (const s of SECCIONES) for (const k of [...s.tabs, ...(s.k === 'patrimonio' ? s.extra || [] : [])]) out.push({ t: s.k === 'ajustes' ? 'Ajustes' : `${s.l} › ${nombre(k)}`, k: `${nombre(k)} ${s.l} ${s.q || ''}`, ir: { tab: k } });
   const ex = [
     ['Anualidades: cuánto apartar cada mes', 'anualidades pagos anuales apartar', { action: 'anual-ver' }],
     ['Informe PDF del periodo', 'informe pdf descargar resumen', { action: 'informe-pdf' }],

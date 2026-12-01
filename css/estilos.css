@@ -1799,3 +1799,7 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .pz-lnota{font-size:12px;color:var(--muted);padding:4px 10px 2px}
 @media (max-width:900px){ .pz-cols{grid-template-columns:1fr;gap:12px} .pz-side{gap:12px} }
 @media (max-width:640px){ .pz-box.pz-row{padding:8px 6px;gap:10px;min-height:50px} .pz-rv b{font-size:15.5px} .pz-row .pz-ico{width:32px;height:32px} .pz-list{padding:4px 6px 6px} }
+
+/* ===== v5.50.1 · Patrimonio sin menú de pestañas: «‹ Resumen» dentro de cada apartado ===== */
+.sub-volver{display:flex;align-items:center;gap:10px}
+.sub-volver .sub-act{font-weight:700;font-size:14px;color:var(--txt)}

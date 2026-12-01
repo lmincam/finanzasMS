@@ -61,9 +61,15 @@ def test_navegacion_movil(movil):
     assert a.page.locator('#bottomnav .bn-plus').count() == 1
     a.page.click('#bottomnav [data-action="sec"][data-sec="patrimonio"]'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'patrimonio'
-    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Inversiones', 'Inmuebles', 'Vehículos', 'Deudas', 'Seguros', 'Pertenencias', 'Evolución']
+    assert a.page.locator('#subtabs').is_hidden()        # Patrimonio: sin menú de pestañas, todo está en el Resumen
     a.page.click('.pz-box[data-k="vehiculos"]'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'vehiculos'
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['‹ Resumen'] and 'Vehículos' in a.texto('#subtabs')
+    a.page.click('#subtabs button'); a.page.wait_for_timeout(200)
+    assert a.ev('S.tab') == 'patrimonio'
+    a.page.click('.pz-box[data-k="seguros"]'); a.page.wait_for_timeout(200)
+    a.page.click('#bottomnav [data-action="sec"][data-sec="patrimonio"]'); a.page.wait_for_timeout(200)
+    assert a.ev('S.tab') == 'patrimonio'               # el botón Patrimonio vuelve al Resumen
     a.page.click('#bottomnav [data-action="sec"][data-sec="inicio"]'); a.page.wait_for_timeout(200)
     assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Análisis', 'Cierre de mes']
     a.page.click('#bottomnav [data-action="sec"][data-sec="movimientos"]'); a.page.wait_for_timeout(200)
@@ -169,7 +175,7 @@ def test_menu_lateral_en_ordenador(app):
     a = app
     a.page.set_viewport_size({'width': 1400, 'height': 900}); a.ir('dashboard'); a.page.wait_for_timeout(200)
     assert a.page.locator('#sidenav').is_visible() and not a.page.locator('#tabs').is_visible()
-    assert a.page.locator('#sidenav .sn-t').count() >= 20   # todas las pestañas
+    assert a.page.locator('#sidenav .sn-t').count() >= 13   # todas las pestañas (las de Patrimonio se abren desde su Resumen)
     assert a.page.locator('#sidenav .sn-buscar').count() == 0
     x0 = a.ev("document.getElementById('sidenav').getBoundingClientRect().right")
     assert x0 < 30                                              # escondido: solo asoma el borde
