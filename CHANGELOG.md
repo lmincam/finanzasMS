@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.50.0 — 01/12/2026 · Patrimonio › Resumen de un vistazo
+- Debajo de «Patrimonio neto de la familia» (sin cambios, salvo que ya no muestra la variación frente al mes anterior: está en Seguimiento), todo el patrimonio en filas compactas, sin tener que ir pestaña por pestaña:
+  - Lo que tenéis: liquidez (corrientes, ahorro, anualidades, efectivo), inversiones (aportado y ganancia), inmuebles (cada uno y plusvalía), vehículos (cada uno y depreciación) y pertenencias. Cada fila con su importe y su % del total.
+  - Lo que debéis: hipoteca (cuota y fin) y préstamos, con el total de cuotas al mes.
+  - Protección y seguimiento: seguros (pólizas y coste) y evolución del patrimonio desde el último cierre.
+  - Toca cualquier fila para abrir su apartado. En el ordenador cabe entero en una pantalla; en el móvil, en poco más de una.
+
 ## 5.49.1 — 01/12/2026
 - Inicio › Presupuesto vs. gastado: solo salen las partidas con presupuesto asignado y con gasto en el periodo. Desaparecen las filas sin presupuesto (subcategorías sin presupuesto, «› general» de una categoría principal y «(sin fijos)» que se quedaba a 0) y las anualidades que no han tenido gasto ese mes.
 
