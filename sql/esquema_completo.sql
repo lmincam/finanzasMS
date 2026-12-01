@@ -905,6 +905,20 @@ notify pgrst, 'reload schema';
 
 
 -- #####################################################################
+--  BLOQUE 18 · Etiquetas en movimientos y coste por km de los vehículos (v5.46.0)
+-- #####################################################################
+-- Etiquetas libres en cada movimiento (#vacaciones, #coche, #bautizo…): se suman aparte de las categorías.
+alter table public.movimientos add column if not exists etiquetas text[];
+create index if not exists movimientos_etiquetas_idx on public.movimientos using gin (etiquetas);
+-- Vehículos: km al empezar a llevar la cuenta, fecha de la última lectura y etiqueta de sus gastos (repostajes…).
+alter table public.vehiculos add column if not exists km_inicial       int;
+alter table public.vehiculos add column if not exists fecha_km_inicial date;
+alter table public.vehiculos add column if not exists fecha_km         date;
+alter table public.vehiculos add column if not exists etiqueta         text;
+notify pgrst, 'reload schema';
+
+
+-- #####################################################################
 --  COMPROBACIÓN FINAL (solo lectura)
 -- #####################################################################
 select 'Tabla ' || t as elemento,
@@ -924,7 +938,8 @@ from (values ('inmuebles','metros_construidos'), ('inmuebles','precio_m2_venta')
              ('cuentas','saldo_actualizado'), ('cuentas','valor_actualizado'),
              ('categorias','presupuesto_anual'), ('categorias','gasto_fijo'), ('deudas','base_interes'),
              ('posiciones','participaciones'), ('posiciones','fecha_participaciones'),
-             ('inmuebles','ccaa'), ('inmuebles','precio_m2_base'), ('seguros','capital_contenido')) as y(tb, col)
+             ('inmuebles','ccaa'), ('inmuebles','precio_m2_base'), ('seguros','capital_contenido'),
+             ('movimientos','etiquetas'), ('vehiculos','km_inicial'), ('vehiculos','etiqueta')) as y(tb, col)
 union all
 select 'Usuarios con acceso: ' || coalesce((select string_agg(email, ', ' order by email) from public.usuarios_permitidos), 'ninguno'),
        case when exists (select 1 from public.usuarios_permitidos) then '✅ revisa que sean solo los vuestros' else '❌ VACÍA: añade vuestros emails' end

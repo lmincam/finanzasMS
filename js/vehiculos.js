@@ -5,6 +5,9 @@
    Ficha de cada vehículo (valor, depreciación, gastos fijos) y su
    libro de mantenimiento: lo que se le ha hecho en el taller, cuánto
    costó y cuándo toca lo siguiente (por fecha o por kilómetros).
+   Coste por km: combustible y otros gastos con la etiqueta del vehículo,
+   seguro e impuesto anuales prorrateados, ITV y taller del libro (o de los
+   movimientos etiquetados), entre los km recorridos (bloque 18 del SQL).
    Tabla: mantenimientos (bloque 14 del SQL).
    Depende de: datos.js, ui.js, seguros.js
    ===================================================================== */
@@ -18,6 +21,9 @@ const FIELDS_VEH = [
   { name: 'tipo', label: 'Tipo', type: 'select', options: [{ v: 'coche', l: '🚗 Coche' }, { v: 'moto', l: '🏍️ Moto' }, { v: 'autocaravana', l: '🚐 Autocaravana' }, { v: 'otro', l: 'Otro' }] },
   { name: 'nombre', label: 'Nombre', required: true }, { name: 'marca_modelo', label: 'Marca y modelo' }, { name: 'matricula', label: 'Matrícula' },
   { name: 'anio', label: 'Año', type: 'int' }, { name: 'fecha_compra', label: 'Fecha de compra', type: 'date' }, { name: 'km', label: 'Kilómetros actuales', type: 'int' },
+  { name: 'km_inicial', label: 'Km al empezar a llevar la cuenta', type: 'int', cls: 'v14', hint: 'Con la fecha de abajo: desde ahí se calcula el coste por km' },
+  { name: 'fecha_km_inicial', label: 'Fecha de esos km', type: 'date', cls: 'v14' },
+  { name: 'etiqueta', label: 'Etiqueta de sus gastos', cls: 'v14', ph: 'coche', hint: 'Los movimientos con esta etiqueta (repostajes, parking, lavados…) cuentan para este vehículo. Vacío = su nombre.' },
   { name: 'valor_compra', label: 'Valor de compra (€)', type: 'number' }, { name: 'valor_actual', label: 'Valor actual de mercado (€)', type: 'number' },
   { name: 'fecha_valoracion', label: 'Fecha de la valoración', type: 'date' },
   { name: 'gasto_seguro', label: 'Seguro anual (€)', type: 'number' }, { name: 'gasto_impuesto', label: 'Impuesto circulación (€)', type: 'number' },
@@ -33,6 +39,66 @@ const FIELDS_MANT = [
   { name: 'proximo_km', label: 'Próxima vez (km)', type: 'int', hint: 'Opcional' },
   { name: 'notas', label: 'Notas', type: 'textarea', full: true }
 ];
+
+const camposVeh = () => FIELDS_VEH.filter(f => !((f.cls || '').includes('v14') && !S.v14));
+const etiquetaVeh = v => limpiarEtq(v.etiqueta || v.nombre);
+/** Tipo de gasto de un vehículo según la categoría y el concepto del movimiento. */
+const TIPOS_COSTE = [['combustible', 'Combustible', '#ea580c'], ['seguro', 'Seguro', '#2563eb'], ['itv', 'ITV', '#7c3aed'], ['taller', 'Taller', '#dc2626'], ['impuesto', 'Impuesto', '#64748b'], ['otros', 'Otros', '#0891b2']];
+function tipoCosteMov(m) {
+  const t = normText(`${catName(m.categoria_id) || ''} ${m.concepto || ''}`);
+  if (/combust|gasolin|gasoil|gasoleo|diesel|carbur|repost|recarga|electrolinera|repsol|cepsa|galp|\bbp\b|shell|plenoil|ballenoil|petronor|petroprix|avia\b/.test(t)) return 'combustible';
+  if (/\bitv\b|inspeccion tecnica/.test(t)) return 'itv';
+  if (/seguro|mapfre|mutua|linea directa|allianz|axa|generali|reale|pelayo|liberty|zurich|verti/.test(t)) return 'seguro';
+  if (/impuesto|ivtm|circulacion|tributo|ayuntamiento/.test(t)) return 'impuesto';
+  if (/taller|mantenim|revision|neumatic|reparac|mecanic|aceite|frenos|bateria|norauto|feu vert|midas|euromaster/.test(t)) return 'taller';
+  return 'otros';
+}
+/** Lecturas de km con fecha: la inicial, las del libro de mantenimiento y la actual. */
+function lecturasKm(v) {
+  const L = [];
+  if (num(v.km_inicial) && v.fecha_km_inicial) L.push({ f: v.fecha_km_inicial, km: num(v.km_inicial) });
+  for (const m of mantDe(v.id)) if (num(m.km) && m.fecha) L.push({ f: m.fecha, km: num(m.km) });
+  if (num(v.km)) L.push({ f: v.fecha_km || todayISO(), km: num(v.km) });
+  return L.sort((a, b) => (a.f < b.f ? -1 : a.f > b.f ? 1 : a.km - b.km));
+}
+/** Coste por km entre la primera y la última lectura de km. null si faltan datos (con el motivo en .falta). */
+function costeVehiculo(v) {
+  const L = lecturasKm(v), ini = L[0], fin = L[L.length - 1];
+  if (!ini || !fin || fin.km - ini.km < 100 || diasEntre(ini.f, fin.f) < 28)
+    return { falta: !S.v14 ? 'sql' : !num(v.km) ? 'km' : 'inicial' };
+  const dias = diasEntre(ini.f, fin.f), km = fin.km - ini.km, partes = Object.fromEntries(TIPOS_COSTE.map(([k]) => [k, 0]));
+  const dentro = f => f >= ini.f && f <= fin.f, etq = etiquetaVeh(v), libro = mantDe(v.id).filter(m => dentro(m.fecha) && num(m.coste) > 0);
+  for (const m of libro) partes[m.tipo === 'itv' ? 'itv' : 'taller'] += num(m.coste);
+  const segAnual = typeof seguroVehiculo === 'function' ? seguroVehiculo(v) : num(v.gasto_seguro), impAnual = num(v.gasto_impuesto);
+  let nMov = 0;
+  for (const m of S.movimientos) {
+    if (m.tipo !== 'gasto' || num(m.importe) >= 0 || !dentro(m.fecha) || !tieneEtiqueta(m, etq)) continue;
+    const t = tipoCosteMov(m), imp = -num(m.importe) - devueltoDeGasto(m);
+    if ((t === 'taller' || t === 'itv') && libro.some(x => Math.abs(diasEntre(x.fecha, m.fecha)) <= 10 && Math.abs(num(x.coste) - imp) <= 1)) continue;   // ya está en el libro
+    if ((t === 'seguro' && segAnual > 0) || (t === 'impuesto' && impAnual > 0)) continue;   // se prorratea el anual
+    partes[t] += imp; nMov++;
+  }
+  partes.seguro += segAnual * dias / 365; partes.impuesto += impAnual * dias / 365;
+  const total = sum(Object.values(partes), x => x), dep = num(v.valor_compra) - num(v.valor_actual);
+  const desde = v.fecha_compra || (v.anio ? `${v.anio}-07-01` : null), aniosVida = desde ? Math.max(0.5, monthsDiff(desde, todayISO()) / 12) : null;
+  const depKm = aniosVida && dep > 0 ? (dep / aniosVida) * (dias / 365) / km : null;
+  return { km, dias, total, porKm: total / km, porMes: total / dias * 30.44, kmAnio: km / dias * 365, partes, ini, fin, etq, nMov, depKm };
+}
+function bloqueCosteKm(v) {
+  const C = costeVehiculo(v);
+  if (C.falta === 'sql') return '';
+  if (C.falta) return `<div class="vk vk-empty"><div class="sub-title" style="margin:0">Coste por km</div><div class="small muted">${C.falta === 'km'
+    ? 'Pon los kilómetros actuales (botón «Km») para calcular cuánto te cuesta cada kilómetro.'
+    : 'Falta un punto de partida: en ✎ pon los km que tenía cuando empezaste a llevar la cuenta (y su fecha), o apunta un mantenimiento con sus km. Actualiza los km de vez en cuando con «Km».'}
+    Los repostajes cuentan si llevan la etiqueta <b>#${esc(etiquetaVeh(v))}</b>.</div></div>`;
+  const ps = TIPOS_COSTE.map(([k, l, c]) => ({ k, l, c, v: C.partes[k] })).filter(p => p.v > 0.5);
+  return `<div class="vk"><div class="vk-top"><div><div class="sub-title" style="margin:0">Coste por km</div>
+      <div class="small muted">${fmtNum(C.km, 0)} km del ${fmtDate(C.ini.f)} al ${fmtDate(C.fin.f)} · ${fmtNum(C.kmAnio, 0)} km/año</div></div>
+      <div class="vk-big"><b>${fmtNum(C.porKm, 3).replace(/0$/, '')} €</b><span>por km</span></div></div>
+    <div class="vk-bar">${ps.map(p => `<span style="width:${(p.v / C.total * 100).toFixed(1)}%;background:${p.c}" title="${esc(p.l)}"></span>`).join('')}</div>
+    <div class="vk-leg">${ps.map(p => `<span><i style="background:${p.c}"></i>${esc(p.l)} <b>${fmtEUR(p.v, 0)}</b> · ${fmtNum(p.v / C.km * 100, 1)} cts/km</span>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">${fmtEUR(C.total, 0)} en total · ${fmtEUR(C.porMes, 0)}/mes${C.depKm ? ` · con la depreciación, ${fmtNum(C.porKm + C.depKm, 2)} €/km` : ''}${!C.partes.combustible ? ` · <span class="warn-t">sin repostajes: etiqueta los movimientos con <b>#${esc(C.etq)}</b></span>` : ''}</div></div>`;
+}
 
 const mantDe = vid => (S.mantenimientos || []).filter(m => m.vehiculo_id === vid).sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : num(b.km) - num(a.km));
 /** Lo que toca hacer próximamente: para cada tipo, el último registro con próxima fecha/km. */
@@ -75,13 +141,14 @@ function tarjetaVehiculo(v, sinTabla) {
   return `<div class="card veh-card">
     <div class="asset-head"><div class="asset-ico">${VEH_ICON[v.tipo] || '🚙'}</div><div style="flex:1"><h3>${esc(v.nombre)}</h3>
       <div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha'}</div></div>
-      <button class="mini" data-action="veh-edit" data-id="${v.id}">✎</button><button class="mini" data-action="veh-del" data-id="${v.id}">🗑</button></div>
+      ${S.v14 ? `<button class="btn sm ghost" data-action="veh-km" data-id="${v.id}" title="Actualizar los kilómetros">Km</button>` : ''}<button class="mini" data-action="veh-edit" data-id="${v.id}">✎</button><button class="mini" data-action="veh-del" data-id="${v.id}">🗑</button></div>
     <div class="metrics">
       ${metric('Valor de compra', fmtEUR(v.valor_compra, 0))}${metric('Valor actual', fmtEUR(v.valor_actual, 0))}
       ${metric('Depreciación', `${fmtEUR(dep, 0)} <span class="small">${num(v.valor_compra) ? fmtPct(dep / num(v.valor_compra), 0) : ''}</span>`, 'neg')}
       ${metric('Depreciación anual media', anios ? fmtEUR(dep / anios, 0) : '—')}
       ${metric('Gastos fijos anuales', fmtEUR(gastos, 0))}${metric('Coste mensual fijo', fmtEUR(gastos / 12, 0))}
     </div>
+    ${bloqueCosteKm(v)}
     ${sinTabla ? '' : `
     <div class="mant-head"><div class="sub-title" style="margin:0">Mantenimiento${lista.length ? ` <span class="muted small">· ${lista.length} registro(s) · ${fmtEUR(totalMant, 0)} en total</span>` : ''}</div>
       <button class="btn sm primary" data-action="mant-new" data-id="${v.id}">+ Mantenimiento</button></div>
@@ -100,18 +167,36 @@ function tarjetaVehiculo(v, sinTabla) {
     ${v.notas ? `<div class="notes">${esc(v.notas)}</div>` : ''}</div>`;
 }
 
+/** Si cambian los km de la ficha, se guarda la fecha de la lectura (sirve para el coste por km). */
+function conFechaKm(v, v0) {
+  if (!S.v14) return v;
+  const out = { ...v, etiqueta: v.etiqueta ? limpiarEtq(v.etiqueta) : null };
+  if (num(v.km) && (!v0 || num(v.km) !== num(v0.km))) out.fecha_km = todayISO();
+  return out;
+}
 /** Al guardar un mantenimiento con más km que la ficha, actualiza los km del vehículo. */
 async function guardarMant(id, v) {
   await saveEntity('mantenimientos', id, v);
   const veh = S.vehiculos.find(x => x.id === v.vehiculo_id);
-  if (veh && num(v.km) > num(veh.km)) { await DB.update('vehiculos', veh.id, { km: v.km }); await reloadTable('vehiculos'); }
+  if (veh && num(v.km) > num(veh.km)) { await DB.update('vehiculos', veh.id, { km: v.km, ...(S.v14 ? { fecha_km: v.fecha } : {}) }); await reloadTable('vehiculos'); }
 }
 
 Views.vehiculos = renderVehiculos;
 
 Object.assign(Actions, {
-  'veh-new': () => openForm({ title: 'Nuevo vehículo', fields: FIELDS_VEH, values: { tipo: 'coche' }, onSubmit: v => saveEntity('vehiculos', null, v) }),
-  'veh-edit': el => { const v0 = S.vehiculos.find(x => x.id === el.dataset.id); openForm({ title: 'Editar vehículo', fields: FIELDS_VEH, values: v0, onSubmit: v => saveEntity('vehiculos', v0.id, v) }); },
+  'veh-new': () => openForm({ title: 'Nuevo vehículo', fields: camposVeh(), values: { tipo: 'coche' }, onSubmit: v => saveEntity('vehiculos', null, conFechaKm(v, null)) }),
+  'veh-edit': el => { const v0 = S.vehiculos.find(x => x.id === el.dataset.id); openForm({ title: 'Editar vehículo', fields: camposVeh(), values: v0, onSubmit: v => saveEntity('vehiculos', v0.id, conFechaKm(v, v0)) }); },
+  'veh-km': el => { const v0 = S.vehiculos.find(x => x.id === el.dataset.id);
+    openForm({ title: `Kilómetros · ${v0.nombre}`, intro: v0.km ? `<div class="small muted" style="margin-bottom:8px">Última lectura: ${fmtNum(v0.km, 0)} km${v0.fecha_km ? ` el ${fmtDate(v0.fecha_km)}` : ''}</div>` : '',
+      fields: [{ name: 'km', label: 'Kilómetros que marca hoy', type: 'int', required: true }, { name: 'fecha_km', label: 'Fecha', type: 'date' }], values: { km: v0.km, fecha_km: todayISO() },
+      onSubmit: async x => {
+        if (num(v0.km) && num(x.km) < num(v0.km) && !(await confirmDlg(`Pones menos km (${fmtNum(x.km, 0)}) que la última lectura (${fmtNum(v0.km, 0)}). ¿Guardar igualmente?`, 'Guardar', false))) throw new Error('No se ha guardado');
+        const nuevo = { km: x.km, fecha_km: x.fecha_km || todayISO() };
+        // Primera lectura sin punto de partida: los km anteriores sirven de inicio
+        if (!num(v0.km_inicial) && num(v0.km) && num(v0.km) < num(x.km)) Object.assign(nuevo, { km_inicial: v0.km, fecha_km_inicial: v0.fecha_km || null });
+        if (nuevo.km_inicial && !nuevo.fecha_km_inicial) { delete nuevo.km_inicial; delete nuevo.fecha_km_inicial; }
+        await saveEntity('vehiculos', v0.id, nuevo);
+      } }); },
   'veh-del': async el => { const v = S.vehiculos.find(x => x.id === el.dataset.id); if (!(await confirmDlg(`¿Eliminar <b>${esc(v.nombre)}</b>? También se borrará su historial de mantenimiento.`, 'Eliminar'))) return; await withSaving(null, async () => { await DB.remove('vehiculos', v.id); await Promise.all([reloadTable('vehiculos'), S.missing.has('mantenimientos') ? null : reloadTable('mantenimientos')]); }, 'Eliminado'); render(); },
   'mant-new': el => { const v = S.vehiculos.find(x => x.id === el.dataset.id);
     openForm({ title: `Mantenimiento · ${v.nombre}`, fields: FIELDS_MANT, values: { fecha: todayISO(), tipo: 'revision', km: v.km || null }, onSubmit: x => guardarMant(null, { ...x, vehiculo_id: v.id }) }); },

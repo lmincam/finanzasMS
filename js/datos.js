@@ -108,6 +108,8 @@ async function loadAll() {
     S.v10 = await DB.tieneColumna('posiciones', 'participaciones');
     S.v11 = await DB.tieneColumna('inmuebles', 'ccaa');
     S.v12 = await DB.tieneColumna('seguros', 'capital_contenido');
+    S.v13 = await DB.tieneColumna('movimientos', 'etiquetas');
+    S.v14 = await DB.tieneColumna('vehiculos', 'km_inicial');
     tables.forEach((t, i) => { if (t !== 'ajustes') S[t] = res[i]; });
     const regla = res[7].find(r => r.clave === 'regla_nomina');
     if (regla && regla.valor) { S.ajustes.nomina_dias = num(regla.valor.dias) || 5; S.ajustes.nomina_umbral = num(regla.valor.umbral); S.ajustes.mes_nomina = regla.valor.mes_nomina !== false; }

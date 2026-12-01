@@ -122,7 +122,7 @@ function renderCuentas() {
         <div class="mf-mes"><button class="btn ghost" data-action="mf-mes-shift" data-d="-1" aria-label="Mes anterior" ${S.movFilter.mes ? '' : 'disabled'}>‹</button><button type="button" class="mpick" data-action="mf-mes-pick">${S.movFilter.mes ? ymLabel(S.movFilter.mes) + (mesNominaActivo() ? (r => `<small class="mf-rango">${r[1] ? `${fmtDate(r[0]).slice(0, 5)} – ${fmtDate(r[1]).slice(0, 5)}` : `desde el ${fmtDate(r[0]).slice(0, 5)}`}</small>`)(rangoMesMov(S.movFilter.mes)) : '') : 'Todos los meses'}</button><button class="btn ghost" data-action="mf-mes-shift" data-d="1" aria-label="Mes siguiente" ${S.movFilter.mes ? '' : 'disabled'}>›</button></div>
         <select id="mf-cuenta">${accOpts(S.movFilter.cuenta, { empty: 'Todas las cuentas', soloActivas: false })}</select>
         <select id="mf-tipo"><option value="">Todos los tipos</option>${Object.entries(TIPO_MOV).map(([k, l]) => `<option value="${k}" ${S.movFilter.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <input class="q" id="mf-q" type="search" placeholder="Buscar concepto…" value="${esc(S.movFilter.q)}">
+        <input class="q" id="mf-q" type="search" placeholder="Buscar concepto o #etiqueta…" value="${esc(S.movFilter.q)}">
       </div>
       <div id="mov-list"></div>
     </div>`;
@@ -134,7 +134,7 @@ function filteredMovs() {
   // Con un mes elegido se muestra su mes de nómina (de la nómina al día antes de la siguiente). Orden: lo más reciente arriba (o al revés con el botón ⇅)
   const asc = S.movOrden === 'asc', rango = f.mes ? rangoMesMov(f.mes) : null;
   return S.movimientos.filter(m => (!rango || (m.fecha >= rango[0] && (!rango[1] || m.fecha <= rango[1]))) && (!f.cuenta || m.cuenta_id === f.cuenta) && (!f.tipo || m.tipo === f.tipo) &&
-    (!q || normText(`${m.concepto} ${m.notas || ''}`).includes(q)))
+    (!q || normText(`${m.concepto} ${m.notas || ''} ${etiquetasDe(m).map(t => '#' + t).join(' ')}`).includes(q)))
     .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.tipo === 'ingreso') !== (b.tipo === 'ingreso') ? (a.tipo === 'ingreso' ? -1 : 1) : String(a.created_at).localeCompare(String(b.created_at))) * (asc ? 1 : -1));
 }
 /** Primer y último día del mes de nómina ym. Si la nómina que lo cierra aún no ha llegado, no tiene último día (null):
@@ -175,6 +175,7 @@ function movRow(m) {
   if (S.v6 && num(m.a_cobrar) > 0) { const i = infoCompartido(m); tags.push(`<span class="badge ${i.pendiente > 0.01 ? 'amber' : 'green'}">👥 ${i.pendiente > 0.01 ? `te deben ${fmtEUR(i.pendiente)}` : 'cobrado'}</span>`); }
   if (!isT && ymOf(m.mes_imputacion) !== ymOf(m.fecha)) tags.push(`<span class="badge blue">→ ${ymLabel(ymOf(m.mes_imputacion), true)}</span>`);
   if (!isT && !m.categoria_id) tags.push('<span class="badge amber">sin categoría</span>');
+  for (const t of etiquetasDe(m)) tags.push(`<span class="badge etq">#${esc(t)}</span>`);
   if (Calc.fueraDeSaldo(m)) tags.push(`<span class="badge red" title="Lo apuntaste después de conciliar ${esc(cta ? cta.nombre : 'la cuenta')} y tiene fecha anterior: no suma al saldo. Ábrelo desde la tarjeta de la cuenta para contarlo.">no suma al saldo</span>`);
   return `<div class="mv" data-action="mov-edit" data-id="${m.id}" role="button" tabindex="0">
     ${iconoMovimiento(m)}
@@ -193,6 +194,7 @@ function abrirMenuMov(m) {
   if (S.v6 && imp > 0 && m.tipo !== 'transferencia' && !m.reembolso_de) ops.push(op('mov-reembolso', '↩', 'Es la devolución de un gasto (Bizum…)'));
   if (S.v6 && m.reembolso_de) ops.push(op('mov-desvincular', '⛓', 'Quitar vínculo con el gasto'));
   if (Math.abs(imp) >= 0.02 && m.origen !== 'auto') ops.push(op('mov-dividir', '✂️', 'Dividir en varias categorías'));
+  if (S.v13 && m.tipo !== 'transferencia') ops.push(op('mov-etiquetas', '🏷', etiquetasDe(m).length ? `Etiquetas: ${etiquetasDe(m).map(t => '#' + esc(t)).join(' ')}` : 'Añadir etiquetas'));
   ops.push(op('mov-icono', '🎨', 'Icono de este comercio'));
   ops.push(op('mov-hist', '🕘', 'Ver historial de cambios'));
   ops.push(op('mov-del', '🗑', 'Eliminar'));
@@ -216,6 +218,8 @@ async function guardarMovimiento(d, orig) {
     cuenta_contraria_id: isT ? d.cuenta_contraria_id : null,
     transfer_id: isT ? ((orig && orig.transfer_id) || uuid()) : null
   };
+  // Etiquetas: solo si el formulario las trae (el registro rápido no las toca)
+  if (S.v13 && d.etiquetas !== undefined) { const l = parseEtiquetas(d.etiquetas); main.etiquetas = l.length ? l : null; }
   const counterpart = () => ({
     cuenta_id: main.cuenta_contraria_id, cuenta_contraria_id: main.cuenta_id, fecha: main.fecha, mes_imputacion: main.mes_imputacion,
     concepto: main.concepto, notas: main.notas, importe: -main.importe, tipo: 'transferencia', subtipo_transferencia: main.subtipo_transferencia,
@@ -321,11 +325,12 @@ function openMovEdit(mv) {
     { name: 'mes', label: 'Mes de imputación', type: 'month', cls: 'only-nt', hint: 'Mes al que computa en presupuestos y KPIs' },
     { name: 'cuenta_contraria_id', label: 'Cuenta contraria', type: 'rawselect', html: v => accOpts(v, { empty: '— Selecciona —', soloActivas: false }), cls: 'only-t' },
     { name: 'subtipo_transferencia', label: 'Naturaleza de la transferencia', type: 'select', options: Object.entries(SUBTIPO).map(([v, l]) => ({ v, l })), cls: 'only-t' },
+    ...campoEtiquetas(),
     { name: 'notas', label: 'Notas / concepto original del banco', type: 'textarea', full: true }
   ];
   const puedeDividir = Math.abs(num(mv.importe)) >= 0.02 && mv.origen !== 'auto';
   const f = openForm({
-    title: 'Editar movimiento', fields, values: { ...mv, mes: ymOf(mv.mes_imputacion) },
+    title: 'Editar movimiento', fields, values: { ...mv, mes: ymOf(mv.mes_imputacion), etiquetas: etiquetasDe(mv).join(', ') },
     intro: puedeDividir ? '<button type="button" class="btn sm ghost mf-dividir" style="margin:-4px 0 10px">✂️ Dividir en varias categorías</button>' : '',
     onSubmit: vals => guardarMovimiento(vals, mv),
     onMount: form => {
@@ -333,6 +338,7 @@ function openMovEdit(mv) {
       if (bd) bd.addEventListener('click', () => { f.close(); abrirDividir(mv); });
       const t = () => { const isT = form.elements.tipo.value === 'transferencia'; $$('.only-t', form).forEach(x => x.style.display = isT ? '' : 'none'); $$('.only-nt', form).forEach(x => x.style.display = isT ? 'none' : ''); };
       form.elements.tipo.addEventListener('change', t); t();
+      montarCampoEtiquetas(form);
     }
   });
 }

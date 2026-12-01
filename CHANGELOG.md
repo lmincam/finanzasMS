@@ -1,5 +1,17 @@
 # Historial de versiones
 
+## 5.46.0 — 01/12/2026 · Comparar periodos, mi inflación, coste por km y etiquetas
+> **Base de datos:** ejecuta entero `sql/esquema_completo.sql` (bloque 18: etiquetas en movimientos y km de los vehículos).
+> **IPC:** lanza una vez en GitHub *Actions › IPC (INE) › Run workflow*; después se actualiza solo cada viernes.
+- **Etiquetas en los movimientos** (#vacaciones, #coche, #bautizo…), aparte de la categoría. Se ponen al editar un movimiento (con las ya usadas para tocar) o desde el menú ⋯ › Etiquetas. Salen en la lista y se pueden buscar escribiendo #etiqueta.
+  - Inicio: recuadro «Etiquetas» con lo gastado por cada etiqueta en el mes o periodo elegido (descontando lo devuelto por Bizum). Al tocar una, sus movimientos (del periodo o de todos los meses) y opción de renombrarla.
+- **Análisis › Comparar**: un mes, un trimestre o un año frente al anterior o frente al mismo del año pasado. Ingresos, gastos y balance, lo que más ha cambiado y cada categoría con sus subcategorías. Si el periodo está en curso, compara solo hasta el mismo punto.
+- **Análisis › Mi inflación**: vuestro IPC (el IPC del INE de cada grupo ponderado con lo que de verdad gastáis), frente al IPC oficial, cuántos euros al año os cuesta la subida de precios y, cuando haya historial de hace un año, cuánto ha cambiado vuestro gasto grupo a grupo. Hipoteca, préstamos e impuestos no cuentan (el IPC tampoco). Sin datos del INE se puede escribir el IPC a mano.
+  - Nueva tarea de GitHub `ipc.yml` (scripts/ipc.mjs): descarga del INE la tasa anual nacional, general y por grupos, encadenando la base 2021 y la nueva base 2025.
+- **Vehículos › Coste por km**: combustible, seguro, ITV, taller, impuesto y otros entre los km recorridos, con su reparto y el coste con depreciación.
+  - Repostajes y otros gastos: los movimientos con la etiqueta del vehículo (por defecto, su nombre: #coche). ITV y taller salen del libro de mantenimiento (sin contar dos veces el mismo pago); seguro e impuesto anuales se prorratean.
+  - Botón «Km» para apuntar los km de hoy; en la ficha, los km y la fecha de cuando empezaste a llevar la cuenta.
+
 ## 5.45.2 — 01/12/2026
 - Selector de fechas: el año arranca en el año en curso y ofrece solo 10 años arriba y abajo (más el de la fecha guardada si queda fuera). «Otro año…» abre el rango amplio para fechas antiguas o muy futuras.
 

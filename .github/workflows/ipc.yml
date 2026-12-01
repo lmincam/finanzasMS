@@ -1,0 +1,27 @@
+# IPC del INE → Supabase (ajustes.ipc), para Análisis › Mi inflación (tu inflación personal frente al IPC).
+# API pública del INE, sin clave. Usa los mismos secretos que la tarea de precios: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY.
+name: IPC (INE)
+
+on:
+  schedule:
+    - cron: '23 6 * * 5'      # viernes por la mañana (el INE publica el IPC a mediados de mes)
+  workflow_dispatch: {}       # botón "Run workflow" para lanzarlo a mano
+
+permissions:
+  contents: read
+
+jobs:
+  ipc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Descargar el IPC
+        run: node scripts/ipc.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}

@@ -133,6 +133,7 @@ function renderDashboard() {
 
     <div class="card top-card"><div class="card-head"><h3>Mayores gastos</h3><span class="sub">Sin gastos fijos</span></div>
       <div class="top-list">${topGastos.length ? topGastos.slice(0, 5).map(({ m, bruto, dev, pend, neto }) => `<div class="it" data-action="mov-edit" data-id="${m.id}" style="cursor:pointer">${iconoMovimiento(m)}<div class="c"><b>${esc(m.concepto || '—')}</b><div class="small muted">${fmtDate(m.fecha)} · ${esc(catName(m.categoria_id) || 'Sin categoría')}</div></div><div class="top-imp"><div class="num neg">${fmtEUR(-neto)}</div>${dev || pend ? `<div class="top-dev" title="Pagaste ${esc(fmtEUR(bruto))}">de ${fmtEUR(bruto, 0)} · ↩ ${fmtEUR(dev + pend, 0)}${pend ? ' (por cobrar)' : ''}</div>` : ''}</div></div>`).join('') : '<div class="empty">—</div>'}</div></div>
+    ${renderEtiquetasCard(months)}
     </div>
 `;
 

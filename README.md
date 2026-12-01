@@ -27,6 +27,7 @@ js/
   alertas.js          Motor de alertas y consejos del Dashboard
   dashboard.js        Pestaña Dashboard
   cuentas.js          Pestaña Cuentas y movimientos + registro rápido
+  etiquetas.js        Etiquetas de movimientos (recuadro en Inicio, campo al editar)
   compartidos.js      Gastos compartidos y reembolsos (Bizum)
   reglas.js           Motor de reglas de categorización (predefinidas + aprendidas)
   importador.js       Importador de extractos de Unicaja
@@ -35,6 +36,8 @@ js/
   inversiones.js      Pestaña Inversiones (global + detalle, posiciones, aportaciones periódicas)
   inmuebles.js        Pestaña Inmuebles (precio de venta actualizado con el INE cada trimestre)
   futuro.js           Proyección, independencia financiera e inflación
+  comparar.js         Análisis › Comparar periodos (mes, trimestre, año)
+  inflacion.js        Análisis › Mi inflación (vuestro IPC frente al del INE)
   deudas.js           Pestaña Deudas (vista general + detalle, simulador, amortizaciones)
   pertenencias.js     Inventario de cada vivienda (no suma al neto) y comprobación del seguro de hogar
   seguros.js          Pestaña Seguros
