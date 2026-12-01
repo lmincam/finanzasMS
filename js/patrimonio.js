@@ -92,6 +92,28 @@ function renderResumenPatrimonio() {
 
 Views.patrimonio = renderResumenPatrimonio;
 
+/* Móvil: «Lo que tenéis» crece (filas más altas y letra algo mayor) hasta quedar justo encima de la barra de abajo,
+   con un pequeño margen, igual que Liquidez y Patrimonio en Inicio. */
+const PZ_MARGEN = 10, PZ_MAX_FILA = 80;
+function ajustarPatrimonioMovil() {
+  const lista = document.querySelector('#tab-patrimonio .pz-cols > .pz-list'), bn = $('#bottomnav');
+  if (!lista) return;
+  const filas = [...lista.querySelectorAll('.pz-row')];
+  lista.classList.remove('pz-grande'); filas.forEach(f => { f.style.minHeight = ''; });
+  if (S.tab !== 'patrimonio' || !bn || !bn.offsetHeight || !filas.length) return;
+  const limite = () => (window.innerHeight - bn.offsetHeight) - PZ_MARGEN, fondo = () => lista.getBoundingClientRect().bottom + window.scrollY;
+  if (limite() - fondo() < filas.length * 8) return;          // apenas sobra sitio: se deja como está
+  lista.classList.add('pz-grande');                            // letra e iconos algo mayores
+  const hueco = limite() - fondo();
+  if (hueco < 0) { lista.classList.remove('pz-grande'); return; }
+  const extra = Math.min(PZ_MAX_FILA, hueco / filas.length);
+  filas.forEach(f => { f.style.minHeight = (f.offsetHeight + extra) + 'px'; });
+  // Corrección final por redondeos (en la última fila)
+  const resto = limite() - fondo(), ult = filas[filas.length - 1];
+  if (Math.abs(resto) > 0.5 && extra < PZ_MAX_FILA) ult.style.minHeight = Math.max(0, parseFloat(ult.style.minHeight) + resto) + 'px';
+}
+window.addEventListener('resize', debounce(() => { if (S.tab === 'patrimonio') ajustarPatrimonioMovil(); }, 150));
+
 /* Barra de composición: al tocar un tramo (o su leyenda) se ve su % y su importe sobre lo que tenéis */
 Actions['pz-seg'] = el => {
   const hero = el.closest('.pz-hero'), box = hero.querySelector('.pz-sel'), i = el.dataset.i;

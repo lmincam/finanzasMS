@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.51.1 — 01/12/2026
+- Patrimonio (móvil): «Lo que tenéis» se agranda (filas más altas, letra e iconos algo mayores) hasta quedar justo encima de la barra de abajo, con un pequeño margen, como Liquidez y Patrimonio en Inicio. Se ajusta solo a cada pantalla.
+
 ## 5.51.0 — 01/12/2026
 - Patrimonio › Resumen: cada fila dice en una sola línea corta lo que hay dentro (nº de cuentas y colchón, rentabilidad de las inversiones, el inmueble, los vehículos, la cuota y hasta cuándo, nº de pólizas…).
 - Patrimonio: fuera «Lo que tenéis / Lo que debéis / Endeudamiento» de arriba (ya está desglosado debajo). La barra y sus % siguen igual.

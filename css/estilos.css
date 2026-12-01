@@ -1803,3 +1803,10 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 /* ===== v5.50.1 · Patrimonio sin menú de pestañas: «‹ Resumen» dentro de cada apartado ===== */
 .sub-volver{display:flex;align-items:center;gap:10px}
 .sub-volver .sub-act{font-weight:700;font-size:14px;color:var(--txt)}
+
+/* ===== v5.51.1 · Patrimonio (móvil): «Lo que tenéis» llega hasta la barra de abajo ===== */
+.pz-list.pz-grande .pz-row .pz-ico{width:40px;height:40px}.pz-list.pz-grande .pz-row .pz-ico .i{width:21px;height:21px}
+.pz-list.pz-grande .pz-rt{font-size:16px}
+.pz-list.pz-grande .pz-rs{font-size:13px}
+.pz-list.pz-grande .pz-rv b{font-size:18px}
+.pz-list.pz-grande .pz-lh{font-size:14px}.pz-list.pz-grande .pz-lh b{font-size:17px}

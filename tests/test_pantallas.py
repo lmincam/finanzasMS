@@ -241,3 +241,15 @@ def test_patrimonio_resumen_conciso(app):
     for t in a.page.locator('.pz-rs').all_inner_texts():
         assert len(t) <= 45 and '\n' not in t, t
     assert 'Coche y Autocaravana' in a.texto('.pz-box[data-k="vehiculos"]')
+
+
+def test_patrimonio_movil_lo_que_teneis_hasta_la_barra(navegador):
+    """Móvil: «Lo que tenéis» crece hasta quedar justo encima de la barra de abajo, con un pequeño margen."""
+    from conftest import _abrir
+    for ancho, alto in ((440, 956), (390, 844)):
+        page, errores = _abrir(navegador, ancho, alto)
+        page.evaluate("S.tab = 'patrimonio'; render()"); page.wait_for_timeout(300)
+        hueco = page.evaluate("""(() => { const l = document.querySelector('#tab-patrimonio .pz-cols > .pz-list'), bn = document.querySelector('#bottomnav');
+          return bn.getBoundingClientRect().top - l.getBoundingClientRect().bottom; })()""")
+        assert 6 <= hueco <= 14, (ancho, hueco)
+        page.close(); assert not errores
