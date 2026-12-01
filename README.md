@@ -39,6 +39,8 @@ js/
   inmuebles.js        Pestaña Inmuebles (precio de venta actualizado con el INE cada trimestre)
   futuro.js           Proyección, independencia financiera e inflación
   comparar.js         Análisis › Comparar periodos (mes, trimestre, año)
+  estadisticas.js     Análisis › Estadísticas por día, semana, mes o año
+  calculadoras.js     Futuro › Calculadoras (todas las calculadoras y simuladores)
   inflacion.js        Análisis › Mi inflación (vuestro IPC frente al del INE)
   deudas.js           Pestaña Deudas (vista general + detalle, simulador, amortizaciones)
   pertenencias.js     Inventario de cada vivienda (no suma al neto) y comprobación del seguro de hogar

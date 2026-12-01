@@ -8,7 +8,7 @@
    En Inicio solo aparece una línea con la puntuación (enlaza aquí).
    ===================================================================== */
 
-const AN_SECC = [['salud', '💚 Salud financiera'], ['comparar', '⚖️ Comparar'], ['inflacion', '📈 Mi inflación'], ['comercios', '🏪 Comercios'], ['hijos', '👶 Hijos']];
+const AN_SECC = [['salud', '💚 Salud financiera'], ['estadisticas', '📊 Estadísticas'], ['comparar', '⚖️ Comparar'], ['inflacion', '📈 Mi inflación'], ['comercios', '🏪 Comercios'], ['hijos', '👶 Hijos']];
 const nAn = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 const anCfg = (k, def) => { const r = (S.ajustesRows || []).find(x => x.clave === k); return r && r.valor !== undefined && r.valor !== null ? r.valor : def; };
 async function anGuardar(k, valor) {
@@ -277,10 +277,11 @@ document.addEventListener('change', e => { if (e.target.closest && e.target.clos
 /* ---------------- Vista ---------------- */
 function renderAnalisis() {
   const el = $('#tab-analisis'); if (!el) return;
-  const s = AN_SECC.some(x => x[0] === S.anSec) ? S.anSec : 'salud', body = { salud: seccionSalud, comparar: seccionComparar, inflacion: seccionInflacion, comercios: seccionComercios, hijos: seccionHijos }[s]();
+  const s = AN_SECC.some(x => x[0] === S.anSec) ? S.anSec : 'salud', body = { salud: seccionSalud, estadisticas: seccionEstadisticas, comparar: seccionComparar, inflacion: seccionInflacion, comercios: seccionComercios, hijos: seccionHijos }[s]();
   el.innerHTML = `<div class="section-head"><div><h2>Análisis</h2></div><button class="btn sm" data-action="informe-pdf">📄 Informe PDF</button></div>
     <div class="an-pills">${AN_SECC.map(([k, l]) => `<button class="${k === s ? 'on' : ''}" data-action="an-sec" data-k="${k}">${l}</button>`).join('')}</div>${body}`;
   if (s === 'inflacion') graficoInflacion();
+  if (s === 'estadisticas') graficoEstadisticas();
 }
 Views.analisis = renderAnalisis;
 

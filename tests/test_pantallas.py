@@ -69,7 +69,7 @@ def test_navegacion_movil(movil):
     a.page.click('#bottomnav [data-action="sec"][data-sec="movimientos"]'); a.page.wait_for_timeout(200)
     assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Movimientos', 'Presupuestos', 'Te deben']
     a.page.click('#bottomnav [data-action="sec"][data-sec="planificar"]'); a.page.wait_for_timeout(200)
-    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Vencimientos', 'Metas y previsión', 'Proyección', 'Simuladores', 'Notas']
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Vencimientos', 'Metas y previsión', 'Proyección', 'Calculadoras', 'Notas']
     assert 'Futuro' in a.texto('#bottomnav')
     # Menú «+» y buscador «Ir a…»
     a.page.click('#bottomnav .bn-plus'); a.page.wait_for_timeout(150)

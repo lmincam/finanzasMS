@@ -63,7 +63,7 @@ function render() {
 }
 
 Object.assign(Actions, {
-  tab: el => { closeMenu(); if (el.dataset.tab !== S.tab) { S.invSim = false; S.invSel = null; } S.tab = el.dataset.tab; history.replaceState(null, '', '#' + S.tab); render(); window.scrollTo({ top: 0 }); },
+  tab: el => { closeMenu(); if (el.dataset.tab !== S.tab) { S.invSim = false; S.invSel = null; if (S.tab === 'simuladores') S.calc = null; } S.tab = el.dataset.tab; history.replaceState(null, '', '#' + S.tab); render(); window.scrollTo({ top: 0 }); },
   sec: el => { const x = SECCIONES.find(s => s.k === el.dataset.sec); if (!x) return;
     const destino = x.k === seccionDe(S.tab).k ? x.tabs[0] : (S.ultimaSub[x.k] || x.tabs[0]);
     if (x.k === 'inicio') { S.dashCal = false; S.dashDet = null; S.dashCierre = null; }

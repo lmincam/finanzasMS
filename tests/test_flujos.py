@@ -468,9 +468,11 @@ def test_analisis_salud_comercios_hijos_simuladores(app):
         assert txt in a.texto('#tab-analisis')
     a.ir('simuladores')
     assert 'Mercadona' in a.ev("analisisComercios(12).map(o => o.n).join(',')")
+    a.page.click('.calc-card[data-k="amort"]'); a.page.wait_for_timeout(150)
     assert 'intereses ahorrados' in a.texto('.sm-res')
     for k, txt in [('coche', 'Cuota'), ('jornada', 'Balance mensual'), ('casa2', 'Hipoteca')]:
-        a.page.click(f'.sm-pills [data-k="{k}"]'); a.page.wait_for_timeout(150)
+        a.page.click('[data-action="calc-volver"]'); a.page.wait_for_timeout(100)
+        a.page.click(f'.calc-card[data-k="{k}"]'); a.page.wait_for_timeout(150)
         assert txt in a.texto('.sm-res') and 'NaN' not in a.texto('.sm-res')
     a.ir('dashboard')
     assert a.page.locator('.an-mini').count() == 1

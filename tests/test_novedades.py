@@ -173,3 +173,52 @@ def test_nombre_de_la_app_en_movil(movil):
     assert caja['b2']['height'] < 26 and caja['b2']['top'] > caja['b1']['top']
     assert caja['ojo']['right'] <= 390 and a.ev("document.querySelector('.topbar').scrollWidth <= document.querySelector('.topbar').clientWidth + 1")
     assert a.ev("getComputedStyle(document.querySelector('.topbar .b2')).whiteSpace") == 'nowrap'
+
+
+# ---------------- v5.48 ----------------
+def test_estadisticas_dia_semana_mes_anio(app):
+    a = app
+    assert a.ev("lunesDe('2026-12-03')") == '2026-11-30' and a.ev("lunesDe('2026-11-30')") == '2026-11-30'
+    a.ev("S.anSec = 'estadisticas'; S.est = { g: 'mes', ref: '2026-11' }; S.tab = 'analisis'; render()"); a.page.wait_for_timeout(200)
+    t = a.texto('#tab-analisis')
+    assert 'Noviembre 2026' in t and 'frente al mes anterior' in t and 'Gasto por categoría' in t and 'Mayores gastos' in t
+    T = a.ev("(() => { const T = totalesEst('semana'); const o = T.get('2026-11-02'); return o ? [o.gas, o.ing] : null; })()")
+    assert T is not None and T[0] > 0                       # semana del lunes 2 al domingo 8 de noviembre
+    for g in ('dia', 'semana', 'anio'):
+        a.page.click(f'[data-action="est-g"][data-k="{g}"]'); a.page.wait_for_timeout(150)
+        t = a.texto('#tab-analisis'); assert 'NaN' not in t and 'undefined' not in t
+    a.ev("S.est = { g: 'semana', ref: '2026-11-02' }; render()"); a.page.wait_for_timeout(150)
+    assert 'Semana del 02/11 al 08/11' in a.texto('#tab-analisis')
+    a.page.click('[data-action="est-shift"][data-d="1"]'); a.page.wait_for_timeout(150)
+    assert a.ev("S.est.ref") == '2026-11-09'
+
+
+def test_calculadoras(app):
+    a = app
+    a.ir('simuladores')
+    assert a.ev("TABS.find(t => t[0] === 'simuladores')[1]") == 'Calculadoras'
+    ks = a.ev("CALCS.map(c => c.k)")
+    assert a.page.locator('.calc-card').count() == len(ks) >= 18
+    for k in ks:
+        a.ev(f"S.calc = '{k}'; render()"); a.page.wait_for_timeout(120)
+        t = a.texto('#tab-simuladores')
+        assert 'NaN' not in t and 'Infinity' not in t and 'undefined' not in t, k
+    # Hipoteca: 150.000 € al 2,5 % a 25 años → 672,93 €/mes
+    a.ev("S.calc = 'hipoteca'; render()"); a.page.wait_for_timeout(120)
+    assert '672,93' in a.texto('#calc-res')
+    a.page.fill('#c-h-cap', '100000'); a.page.wait_for_timeout(150)
+    assert '448,62' in a.texto('#calc-res')
+    assert a.ev("JSON.parse(localStorage.getItem('pf_calc'))['h-cap']") == '100000'
+    # Financiar: 1.200 € en 12 cuotas de 105 € → TAE ≈ 9,4 %
+    assert abs(a.ev("taeDe(tirMensual(1200, 105, 12))") - 0.0938) < 0.003
+    # Volver y el préstamo con su simulador
+    a.page.click('[data-action="calc-volver"]'); a.page.wait_for_timeout(100)
+    a.page.click('.calc-card[data-k="prestamo"]'); a.page.wait_for_timeout(150)
+    a.page.fill('#sim-imp', '5000'); a.page.click('[data-action="deu-sim"]'); a.page.wait_for_timeout(200)
+    assert 'Ahorro en intereses' in a.texto('#tab-simuladores')
+    # Interés compuesto con su pantalla de siempre y «volver» a Calculadoras
+    a.ev("S.calc = 'interes'; render()"); a.page.wait_for_timeout(150)
+    assert a.page.locator('#tab-simuladores [data-action="calc-volver"]').count() == 1 and a.page.locator('#sic-res').count() == 1
+    # Al salir de la pestaña y volver, se ve el panel
+    a.ev("Actions.tab({ dataset: { tab: 'dashboard' } })"); a.ev("Actions.tab({ dataset: { tab: 'simuladores' } })"); a.page.wait_for_timeout(150)
+    assert a.page.locator('.calc-card').count() == len(ks)

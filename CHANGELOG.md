@@ -1,5 +1,15 @@
 # Historial de versiones
 
+## 5.48.0 — 01/12/2026 · Estadísticas y Calculadoras
+- **Análisis › 📊 Estadísticas**: ingresos, gastos y balance por **día, semana, mes o año**, frente al periodo anterior. Gasto medio de los últimos periodos y cuánto se aleja el elegido, gráfico de los últimos 14 días, 12 semanas, 12 meses o 5 años (tocar una barra la elige), gasto por categoría frente al anterior y mayores gastos. Las semanas van de lunes a domingo; mes y año, por mes de nómina.
+- **Futuro › Calculadoras** (antes «Simuladores»): todas las calculadoras en un panel por temas. Las que pueden arrancan con vuestros datos, recuerdan lo que escribes y tienen «↺ Valores iniciales».
+  - Préstamos y vivienda: hipoteca o préstamo (cuota, intereses y año a año), ¿cuánto me pueden prestar?, amortizar uno de mis préstamos (el simulador de Deudas), amortizar o invertir, orden para pagar deudas (avalancha o bola de nieve), ¿alquilar o comprar? y segundo hogar.
+  - Ahorro e inversión: interés compuesto, meta de ahorro e independencia financiera.
+  - Vuestra economía: fondo de emergencia, regla 50/30/20 (con vuestro reparto real), reducir ingresos e inflación.
+  - Día a día: cambiar de coche, ¿pagar a plazos? (TAE real de una financiación), horas de trabajo y TIN ↔ TAE.
+  - Cada calculadora se encuentra también con el buscador (🔍).
+- Móvil: la cabecera se ajusta para que «Miñán Sánchez» quepa entero también en pantallas estrechas.
+
 ## 5.47.1 — 01/12/2026
 - Todo lo que se puede pulsar (tarjetas de Salud financiera y Fondo de emergencia, filas, recuadros…) muestra la mano al pasar el ratón.
 - Banco conectado: los movimientos se llaman igual que en el banco, sin el «/TXT/» que añade Enable Banking. Los ya importados se corrigen solos al abrir la app, y las reglas aprendidas con ese prefijo también.

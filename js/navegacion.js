@@ -1,7 +1,7 @@
 /* =====================================================================
    Navegación intuitiva
    - Pestañas propias para lo que antes estaba escondido: Calendario, Cierre de mes,
-     Te deben (Bizum pendientes) y Simuladores.
+     Te deben (Bizum pendientes). Las calculadoras están en calculadoras.js.
    - «+»: menú de acciones rápidas (gasto, ingreso, transferencia, importar, vencimiento…).
    - «Ir a…» (lupa o Ctrl/⌘ K): buscador de cualquier pantalla o acción de la app.
    ===================================================================== */
@@ -22,11 +22,6 @@ Views.pendientes = () => {
   $('#tab-pendientes').innerHTML = `<div class="section-head"><div><h2>Te deben</h2><div class="small muted">Gastos compartidos pendientes de cobro (Bizum, cenas, regalos a medias…)</div></div></div>
     ${html || `<div class="card"><div class="empty">✓ Nadie os debe nada ahora mismo.<br><br>Para apuntar un gasto a medias: en Movimientos, toca el gasto → <b>Compartir</b>. Cuando llegue el Bizum, el importador os propondrá asignarlo.</div></div>`}`;
 };
-Views.simuladores = () => {
-  $('#tab-simuladores').innerHTML = `<div class="section-head"><div><h2>Simuladores</h2><div class="small muted">Decidid con números antes de dar el paso</div></div></div>${seccionSimul()}`;
-  recalcSim();
-};
-
 /* ---------- Menú «+» ---------- */
 const MENU_MAS = [
   ['− Gasto', 'Lo que habéis pagado', { action: 'quick-open', tipo: 'gasto' }],
@@ -63,6 +58,7 @@ function destinosIrA() {
     ['Fondo de emergencia', 'fondo emergencia colchón meses', { action: 'fe-info' }],
     ['Salud financiera', 'salud puntuacion nota', { tab: 'analisis', sec: 'salud' }],
     ['Comercios donde más gastáis', 'comercios tiendas supermercado', { tab: 'analisis', sec: 'comercios' }],
+    ['Estadísticas por día, semana, mes o año', 'estadisticas dia semana mes año semanal diario gasto', { tab: 'analisis', sec: 'estadisticas' }],
     ['Comparar periodos', 'comparar mes año pasado trimestre anterior evolucion categorias', { tab: 'analisis', sec: 'comparar' }],
     ['Mi inflación frente al IPC', 'inflacion ipc precios subida vida cesta', { tab: 'analisis', sec: 'inflacion' }],
     ['Coste por km de los vehículos', 'coste km kilometro coche gasolina combustible vehiculo', { tab: 'vehiculos' }],
@@ -76,12 +72,13 @@ function destinosIrA() {
     ['Calendario del iPhone (.ics)', 'calendario iphone ics avisos', { action: 'venc-ics' }],
   ];
   for (const [t, k, ir] of ex) out.push({ t, k, ir });
+  if (typeof CALCS !== 'undefined') for (const c of CALCS) out.push({ t: `Calculadora: ${c.t}`, k: `calculadora simulador ${c.t} ${c.d}`, ir: { tab: 'simuladores', calc: c.k, sec: null } });
   for (const c of S.cuentas.filter(x => x.activa !== false)) out.push({ t: `Cuenta: ${c.nombre}`, k: `cuenta ${c.nombre}`, ir: { tab: 'cuentas' } });
   return out;
 }
 const nIr = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function irA(d) {
-  if (d.ir.tab) { if (d.ir.sec) S.anSec = d.ir.sec; Actions.tab({ dataset: { tab: d.ir.tab } }); }
+  if (d.ir.tab) { if (d.ir.sec) S.anSec = d.ir.sec; if (d.ir.tab === 'simuladores') S.calc = d.ir.calc || null; Actions.tab({ dataset: { tab: d.ir.tab } }); }
   else if (Actions[d.ir.action]) Actions[d.ir.action]({ dataset: { tipo: d.ir.tipo || '' } });
 }
 Actions['ir-a'] = () => {
