@@ -320,7 +320,7 @@ def test_selector_fecha_tres_partes(app):
     a.page.click('[data-action="pert-new"]'); a.page.wait_for_timeout(150)
     a.page.select_option('.modal #f_fecha_compra__d', '31')
     a.page.select_option('.modal #f_fecha_compra__d ~ .ds-m', '2')       # febrero: el 31 se ajusta al 28
-    a.page.select_option('.modal #f_fecha_compra__d ~ .ds-y', '1998')
+    a.page.select_option('.modal #f_fecha_compra__d ~ .ds-y', 'otro'); a.page.select_option('.modal #f_fecha_compra__d ~ .ds-y', '1998')
     assert a.page.input_value('.modal [name="fecha_compra"]') == '1998-02-28'
     a.page.click('.modal [name="fecha_compra"] ~ .ds-hoy')
     assert a.page.input_value('.modal [name="fecha_compra"]') == a.ev("todayISO()")

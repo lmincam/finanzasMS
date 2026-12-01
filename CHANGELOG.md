@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.45.2 — 01/12/2026
+- Selector de fechas: el año arranca en el año en curso y ofrece solo 10 años arriba y abajo (más el de la fecha guardada si queda fuera). «Otro año…» abre el rango amplio para fechas antiguas o muy futuras.
+
 ## 5.45.1 — 01/12/2026
 - Aportaciones periódicas: al cambiar el día (o el importe) del plan, la aportación de este mes ya registrada se adapta. Si su nuevo día aún no ha llegado, se quita y se registra sola ese día; si ya pasó, se corrige su fecha e importe.
 - Al borrar una aportación periódica, la app avisa de que ese mes no se volverá a registrar y sugiere cambiar el día del plan si solo era un día equivocado.
