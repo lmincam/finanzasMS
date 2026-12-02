@@ -10,6 +10,14 @@
    Depende de: calculos.js, ui.js, inversiones.js, inmuebles.js, vehiculos.js
    ===================================================================== */
 
+/* Colores de cada apartado (los mismos en el gráfico y en las filas) */
+const PZ_COL = { liquidez: '#0ea5e9', inversiones: '#8b5cf6', inmuebles: '#1e40af', vehiculos: '#f59e0b', pertenencias: '#94a3b8', hipoteca: '#ef4444', prestamos: '#f97316', seguros: '#10b981', evolucion: '#64748b' };
+/** Donut SVG (sin librerías): un arco por apartado, con un pequeño hueco entre ellos. */
+function donutPatrimonio(parts, size = 168, g = 22) {
+  const R = (size - g) / 2, C = 2 * Math.PI * R, tot = sum(parts, p => p[1]) || 1, hueco = parts.length > 1 ? 2 : 0; let off = 0;
+  const arcos = parts.map(p => { const len = Math.max(0, p[1] / tot * C - hueco), a = `<circle r="${R}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="${p[2]}" stroke-width="${g}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(p[0])}: ${fmtEUR(p[1], 0)}</title></circle>`; off += p[1] / tot * C; return a; }).join('');
+  return `<svg viewBox="0 0 ${size} ${size}" class="pz2-svg" role="img" aria-label="Reparto de lo que tenéis"><g transform="rotate(-90 ${size / 2} ${size / 2})"><circle r="${R}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="var(--card2)" stroke-width="${g}"/>${arcos}</g></svg>`;
+}
 function renderResumenPatrimonio() {
   const el = $('#tab-patrimonio');
   const P = Calc.patrimonio();
@@ -38,17 +46,17 @@ function renderResumenPatrimonio() {
   const varMes = prev ? P.neto - num(prev.patrimonio_neto) : null;
 
   const comp = [
-    ['Liquidez', P.liquidez, '#0ea5e9'], ['Inversiones', P.inversiones, '#7c3aed'], ['Inmuebles', P.inmuebles, '#1e3a8a'], ['Vehículos', P.vehiculos, '#f59e0b']
+    ['Liquidez', P.liquidez, PZ_COL.liquidez, 'cuentas'], ['Inversiones', P.inversiones, PZ_COL.inversiones, 'inversiones'], ['Inmuebles', P.inmuebles, PZ_COL.inmuebles, 'inmuebles'], ['Vehículos', P.vehiculos, PZ_COL.vehiculos, 'vehiculos']
   ].filter(c => c[1] > 0);
   const pctA = v => P.activos > 0 ? v / P.activos : 0;
     /** Fila compacta de un apartado: icono, nombre y detalle en una línea, importe y % de lo que tenéis. Toda la fila abre su apartado. */
   // Cada apartado es un recuadro independiente. En el ordenador, además, el desglose (cuentas, inmuebles, préstamos…), hasta 4 líneas.
-  const fila = ({ k, tab, ico, t, v, sub = '', pct = null, cls = '', det = [], datos = [] }) => `
-    <div class="pz-box pz-row ${cls}" data-action="tab" data-tab="${tab}" role="button" tabindex="0" data-k="${k}">
+  const fila = ({ k, tab, ico, t, v, sub = '', pct = null, cls = '', det = [], datos = [], pag = null }) => `
+    <div class="pz-box pz-row ${cls}" data-action="tab" data-tab="${tab}" role="button" tabindex="0" data-k="${k}" style="--pc:${PZ_COL[k] || '#64748b'}">
       <div class="pz-ico">${ico}</div>
       <div class="pz-rm"><div class="pz-rt">${t}</div>${sub ? `<div class="pz-rs">${sub}</div>` : ''}</div>
       ${datos.length ? `<div class="pz-dat">${datos.map(([l, x, c = '']) => `<div><span>${l}</span><b class="${c}">${x}</b></div>`).join('')}</div>` : ''}
-      <div class="pz-rv"><b>${v}</b>${pct !== null && pct > 0 ? `<small>${fmtPct(pct, 0)}<span class="pz-dt"> del total</span></small>` : ''}</div><span class="pz-go">›</span>
+      <div class="pz-rv"><b>${v}</b>${pct !== null && pct > 0 ? `<small>${fmtPct(pct, 0)}<span class="pz-dt"> de lo que tenéis</span></small><span class="pz-share"><i style="width:${Math.min(100, pct * 100).toFixed(1)}%"></i></span>` : ''}${pag !== null ? `<small>${fmtPct(pag, 0)}<span class="pz-dt"> pagado</span></small><span class="pz-share pag"><i style="width:${Math.min(100, pag * 100).toFixed(1)}%"></i></span>` : ''}</div><span class="pz-go">›</span>
       ${det.length ? `<div class="pz-det">${det.slice(0, det.length > 4 ? 3 : 4).map(([n, x, c = '']) => `<div><span>${esc(n)}</span><b class="${c}">${x}</b></div>`).join('')}${det.length > 4 ? `<div class="pz-mas">y ${det.length - 3} más</div>` : ''}</div>` : ''}
     </div>`;
   const porValor = (xs, f) => [...xs].sort((a, b) => f(b) - f(a));
@@ -60,15 +68,21 @@ function renderResumenPatrimonio() {
   const vehCompra = sum(veh, 'valor_compra');
 
   el.innerHTML = `
-    <div class="pz-hero card" data-activos="${round2(P.activos)}">
-      <div class="pz-hero-main">
+    <div class="pz-hero pz2 card" data-activos="${round2(P.activos)}">
+      <div class="pz2-main">
         <div class="pz-hl">Patrimonio neto de la familia <button class="info-btn" data-action="kpi-info" data-k="patrimonio" title="¿Qué incluye?">ⓘ</button></div>
         <div class="pz-hv">${fmtEUR(P.neto, 0)}</div>
         ${typeof pertOk === 'function' && pertOk() && pertTotales().n ? `<div class="pz-hs pz-ampl" data-action="tab" data-tab="pertenencias" role="button">Con pertenencias: <b>${fmtEUR(P.neto + pertTotales().venta, 0)}</b></div>` : ''}
+        <div class="pz2-bal">
+          <div class="pz2-b"><span>Tenéis</span><div class="pz2-track"><i class="act" style="width:100%"></i></div><b>${fmtEUR(P.activos, 0)}</b></div>
+          <div class="pz2-b"><span>Debéis</span><div class="pz2-track"><i class="deu" style="width:${P.activos > 0 ? Math.min(100, P.deudas / P.activos * 100).toFixed(1) : 0}%"></i></div><b class="neg">${P.deudas ? '−' + fmtEUR(P.deudas, 0) : fmtEUR(0, 0)}</b></div>
+          <div class="pz2-nota">${P.activos > 0 ? `Por cada 100 € que tenéis, debéis <b>${fmtNum(P.deudas / P.activos * 100, 0)} €</b>` : ''}</div>
+        </div>
       </div>
-      ${comp.length ? `<div class="pz-bar">${comp.map((c, i) => `<button type="button" class="pz-seg" data-action="pz-seg" data-i="${i}" data-n="${esc(c[0])}" data-v="${round2(c[1])}" data-p="${pctA(c[1])}" style="flex:${c[1]};background:${c[2]}" aria-label="${esc(c[0])}: ${fmtEUR(c[1], 0)}"></button>`).join('')}</div>
-      <div class="pz-sel" hidden></div>
-      <div class="pz-leg">${comp.map((c, i) => `<button type="button" class="pz-legi" data-action="pz-seg" data-i="${i}" data-n="${esc(c[0])}" data-v="${round2(c[1])}" data-p="${pctA(c[1])}"><i style="background:${c[2]}"></i>${c[0]} <b>${fmtPct(pctA(c[1]), 0)}</b></button>`).join('')}</div>` : ''}
+      ${comp.length ? `<div class="pz2-comp">
+        <div class="pz2-donut">${donutPatrimonio(comp)}<div class="pz2-dc"><b>${fmtEUR(P.activos, 0)}</b><span>lo que tenéis</span></div></div>
+        <div class="pz2-leg">${comp.map(c => `<button type="button" class="pz2-li" data-action="tab" data-tab="${c[3]}"><i style="background:${c[2]}"></i><span class="n">${c[0]}</span><b>${fmtPct(pctA(c[1]), 0)}</b><span class="v">${fmtEUR(c[1], 0)}</span></button>`).join('')}</div>
+      </div>` : ''}
     </div>
 
     <div class="pz-cols">
@@ -85,7 +99,7 @@ function renderResumenPatrimonio() {
       </div></div>
       <div class="pz-side">
         <div class="card pz-list"><div class="pz-lh"><span>Lo que debéis</span><b class="neg">${P.deudas ? '−' + fmtEUR(P.deudas, 0) : fmtEUR(0, 0)}</b></div><div class="pz-tiles">
-          ${fila({ k: 'hipoteca', tab: 'deudas', ico: icono('bank'), t: 'Hipoteca', cls: 'pz-debt' + (hip.length ? '' : ' pz-cero'), v: hip.length ? '−' + fmtEUR(sum(hip, o => o.x.pendienteHoy), 0) : fmtEUR(0, 0), datos: hip.length ? [['Cuota', fmtEUR(sum(hip, o => o.x.cuota), 0) + '/mes'], ['Pagado', hipCap > 0 ? fmtPct(1 - hipP / hipCap, 0) : '—'], ['Intereses por pagar', fmtEUR(hipInt, 0)], ['Termina', hip.length === 1 && hip[0].x.fin ? ymLabel(String(hip[0].x.fin).slice(0, 7)) : '—']] : [], det: hip.length > 1 ? hip.map(o => [o.d.nombre, '−' + fmtEUR(o.x.pendienteHoy, 0)]) : [],
+          ${fila({ k: 'hipoteca', tab: 'deudas', ico: icono('bank'), t: 'Hipoteca', cls: 'pz-debt' + (hip.length ? '' : ' pz-cero'), v: hip.length ? '−' + fmtEUR(sum(hip, o => o.x.pendienteHoy), 0) : fmtEUR(0, 0), pag: hip.length && hipCap > 0 ? Math.max(0, 1 - hipP / hipCap) : null, datos: hip.length ? [['Cuota', fmtEUR(sum(hip, o => o.x.cuota), 0) + '/mes'], ['Pagado', hipCap > 0 ? fmtPct(1 - hipP / hipCap, 0) : '—'], ['Intereses por pagar', fmtEUR(hipInt, 0)], ['Termina', hip.length === 1 && hip[0].x.fin ? ymLabel(String(hip[0].x.fin).slice(0, 7)) : '—']] : [], det: hip.length > 1 ? hip.map(o => [o.d.nombre, '−' + fmtEUR(o.x.pendienteHoy, 0)]) : [],
             sub: hip.length ? `${fmtEUR(sum(hip, o => o.x.cuota), 0)}/mes${hip.length === 1 && hip[0].x.fin ? ` hasta ${hip[0].x.fin.slice(0, 4)}` : ''}` : 'Sin hipoteca' })}
           ${fila({ k: 'prestamos', tab: 'deudas', ico: icono('card'), t: 'Préstamos y otros', cls: 'pz-debt' + (prest.length ? '' : ' pz-cero'), v: prest.length ? '−' + fmtEUR(sum(prest, o => o.x.pendienteHoy), 0) : fmtEUR(0, 0), datos: prest.length ? [['Cuota', fmtEUR(sum(prest, o => o.x.cuota), 0) + '/mes'], ['Intereses por pagar', fmtEUR(prestInt, 0)]] : [], det: prest.map(o => [o.d.nombre, '−' + fmtEUR(o.x.pendienteHoy, 0)]),
             sub: prest.length ? `${prest.length === 1 ? esc(prest[0].d.nombre) : `${prest.length} préstamos`} · ${fmtEUR(sum(prest, o => o.x.cuota), 0)}/mes` : 'Sin préstamos' })}

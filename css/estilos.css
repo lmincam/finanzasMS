@@ -2145,3 +2145,52 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .sa-card>div>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
   .sa-res{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ===== v5.59.0 · Patrimonio › Resumen más gráfico: neto + tenéis/debéis, donut del reparto y filas con el color de su apartado ===== */
+.pz-hero.pz2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px 34px;align-items:center;padding:24px 26px}
+.pz2-main{display:flex;flex-direction:column;min-width:0}
+.pz2 .pz-hv{font-size:44px;line-height:1.05}
+.pz2-bal{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+.pz2-b{display:grid;grid-template-columns:58px minmax(0,1fr) 110px;align-items:center;gap:10px;font-size:13px;color:var(--slate)}
+.pz2-b b{text-align:right;font-variant-numeric:tabular-nums;color:var(--txt);font-size:14.5px}.pz2-b b.neg{color:var(--red)}
+.pz2-track{height:12px;border-radius:999px;background:var(--card2);overflow:hidden}
+.pz2-track i{display:block;height:100%;border-radius:999px}
+.pz2-track i.act{background:linear-gradient(90deg,#10b981,#059669)}.pz2-track i.deu{background:linear-gradient(90deg,#f87171,#dc2626)}
+.pz2-nota{font-size:12.5px;color:var(--muted)}.pz2-nota b{color:var(--slate)}
+.pz2-comp{display:grid;grid-template-columns:168px minmax(0,1fr);gap:22px;align-items:center;padding-left:30px;border-left:1px solid var(--line)}
+.pz2-donut{position:relative;width:168px;height:168px}
+.pz2-svg{width:100%;height:100%;display:block}
+.pz2-svg circle{transition:opacity .15s}
+.pz2-dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.pz2-dc b{font-size:17px;font-variant-numeric:tabular-nums;color:var(--txt)}.pz2-dc span{font-size:11.5px;color:var(--muted)}
+.pz2-leg{display:flex;flex-direction:column;gap:4px}
+.pz2-li{display:grid;grid-template-columns:12px minmax(0,1fr) 46px 92px;align-items:center;gap:8px;border:0;background:none;font:inherit;color:inherit;padding:7px 8px;border-radius:10px;cursor:pointer;text-align:left}
+.pz2-li:hover{background:var(--card2)}
+.pz2-li i{width:12px;height:12px;border-radius:4px}
+.pz2-li .n{font-size:14px;font-weight:600;color:var(--txt)}
+.pz2-li b{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.pz2-li .v{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+/* Filas: icono y acento con el color de su apartado */
+.pz-tiles>.pz-box.pz-row{border-left:4px solid var(--pc)!important}
+.pz-tiles .pz-ico{background:color-mix(in srgb,var(--pc) 14%,transparent)!important;color:var(--pc)!important}
+.pz-share{display:none}
+@media (min-width:901px){
+  .pz-tiles .pz-rv>small{display:block}
+  .pz-share{display:block;width:120px;height:5px;border-radius:999px;background:color-mix(in srgb,var(--pc) 14%,var(--card2));overflow:hidden;margin-top:5px}
+  .pz-share i{display:block;height:100%;background:var(--pc);border-radius:999px}
+  .pz-share.pag i{background:#10b981}
+}
+@media (max-width:900px){
+  .pz-hero.pz2{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}
+  .pz2 .pz-hv{font-size:32px}
+  .pz2-bal{margin-top:10px;gap:6px}
+  .pz2-b{grid-template-columns:50px minmax(0,1fr) 92px;font-size:12px}.pz2-b b{font-size:13px}
+  .pz2-track{height:9px}
+  .pz2-nota{display:none}
+  .pz2-comp{grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 0 0;border-left:0;border-top:1px solid var(--line)}
+  .pz2-donut{width:92px;height:92px}
+  .pz2-dc b{font-size:11.5px}.pz2-dc span{display:none}
+  .pz2-leg{display:flex;flex-direction:column;gap:0}
+  .pz2-li{grid-template-columns:10px minmax(0,1fr) 40px 76px;padding:3px 2px;gap:8px}
+  .pz2-li i{width:10px;height:10px}.pz2-li .n{font-size:12.5px}.pz2-li b{font-size:12.5px}.pz2-li .v{font-size:12px}
+}

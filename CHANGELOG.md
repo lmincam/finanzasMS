@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 5.59.0 — 02/12/2026
+- Patrimonio › Resumen, más gráfico:
+  - Cabecera nueva: el patrimonio neto en grande y dos barras «Tenéis / Debéis» con sus importes y «por cada 100 € que tenéis, debéis X €».
+  - Al lado, un gráfico circular con el reparto de lo que tenéis (liquidez, inversiones, inmuebles, vehículos), el total en el centro y una leyenda con % e importe; cada línea abre su apartado.
+  - Cada fila lleva el color de su apartado (borde e icono), el mismo del gráfico. En el ordenador, bajo el importe, una barrita con el % de lo que tenéis; en la hipoteca, el % ya pagado.
+
 ## 5.58.0 — 02/12/2026
 - «Simulador de amortizaciones» (antes «¿amortizo o no?»):
   - Formulario rehecho: todas las casillas con el mismo tamaño y alineadas, la frecuencia incluida; «Calcular» a todo el ancho en el móvil.
