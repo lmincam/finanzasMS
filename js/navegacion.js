@@ -23,20 +23,47 @@ Views.pendientes = () => {
     ${html || `<div class="card"><div class="empty">✓ Nadie os debe nada ahora mismo.<br><br>Para apuntar un gasto a medias: en Movimientos, toca el gasto → <b>Compartir</b>. Cuando llegue el Bizum, el importador os propondrá asignarlo.</div></div>`}`;
 };
 /* ---------- Menú «+» ---------- */
+Object.assign(ICONOS, {
+  salida: '<path d="M7 17 17 7M9 7h8v8"/>',
+  entrada: '<path d="M17 7 7 17M15 17H7V9"/>',
+  cambio: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>'
+});
+// [título, descripción, acción, icono, tono]. Los tres primeros son los grandes de arriba.
 const MENU_MAS = [
-  ['− Gasto', 'Lo que habéis pagado', { action: 'quick-open', tipo: 'gasto' }],
-  ['+ Ingreso', 'Nómina, Bizum recibido, devolución…', { action: 'quick-open', tipo: 'ingreso' }],
-  ['⇄ Transferencia', 'Entre vuestras cuentas (anualidades, inversión…)', { action: 'quick-open', tipo: 'transferencia' }],
-  ['📥 Importar extracto', 'Excel o CSV del banco', { action: 'imp-open' }],
-  ['📅 Vencimiento', 'Fin de permanencia, IBI, DNI…', { action: 'venc-new' }],
-  ['🎯 Meta de ahorro', 'Viaje, coche, colchón…', { action: 'meta-new' }],
-  ['🛡️ Seguro', 'Coche, hogar, vida, salud…', { action: 'seg-new' }],
-  ['📝 Nota', 'Ideas y acuerdos de la familia', { action: 'nota-new' }],
+  ['Gasto', 'Pago o compra', { action: 'quick-open', tipo: 'gasto' }, 'salida', 'g'],
+  ['Ingreso', 'Nómina, Bizum', { action: 'quick-open', tipo: 'ingreso' }, 'entrada', 'i'],
+  ['Transferencia', 'Entre cuentas', { action: 'quick-open', tipo: 'transferencia' }, 'cambio', 't'],
+  ['Importar extracto', 'Excel o CSV del banco', { action: 'imp-open' }, 'download', 'slate'],
+  ['Vencimiento', 'Permanencia, IBI, DNI…', { action: 'venc-new' }, 'calendar', 'amber'],
+  ['Meta de ahorro', 'Viaje, coche, colchón…', { action: 'meta-new' }, 'target', 'green'],
+  ['Seguro', 'Coche, hogar, vida…', { action: 'seg-new' }, 'shield', 'teal'],
+  ['Dinero prestado', 'A familia o amigos', { action: 'pr-new' }, 'users', 'violet'],
+  ['Nota', 'Ideas y acuerdos', { action: 'nota-new' }, 'edit', 'gray'],
 ];
+/** Gastos apuntados a mano que se repiten (últimos 60 días): se pueden volver a apuntar con un toque. */
+function gastosFrecuentes(n = 4) {
+  const desde = addDias(todayISO(), -60), g = new Map();
+  for (const m of S.movimientos || []) {
+    if (m.tipo !== 'gasto' || m.origen !== 'manual' || m.fecha < desde || !m.concepto || num(m.importe) >= 0) continue;
+    const k = normText(m.concepto); const x = g.get(k) || { concepto: m.concepto, n: 0, imps: [], ult: '' };
+    x.n++; x.imps.push(-num(m.importe)); if (m.fecha > x.ult) { x.ult = m.fecha; x.concepto = m.concepto; } g.set(k, x);
+  }
+  return [...g.values()].filter(x => x.n >= 2).sort((a, b) => b.n - a.n || (a.ult < b.ult ? 1 : -1)).slice(0, n)
+    .map(x => ({ concepto: x.concepto, importe: round2(median(x.imps)) }));
+}
 Actions['plus-menu'] = () => {
-  const m = modal(`<h3>Añadir</h3><div class="mm-grid">${MENU_MAS.map(([t, d, a], i) => `<button class="mm-it" data-i="${i}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`);
+  const frec = gastosFrecuentes(), boton = (x, i, cls) => `<button class="mm-it ${cls} mm-${x[4]}" data-i="${i}"><span class="mm-ic">${icono(x[3])}</span><span class="mm-tx"><b>${x[0]}</b><span>${x[1]}</span></span>${cls === 'mm-r' ? `<span class="mm-ch">${icono('chev')}</span>` : ''}</button>`;
+  const m = modal(`<div class="mm">
+    <h3 class="mm-h">¿Qué queréis apuntar?</h3>
+    <div class="mm-main">${MENU_MAS.slice(0, 3).map((x, i) => boton(x, i, 'mm-p')).join('')}</div>
+    ${frec.length ? `<div class="mm-st">Repetir un gasto</div><div class="mm-rep">${frec.map((f, k) => `<button class="mm-chip" data-f="${k}"><span>${esc(fraseNombre(f.concepto))}</span><b>${fmtEUR(f.importe)}</b></button>`).join('')}</div>` : ''}
+    <div class="mm-st">Más</div>
+    <div class="mm-list">${MENU_MAS.slice(3).map((x, i) => boton(x, i + 3, 'mm-r')).join('')}</div></div>`);
   m.el.classList.add('mm-modal');
   m.el.addEventListener('click', async e => {
+    const f = e.target.closest('.mm-chip');
+    if (f) { const x = frec[+f.dataset.f]; m.close(); return openQuick('gasto', { concepto: x.concepto, importe: x.importe }); }
     const b = e.target.closest('.mm-it'); if (!b) return;
     const a = MENU_MAS[+b.dataset.i][2]; m.close();
     const fn = Actions[a.action]; if (fn) await fn({ dataset: { tipo: a.tipo || '' } });

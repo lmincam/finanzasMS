@@ -79,7 +79,7 @@ def test_navegacion_movil(movil):
     assert 'Futuro' in a.texto('#bottomnav')
     # Menú «+» y buscador «Ir a…»
     a.page.click('#bottomnav .bn-plus'); a.page.wait_for_timeout(150)
-    assert a.page.locator('.mm-it').count() == 8
+    assert a.page.locator('.mm-it').count() == 9
     a.page.click('.modal-x'); a.page.wait_for_timeout(100)
     a.ev("Actions['ir-a']()"); a.page.wait_for_timeout(100)
     a.page.fill('#ira-q', 'anualidades'); a.page.wait_for_timeout(100)

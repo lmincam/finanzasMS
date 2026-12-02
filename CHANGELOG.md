@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 5.66.0 — 02/12/2026
+- Menú «+» rediseñado:
+  - Arriba, tres botones grandes con su color: Gasto (rojo), Ingreso (verde) y Transferencia (azul).
+  - «Repetir un gasto»: los gastos que apuntas a mano a menudo (panadería, café…), con su importe habitual, para apuntarlos con un toque.
+  - Debajo, el resto en una lista con iconos de color: importar extracto, vencimiento, meta, seguro, dinero prestado (nuevo) y nota. Funciona en modo claro y oscuro, en el móvil y en el ordenador.
+
 ## 5.65.1 — 02/12/2026
 - Os deben: lo que os deben ya no suma al patrimonio ni a la proyección, porque puede cobrarse o no. En el resumen de Patrimonio sale aparte, como las pertenencias («no suman al neto»).
 

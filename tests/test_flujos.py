@@ -963,3 +963,13 @@ def test_resumen_semanal(app):
     # La primera vez solo se apunta la semana; la siguiente semana, sale solo
     a.ev("localStorage.removeItem('pf_semana_vista'); resumenAlAbrir()")
     assert a.ev("localStorage.getItem('pf_semana_vista')") == a.ev("lunesDe(todayISO())")
+
+
+def test_menu_mas_repetir_gasto(app):
+    a = app
+    a.ev("const c = S.cuentas[0].id; [2.4, 2.6].forEach((v, i) => S.movimientos.push({ id: 'pz' + i, tipo: 'gasto', origen: 'manual', concepto: 'Panadería', importe: -v, fecha: addDias(todayISO(), -i - 1), cuenta_id: c, mes_imputacion: mesActual() + '-01' }))")
+    a.ev("Actions['plus-menu']()"); a.page.wait_for_timeout(150)
+    assert a.page.locator('.mm-p').count() == 3 and a.page.locator('.mm-r').count() == 6
+    assert a.page.locator('.mm-p svg').count() == 3 and '📥' not in a.texto('.modal')
+    a.page.click('.mm-chip[data-f="0"]'); a.page.wait_for_timeout(150)
+    assert a.page.input_value('#q-concepto') == 'Panadería' and a.page.input_value('#q-imp') in ('2,5', '2,50')
