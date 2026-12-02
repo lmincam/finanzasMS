@@ -69,6 +69,7 @@ function renderDashboard() {
   const rows = rowsAll.filter(r => conGasto(r) && r.bud > 0.005);
 
   el.innerHTML = `
+    <div class="ini-top"><div class="ini-sp" aria-hidden="true"></div>
     ${snapshotBanner()}
     ${bannerCierre()}
     <div class="per-card">
@@ -106,7 +107,7 @@ function renderDashboard() {
         ${kpi('Liquidez disponible <button class="info-btn" data-action="kpi-info" data-k="liquidez" title="¿De dónde sale este dato?">ⓘ</button>', fmtEUR(P.liquidez, 0), '', 'sky')}
         ${kpi('Patrimonio neto <button class="info-btn" data-action="kpi-info" data-k="patrimonio" title="¿De dónde sale este dato?">ⓘ</button>', fmtEUR(P.neto, 0), (() => { const prev = S.patrimonio_mensual.filter(x => x.anio_mes < ymOf(todayISO())).sort((a, b) => a.anio_mes < b.anio_mes ? 1 : -1)[0];
         return prev ? `<span class="${P.neto - num(prev.patrimonio_neto) >= 0 ? 'pos' : 'neg'}"><b>${signed(P.neto - num(prev.patrimonio_neto))}</b></span> vs ${ymLabel(prev.anio_mes, true)}` : ''; })(), 'sky', true)}
-    </div>
+    </div></div>
 
     ${renderAnioEnCurso(P)}
 
@@ -255,55 +256,34 @@ function renderBudgetCard(rows, nM, totBud, totSpent) {
 Views.dashboard = renderDashboard;
 
 /* Móvil: que Inicio llegue justo hasta Liquidez y Patrimonio, encima de la barra de abajo con un pequeño margen.
-   Si sobra pantalla, se reparte: un poco arriba y el resto entre las filas de indicadores (todo baja un poco). */
-const INICIO_MARGEN = 10, INICIO_MAX = 120;
+   El reparto del espacio lo hace el CSS (no JavaScript): la parte de arriba de Inicio (.ini-top) mide el alto de la pantalla
+   menos la cabecera y la barra de abajo, y lo que sobra se reparte un poco arriba y el resto entre las filas.
+   Así se pinta bien desde el primer fotograma y no «respira» al volver a pintarse (pulsar Inicio, cambiar de mes…).
+   JavaScript solo apunta dos medidas fijas (dónde empieza Inicio y lo que mide la barra) y decide si hay que compactar. */
+const INICIO_MARGEN = 10;
 // Si no cabe (p. ej. con la barra de capital amortizado en Gastos o 3 tipos de ingreso), se compacta por escalones:
 // 1) tasas y cálculo del balance más apretados · 2) tarjetas más justas · 3) fuera el cálculo del balance (repite Ingresos y Gastos de arriba)
 const INICIO_NIVELES = ['ini-c1', 'ini-c2', 'ini-c3'];
-// Último ajuste aplicado: se reutiliza tal cual mientras no cambie de verdad, para que al volver a pintar Inicio
-// (p. ej. al pulsar Inicio en la barra) la pantalla no «respire» por diferencias de 1–2 px entre mediciones.
-let _iniFit = null;
-const _px = v => parseFloat(v) || 0;
+let _iniNivel = 0;
 function ajustarInicioMovil() {
-  const tab = $('#tab-dashboard'), grid = tab && tab.querySelector('.kpi-grid');
-  if (!tab || !grid) return;
-  const antes = _iniFit;
-  calcularInicioMovil(tab, grid);
-  const f = { niv: INICIO_NIVELES.filter(c => tab.classList.contains(c)).length, pad: tab.style.paddingTop, gap: grid.style.rowGap, w: window.innerWidth, h: window.innerHeight, n: grid.children.length };
-  if (antes && antes.niv === f.niv && antes.w === f.w && antes.h === f.h && antes.n === f.n && Math.abs(_px(antes.pad) - _px(f.pad)) < 4 && Math.abs(_px(antes.gap) - _px(f.gap)) < 3) {
-    tab.style.paddingTop = antes.pad; grid.style.rowGap = antes.gap; return;
-  }
-  _iniFit = f;
+  const tab = $('#tab-dashboard'), top = tab && tab.querySelector('.ini-top'), bn = $('#bottomnav');
+  if (!tab || !top) return;
+  if (S.tab !== 'dashboard' || S.dashDet || !bn || !bn.offsetHeight || window.innerWidth > 640) { tab.classList.remove(...INICIO_NIVELES); return; }
+  // Medidas estables: no dependen del contenido de Inicio, solo de la cabecera y de la barra de abajo
+  const off = Math.round(top.getBoundingClientRect().top + window.scrollY + bn.offsetHeight + INICIO_MARGEN);
+  if (document.documentElement.style.getPropertyValue('--ini-off') !== off + 'px') document.documentElement.style.setProperty('--ini-off', off + 'px');
+  // ¿Cabe? Con el contenido justo, .ini-top mide su alto mínimo; si mide más, es que no cabe y se compacta
+  const sobra = () => top.offsetHeight - (parseFloat(getComputedStyle(top).minHeight) || 0);
+  tab.classList.remove(...INICIO_NIVELES);
+  let n = 0;
+  while (n < INICIO_NIVELES.length && sobra() > 0.5) tab.classList.add(INICIO_NIVELES[n++]);
+  if (sobra() > 0.5) { tab.classList.remove(...INICIO_NIVELES); n = 0; }   // ni compactando cabe: normal y se desplaza
+  _iniNivel = n;
 }
-/** Aplica el último ajuste conocido nada más pintar (antes de medir), para que el primer fotograma ya salga bien. */
+/** Al pintar Inicio se pone ya el último escalón de compactación, para que el primer fotograma salga igual. */
 function preajustarInicio() {
-  const tab = $('#tab-dashboard'), grid = tab && tab.querySelector('.kpi-grid'), f = _iniFit;
-  if (!tab || !grid || !f || f.w !== window.innerWidth || f.h !== window.innerHeight) return;
-  tab.classList.remove(...INICIO_NIVELES); tab.classList.add(...INICIO_NIVELES.slice(0, f.niv));
-  tab.style.paddingTop = f.pad; grid.style.rowGap = f.gap;
-}
-function calcularInicioMovil(tab, grid) {
-  const bn = $('#bottomnav');
-  tab.style.paddingTop = ''; grid.style.rowGap = ''; tab.classList.remove(...INICIO_NIVELES);
-  if (S.tab !== 'dashboard' || S.dashDet || !bn || !bn.offsetHeight) return;
-  const ult = [...grid.querySelectorAll('.kpi')].pop(); if (!ult) return;
-  // En coordenadas de la página (vale aunque se haya desplazado): dónde acaba Patrimonio con la página arriba del todo
-  const medir = () => (window.innerHeight - bn.offsetHeight) - INICIO_MARGEN - (ult.getBoundingClientRect().bottom + window.scrollY);
-  let hueco = medir();
-  if (hueco < -0.5) {
-    let n = 0;
-    while (n < INICIO_NIVELES.length && hueco < -0.5) { tab.classList.add(INICIO_NIVELES[n++]); hueco = medir(); }
-    // Ni compactando cabe (p. ej. con el aviso de cierre de mes arriba): se deja normal y se desplaza
-    if (hueco < -0.5) { tab.classList.remove(...INICIO_NIVELES); return; }
-  }
-  if (hueco <= 1) return;
-  const extra = Math.min(hueco, INICIO_MAX), filas = Math.max(1, Math.round(grid.offsetHeight / Math.max(1, ult.offsetHeight)) - 1);
-  const arriba = Math.round(extra * 0.4), entre = (extra - arriba) / filas;
-  tab.style.paddingTop = arriba + 'px';
-  grid.style.rowGap = (parseFloat(getComputedStyle(grid).rowGap) || 0) + entre + 'px';
-  // Segunda pasada: lo que quede (por redondeos o filas de distinta altura) se corrige arriba
-  const resto = medir();
-  if (Math.abs(resto) > 0.5) tab.style.paddingTop = Math.max(0, arriba + resto) + 'px';
+  const tab = $('#tab-dashboard'); if (!tab || window.innerWidth > 640) return;
+  tab.classList.remove(...INICIO_NIVELES); tab.classList.add(...INICIO_NIVELES.slice(0, _iniNivel));
 }
 window.addEventListener('resize', debounce(ajustarInicioMovil, 150));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.tab === 'dashboard') ajustarInicioMovil(); });

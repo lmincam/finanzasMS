@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 5.69.3 — 02/12/2026
+- Inicio en el móvil: el reparto del espacio (que Liquidez y Patrimonio acaben justo encima de la barra de abajo) lo hace ahora el propio diseño, no un cálculo después de pintar.
+  - Al pulsar Inicio, cambiar de mes o tocar cualquier cosa, la pantalla sale ya colocada desde el primer instante y no se mueve.
+  - Solo se mide una vez dónde empieza Inicio y lo que ocupa la barra, que no cambia al tocar.
+
 ## 5.69.2 — 02/12/2026
 - Movimientos: fuera la barra de botones (+ Cuenta, + Movimiento, Transferencia e importar Excel). Queda solo un «+ Cuenta» discreto junto al título. Para apuntar o importar, el «+» verde de la barra de abajo.
 
