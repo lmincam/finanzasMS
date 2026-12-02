@@ -92,7 +92,7 @@ def test_mantenimiento_de_vehiculo(app):
     a.page.select_option('.modal [name="tipo"]', 'neumaticos')
     a.page.fill('.modal [name="km"]', '64000'); a.page.fill('.modal [name="coste"]', '320'); a.page.fill('.modal [name="descripcion"]', '4 neumáticos')
     a.page.click('.modal [type=submit]'); a.page.wait_for_timeout(300)
-    assert a.page.locator('.veh-card').first.locator('.mant-row').count() == 3
+    assert a.page.locator('.veh-card2').first.locator('.mant-row').count() == 3
     assert a.ev("S.vehiculos.find(v => v.id === 'v1').km") == 64000       # actualiza los km del coche
     a.ir('dashboard')
     assert 'Coche: ITV' in a.texto('#tab-dashboard')                       # la ITV vence en menos de 45 días
@@ -814,3 +814,23 @@ def test_inmueble_coste_real_y_referencias(app):
     a.page.click('.inm-acts [data-action="inm-refs"]'); a.page.wait_for_timeout(150)
     a.page.fill('.modal [name="tasacion"]', '260000'); a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
     assert 'Tasación del banco' in a.texto('.inm-refs')
+
+
+def test_vehiculo_gastos_por_categoria_precio_y_prestamo(app):
+    """Vehículos: cuenta su categoría por el nombre («Gasoil Autocaravana»), precio de venta con anuncios y préstamo vinculado."""
+    a = app
+    a.ev("""(async () => { await DB.insert('categorias', [{ id: 'gGA', nombre: 'Gasoil Autocaravana', tipo: 'gasto', parent_id: 'g3', presupuesto_mensual: 0 }]); await reloadTable('categorias');
+      const f = addDias(todayISO(), -10);
+      await DB.insert('movimientos', [{ id: 'ga1', cuenta_id: 'a', fecha: f, mes_imputacion: ymOf(f) + '-01', concepto: 'Repsol', importe: -90, tipo: 'gasto', categoria_id: 'gGA' }]); await reloadTable('movimientos');
+      await guardarVehCfg('deuda_veh', S.deudas[0].id, 'v2'); })()""")
+    a.page.wait_for_timeout(300)
+    M = a.ev("costeMesVehiculo(S.vehiculos.find(v => v.id === 'v2')).partes")
+    assert M['combustible'] == 90
+    a.ir('vehiculos')
+    assert 'pendiente' in a.texto('.veh-card2 >> nth=1')                     # préstamo vinculado en su ficha
+    a.page.click('[data-action="veh-valor"][data-id="v2"] >> nth=0'); a.page.wait_for_timeout(200)
+    for k, p in enumerate((50000, 52000, 56000)): a.page.fill(f'.modal [name="p{k}"]', str(p))
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(500)
+    v = a.ev("S.vehiculos.find(v => v.id === 'v2')")
+    assert v['valor_actual'] == 49400 and v['fecha_valoracion']              # mediana 52.000 − 5 %
+    assert len(a.ev("vehCfg('veh_anuncios', 'v2')")) == 3

@@ -12,6 +12,7 @@
 const FIELDS_DEUDA = [
   { name: 'nombre', label: 'Nombre', required: true }, { name: 'tipo', label: 'Tipo', type: 'select', options: Object.entries(TIPO_DEUDA).map(([v, l]) => ({ v, l })) },
   { name: 'entidad', label: 'Entidad' }, { name: 'inmueble_id', label: 'Inmueble asociado', type: 'select', options: () => [{ v: '', l: '— Ninguno —' }].concat(S.inmuebles.map(i => ({ v: i.id, l: i.nombre }))) },
+  { name: 'vehiculo_link', label: 'Vehículo asociado', type: 'select', options: () => [{ v: '', l: '— Ninguno —' }].concat(S.vehiculos.map(x => ({ v: x.id, l: x.nombre }))), hint: 'Su cuota y pendiente salen en la ficha del vehículo' },
   { name: 'capital_inicial', label: 'Capital inicial (€)', type: 'number' }, { name: 'fecha_inicio', label: 'Fecha de inicio (1ª cuota)', type: 'date' },
   { name: 'plazo_meses', label: 'Plazo total (meses)', type: 'int' }, { name: 'tipo_interes', label: 'Tipo de interés', type: 'select', options: [{ v: 'fijo', l: 'Fijo' }, { v: 'variable', l: 'Variable' }, { v: 'mixto', l: 'Mixto' }] },
   { name: 'interes', label: 'TIN anual vigente (%)', type: 'number', ph: '2,50' }, { name: 'cuota_mensual', label: 'Cuota mensual (€)', type: 'number', hint: 'Si la dejas vacía se calcula' },
@@ -403,8 +404,13 @@ Views.deudas = renderDeudas;
 Object.assign(Actions, {
   'deu-open': el => { S.deudaSel = el.dataset.id; render(); window.scrollTo({ top: 0 }); },
   'deu-back': () => { S.deudaSel = null; render(); },
-  'deu-new': () => openForm({ title: 'Nuevo préstamo', fields: camposV4(FIELDS_DEUDA), values: { tipo: 'prestamo_personal', tipo_interes: 'fijo', activa: true, fecha_capital_pendiente: todayISO() }, onSubmit: v => saveEntity('deudas', null, { ...v, inmueble_id: v.inmueble_id || null }) }),
-  'deu-edit': el => { const d = S.deudas.find(x => x.id === el.dataset.id); openForm({ title: 'Editar préstamo', fields: camposV4(FIELDS_DEUDA), values: d, onSubmit: v => { const row = { ...v, inmueble_id: v.inmueble_id || null };
+  'deu-new': () => openForm({ title: 'Nuevo préstamo', fields: camposV4(FIELDS_DEUDA), values: { tipo: 'prestamo_personal', tipo_interes: 'fijo', activa: true, fecha_capital_pendiente: todayISO() }, onSubmit: async v => {
+    const { vehiculo_link, ...row } = v, antes = new Set(S.deudas.map(d => d.id));
+    await saveEntity('deudas', null, { ...row, inmueble_id: row.inmueble_id || null });
+    const nueva = S.deudas.find(d => !antes.has(d.id)); if (nueva && vehiculo_link) await guardarVehCfg('deuda_veh', nueva.id, vehiculo_link); } }),
+  'deu-edit': el => { const d = S.deudas.find(x => x.id === el.dataset.id); openForm({ title: 'Editar préstamo', fields: camposV4(FIELDS_DEUDA), values: { ...d, vehiculo_link: vehCfg('deuda_veh', d.id) || '' }, onSubmit: async v => {
+    const { vehiculo_link, ...resto } = v, row = { ...resto, inmueble_id: resto.inmueble_id || null };
+    if ((vehiculo_link || '') !== (vehCfg('deuda_veh', d.id) || '')) await guardarVehCfg('deuda_veh', d.id, vehiculo_link || null);
     return num(v.capital_pendiente) !== num(d.capital_pendiente) || v.fecha_capital_pendiente !== d.fecha_capital_pendiente ? guardarPendiente(d, row) : saveEntity('deudas', d.id, row); } }); },
   'deu-del': async el => { const d = S.deudas.find(x => x.id === el.dataset.id); if (!(await confirmDlg(`¿Eliminar <b>${esc(d.nombre)}</b> con sus amortizaciones y plan?`, 'Eliminar'))) return; await withSaving(null, async () => { await DB.remove('deudas', d.id); await reloadTables('deudas', ...(S.v4 ? ['amortizaciones', 'amortizaciones_plan'] : [])); }, 'Eliminado'); S.deudaSel = null; render(); },
   'deu-pend': el => {

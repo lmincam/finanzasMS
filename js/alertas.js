@@ -218,6 +218,9 @@ function buildAlertas(months, st, P, rows) {
   }
 
   const ord = { red: 0, amber: 1, blue: 2, green: 3 };
+  // Precio de venta de los vehículos: revisarlo una vez al año con anuncios de segunda mano
+  for (const v of S.vehiculos) if (num(v.valor_actual) && (!v.fecha_valoracion || monthsDiff(v.fecha_valoracion, today) >= 12))
+    add('blue', '🚗', `${v.nombre}: revisa su precio de venta`, `${v.fecha_valoracion ? `Lo pusiste el ${fmtDate(v.fecha_valoracion)}` : 'No tiene fecha'}. Compáralo con 3–5 anuncios de segunda mano en Patrimonio → Vehículos › «Precio de venta».`, `veh-val-${v.id}-${today.slice(0, 4)}`, 60);
   // Mantenimiento de vehículos: lo que vence en las próximas semanas o ya ha vencido
   if (typeof proximosMant === 'function' && S.mantenimientos && S.mantenimientos.length) {
     for (const v of S.vehiculos) for (const p of proximosMant(v).filter(x => x.nivel !== 'ok')) {

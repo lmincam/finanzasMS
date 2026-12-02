@@ -66,19 +66,7 @@ function costeVehiculo(v) {
   const L = lecturasKm(v), ini = L[0], fin = L[L.length - 1];
   if (!ini || !fin || fin.km - ini.km < 100 || diasEntre(ini.f, fin.f) < 28)
     return { falta: !S.v14 ? 'sql' : !num(v.km) ? 'km' : 'inicial' };
-  const dias = diasEntre(ini.f, fin.f), km = fin.km - ini.km, partes = Object.fromEntries(TIPOS_COSTE.map(([k]) => [k, 0]));
-  const dentro = f => f >= ini.f && f <= fin.f, etq = etiquetaVeh(v), libro = mantDe(v.id).filter(m => dentro(m.fecha) && num(m.coste) > 0);
-  for (const m of libro) partes[m.tipo === 'itv' ? 'itv' : 'taller'] += num(m.coste);
-  const segAnual = typeof seguroVehiculo === 'function' ? seguroVehiculo(v) : num(v.gasto_seguro), impAnual = num(v.gasto_impuesto);
-  let nMov = 0;
-  for (const m of S.movimientos) {
-    if (m.tipo !== 'gasto' || num(m.importe) >= 0 || !dentro(m.fecha) || !tieneEtiqueta(m, etq)) continue;
-    const t = tipoCosteMov(m), imp = -num(m.importe) - devueltoDeGasto(m);
-    if ((t === 'taller' || t === 'itv') && libro.some(x => Math.abs(diasEntre(x.fecha, m.fecha)) <= 10 && Math.abs(num(x.coste) - imp) <= 1)) continue;   // ya está en el libro
-    if ((t === 'seguro' && segAnual > 0) || (t === 'impuesto' && impAnual > 0)) continue;   // se prorratea el anual
-    partes[t] += imp; nMov++;
-  }
-  partes.seguro += segAnual * dias / 365; partes.impuesto += impAnual * dias / 365;
+  const dias = diasEntre(ini.f, fin.f), km = fin.km - ini.km, G = gastosVehiculo(v, addDias(ini.f, -1), fin.f), partes = G.partes, etq = etiquetaVeh(v), nMov = 0;
   const total = sum(Object.values(partes), x => x), dep = num(v.valor_compra) - num(v.valor_actual);
   const desde = v.fecha_compra || (v.anio ? `${v.anio}-07-01` : null), aniosVida = desde ? Math.max(0.5, monthsDiff(desde, todayISO()) / 12) : null;
   const depKm = aniosVida && dep > 0 ? (dep / aniosVida) * (dias / 365) / km : null;
@@ -115,54 +103,111 @@ function proximosMant(v) {
   return out.sort((a, b) => ({ red: 0, amber: 1, ok: 2 }[a.nivel] - { red: 0, amber: 1, ok: 2 }[b.nivel]));
 }
 
+/* ---------- Gastos reales de cada vehículo ----------
+   Cuenta para un vehículo: sus categorías (las elegidas en «Gastos», o las que llevan su nombre, p. ej. «Gasolina coche»
+   o «Autocaravana» con sus subcategorías), los movimientos con su etiqueta, su libro de taller, la póliza de Seguros
+   y el impuesto. Sin duplicar: un cargo de taller que ya está en el libro no se suma otra vez. */
+const vehCfg = (k, id) => ((((S.ajustesRows || []).find(r => r.clave === k) || {}).valor) || {})[id];
+async function guardarVehCfg(k, id, val) { const all = { ...((((S.ajustesRows || []).find(r => r.clave === k) || {}).valor) || {}) }; if (val === null) delete all[id]; else all[id] = val; await anGuardar(k, all); }
+/** Categorías de gasto de un vehículo (con sus subcategorías). */
+function catsVehiculo(v) {
+  const elegidas = vehCfg('veh_cats', v.id);
+  const base = Array.isArray(elegidas) ? elegidas.map(catById).filter(Boolean)
+    : S.categorias.filter(c => c.tipo === 'gasto' && normText(v.nombre).length >= 3 && new RegExp(`\\b${normText(v.nombre).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(normText(c.nombre)));
+  const ids = new Set(); for (const c of base) { ids.add(c.id); childrenOf(c.id).forEach(x => ids.add(x.id)); }
+  return ids;
+}
+/** Préstamos vinculados a un vehículo (ajustes «deuda_veh»: { deudaId: vehiculoId }). */
+const deudasVehiculo = v => S.deudas.filter(d => d.activa !== false && vehCfg('deuda_veh', d.id) === v.id);
+/** Gastos de un vehículo entre dos fechas, por tipo, con el detalle de cada fuente. */
+function gastosVehiculo(v, desde, hasta = todayISO()) {
+  const dentro = f => f > desde && f <= hasta, dias = Math.max(1, diasEntre(desde, hasta));
+  const partes = Object.fromEntries(TIPOS_COSTE.map(([k]) => [k, 0])), fuentes = Object.fromEntries(TIPOS_COSTE.map(([k]) => [k, new Set()]));
+  const etq = etiquetaVeh(v), cats = catsVehiculo(v), libro = mantDe(v.id).filter(m => dentro(m.fecha) && num(m.coste) > 0);
+  for (const m of libro) { const k = m.tipo === 'itv' ? 'itv' : 'taller'; partes[k] += num(m.coste); fuentes[k].add('libro'); }
+  const segPol = S.seguros.filter(s => s.vehiculo_id === v.id && s.activo !== false), segAnual = segPol.length ? sum(segPol, s => num(s.prima_anual)) : num(v.gasto_seguro), impAnual = num(v.gasto_impuesto);
+  for (const m of S.movimientos) {
+    if (m.tipo !== 'gasto' || num(m.importe) >= 0 || !dentro(m.fecha) || !(cats.has(m.categoria_id) || tieneEtiqueta(m, etq))) continue;
+    const t = tipoCosteMov(m), imp = -num(m.importe) - devueltoDeGasto(m);
+    if ((t === 'taller' || t === 'itv') && libro.some(x => Math.abs(diasEntre(x.fecha, m.fecha)) <= 10 && Math.abs(num(x.coste) - imp) <= 1)) continue;   // ya está en el libro
+    if ((t === 'seguro' && segAnual > 0) || (t === 'impuesto' && impAnual > 0)) continue;   // se reparte el anual
+    partes[t] += imp; fuentes[t].add('movimientos');
+  }
+  if (segAnual) { partes.seguro += segAnual * dias / 365; fuentes.seguro.add(segPol.length ? 'póliza' : 'a mano'); }
+  if (impAnual) { partes.impuesto += impAnual * dias / 365; fuentes.impuesto.add('a mano'); }
+  return { partes, fuentes, total: sum(Object.values(partes), x => x), dias };
+}
+/** Lo que cuesta el vehículo al mes: últimos 12 meses (o desde que hay datos, si la app tiene menos de un año). */
+function costeMesVehiculo(v) {
+  const hoy = todayISO(), primero = S.movimientos.reduce((a, m) => !a || m.fecha < a ? m.fecha : a, null), hace = addDias(hoy, -365);
+  const desde = primero && primero > hace ? addDias(primero, -1) : hace, G = gastosVehiculo(v, desde, hoy), meses = G.dias / 30.44;
+  return { ...G, mes: G.total / meses, meses };
+}
+
 function renderVehiculos() {
   const el = $('#tab-vehiculos');
-  const totVeh = sum(S.vehiculos, 'valor_actual'), totVehC = sum(S.vehiculos, 'valor_compra');
-  const anio = todayISO().slice(0, 4), gastoAnio = sum((S.mantenimientos || []).filter(m => String(m.fecha).startsWith(anio)), 'coste');
+  const totVeh = sum(S.vehiculos, 'valor_actual'), totMes = sum(S.vehiculos, v => costeMesVehiculo(v).mes);
+  const proxAll = S.vehiculos.flatMap(v => proximosMant(v).filter(p => p.nivel !== 'ok').map(p => ({ v, ...p })));
   const sinTabla = S.missing && S.missing.has('mantenimientos');
   el.innerHTML = `
-    <div class="section-head"><div><h2>Vehículos</h2><div class="small muted">${S.vehiculos.length} vehículo(s)</div></div>
-      <button class="btn" data-action="veh-new">+ Vehículo</button></div>
-    ${S.vehiculos.length ? `<div class="kpis">
-      ${kpi('Valor de los vehículos', fmtEUR(totVeh, 0), '', 'navy', true)}
-      ${kpi('Depreciación acumulada', fmtEUR(totVehC - totVeh, 0), '', 'neg')}
-      ${kpi(`Taller en ${anio}`, fmtEUR(gastoAnio, 0), '', 'warn')}
+    <div class="section-head"><div><h2>Vehículos</h2><div class="small muted">${S.vehiculos.length} vehículo${S.vehiculos.length === 1 ? '' : 's'}</div></div>
+      <button class="btn sm primary" data-action="veh-new">+ Vehículo</button></div>
+    ${S.vehiculos.length ? `<div class="iv-stats veh-tot">
+      <div><span>Precio de venta de todos</span><b>${fmtEUR(totVeh, 0)}</b><small>lo que os darían hoy</small></div>
+      <div><span>Os cuestan al mes</span><b>${fmtEUR(totMes, 0)}</b><small>combustible, seguros, impuestos, taller y más</small></div>
+      <div><span>Pendiente de hacer</span><b class="${proxAll.some(p => p.nivel === 'red') ? 'neg' : ''}">${proxAll.length || 'Nada'}</b><small>${proxAll.length ? proxAll.slice(0, 2).map(p => `${esc(p.v.nombre)}: ${esc((TIPOS_MANT[p.m.tipo] || '').replace(/^\S+\s/, ''))}`).join(' · ') : 'ITV y revisiones al día'}</small></div>
     </div>` : ''}
     ${sinTabla ? '<div class="banner amber">Ejecuta el SQL actualizado (<code>sql/esquema_completo.sql</code>, bloque 14) para activar el libro de mantenimiento.</div>' : ''}
     ${S.vehiculos.map(v => tarjetaVehiculo(v, sinTabla)).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún vehículo.<br><br><button class="btn primary" data-action="veh-new">+ Añadir el primero</button></div></div>`}`;
+  el.querySelectorAll('details[data-veh]').forEach(d => d.addEventListener('toggle', () => { (S.vehDet = S.vehDet || {})[d.dataset.veh] = d.open; }));
 }
 function tarjetaVehiculo(v, sinTabla) {
-  const dep = num(v.valor_compra) - num(v.valor_actual);
-  const desde = v.fecha_compra || (v.anio ? `${v.anio}-07-01` : null);
+  const dep = num(v.valor_compra) - num(v.valor_actual), desde = v.fecha_compra || (v.anio ? `${v.anio}-07-01` : null);
   const anios = desde ? Math.max(0.5, monthsDiff(desde, todayISO()) / 12) : null;
-  const gastos = num(v.gasto_seguro) + num(v.gasto_impuesto) + num(v.gasto_mantenimiento);
-  const lista = mantDe(v.id), prox = proximosMant(v), abierto = S.vehAbierto === v.id, verN = abierto ? lista.length : 4;
-  const totalMant = sum(lista, 'coste');
-  return `<div class="card veh-card">
-    <div class="asset-head"><div class="asset-ico">${VEH_ICON[v.tipo] || '🚙'}</div><div style="flex:1"><h3>${esc(v.nombre)}</h3>
-      <div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha'}</div></div>
-      ${S.v14 ? `<button class="btn sm ghost" data-action="veh-km" data-id="${v.id}" title="Actualizar los kilómetros">Km</button>` : ''}<button class="mini" data-action="veh-edit" data-id="${v.id}">✎</button><button class="mini" data-action="veh-del" data-id="${v.id}">🗑</button></div>
-    <div class="metrics">
-      ${metric('Valor de compra', fmtEUR(v.valor_compra, 0))}${metric('Valor actual', fmtEUR(v.valor_actual, 0))}
-      ${metric('Depreciación', `${fmtEUR(dep, 0)} <span class="small">${num(v.valor_compra) ? fmtPct(dep / num(v.valor_compra), 0) : ''}</span>`, 'neg')}
-      ${metric('Depreciación anual media', anios ? fmtEUR(dep / anios, 0) : '—')}
-      ${metric('Gastos fijos anuales', fmtEUR(gastos, 0))}${metric('Coste mensual fijo', fmtEUR(gastos / 12, 0))}
+  const M = costeMesVehiculo(v), K = costeVehiculo(v), prox = proximosMant(v), lista = mantDe(v.id), abierto = S.vehAbierto === v.id, verN = abierto ? lista.length : 3;
+  const ds = deudasVehiculo(v), deuda = sum(ds, d => deudaInfo(d).pendienteHoy), cuota = sum(ds, d => deudaInfo(d).cuota);
+  const anuncios = vehCfg('veh_anuncios', v.id) || [], mesesVal = v.fecha_valoracion ? monthsDiff(v.fecha_valoracion, todayISO()) : null;
+  const tag = f => f === 'movimientos' ? '<span class="inm-src mov">movimientos</span>' : f === 'libro' ? '<span class="inm-src lib">libro</span>' : f === 'póliza' ? '<span class="inm-src pol">póliza</span>' : f === 'a mano' ? '<span class="inm-src man">a mano</span>' : '';
+  const det = S.vehDet || {};
+  return `<div class="card veh-card2">
+    <div class="inm-h"><div class="inm-ico veh-ico">${VEH_ICON[v.tipo] || '🚙'}</div><div class="inm-hn"><h3>${esc(v.nombre)}</h3><div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha (✎)'}</div></div>
+      <div class="inm-acts">${S.v14 ? `<button class="btn sm" data-action="veh-km" data-id="${v.id}" title="Actualizar los kilómetros">Km</button>` : ''}<button class="btn sm" data-action="veh-gastos" data-id="${v.id}">Gastos</button><button class="btn sm" data-action="veh-valor" data-id="${v.id}">Precio de venta</button><button class="mini" data-action="veh-edit" data-id="${v.id}" title="Editar">✎</button><button class="mini" data-action="veh-del" data-id="${v.id}" title="Eliminar">🗑</button></div></div>
+
+    <div class="inm-top">
+      <div class="inm-t"><span>Precio de venta</span><b>${num(v.valor_actual) ? fmtEUR(v.valor_actual, 0) : '—'}</b>
+        <small>${anuncios.length ? `según ${anuncios.length} anuncio${anuncios.length === 1 ? '' : 's'} · ` : ''}${v.fecha_valoracion ? `${mesesVal >= 12 ? '<b class="neg">revisar</b> · ' : ''}${fmtDate(v.fecha_valoracion)}` : 'sin fecha'}${num(v.valor_compra) ? ` · conserva el <b>${fmtPct(num(v.valor_actual) / num(v.valor_compra), 0)}</b>` : ''}</small></div>
+      <div class="inm-t"><span>Os cuesta al mes</span><b>${fmtEUR(M.mes, 0)}<small>/mes</small></b><small>${M.meses < 11.5 ? `con ${fmtNum(M.meses, 0)} meses de datos` : 'últimos 12 meses'}${ds.length ? ` · aparte, <b>${fmtEUR(cuota, 0)}/mes</b> de préstamo` : ''}</small></div>
+      <div class="inm-t"><span>Coste por km</span><b>${K.porKm ? fmtNum(K.porKm, 2) + ' €' : '—'}</b><small>${K.porKm ? `${fmtNum(K.km, 0)} km medidos · ${fmtNum(K.kmAnio, 0)} km/año${K.depKm ? ` · ${fmtNum(K.porKm + K.depKm, 2)} € con depreciación` : ''}` : K.falta === 'km' ? 'pon los km actuales con «Km»' : 'falta un punto de partida de km (✎)'}</small></div>
     </div>
-    ${bloqueCosteKm(v)}
-    ${sinTabla ? '' : `
-    <div class="mant-head"><div class="sub-title" style="margin:0">Mantenimiento${lista.length ? ` <span class="muted small">· ${lista.length} registro(s) · ${fmtEUR(totalMant, 0)} en total</span>` : ''}</div>
-      <button class="btn sm primary" data-action="mant-new" data-id="${v.id}">+ Mantenimiento</button></div>
-    ${prox.length ? `<div class="mant-prox">${prox.map(p => `<div class="mp ${p.nivel}"><b>${esc(TIPOS_MANT[p.m.tipo] || p.m.tipo)}</b>
-      <span>${p.m.proxima_fecha ? `${p.dias < 0 ? `venció hace ${-p.dias} días` : p.dias === 0 ? 'hoy' : `en ${p.dias} días`} (${fmtDate(p.m.proxima_fecha)})` : ''}${p.m.proxima_fecha && num(p.m.proximo_km) ? ' · ' : ''}${num(p.m.proximo_km) ? `${fmtNum(p.m.proximo_km, 0)} km${p.kmRest !== null ? ` (${p.kmRest < 0 ? `pasado ${fmtNum(-p.kmRest, 0)} km` : `faltan ${fmtNum(p.kmRest, 0)} km`})` : ''}` : ''}</span></div>`).join('')}</div>` : ''}
-    ${lista.length ? `<div class="mant-list">${lista.slice(0, verN).map(m => `
-      <div class="mant-row" data-action="mant-edit" data-id="${m.id}" role="button" tabindex="0">
-        <div class="mant-f"><b>${fmtDate(m.fecha)}</b>${num(m.km) ? `<span>${fmtNum(m.km, 0)} km</span>` : ''}</div>
-        <div class="mant-c"><div class="mant-t">${esc(TIPOS_MANT[m.tipo] || m.tipo || 'Mantenimiento')}</div>
-          <div class="small muted">${[m.descripcion, m.taller].filter(Boolean).map(esc).join(' · ')}</div>${m.notas ? `<div class="small muted">${esc(m.notas)}</div>` : ''}</div>
-        <div class="mant-e num">${num(m.coste) ? fmtEUR(m.coste) : ''}</div>
-      </div>`).join('')}</div>
-      ${lista.length > 4 ? `<div style="text-align:center;margin-top:6px"><button class="btn sm ghost" data-action="mant-toggle" data-id="${v.id}">${abierto ? 'Ver menos' : `Ver los ${lista.length}`}</button></div>` : ''}`
-      : '<div class="small muted">Apunta aquí cada visita al taller (revisiones, ITV, neumáticos…) para tener el historial a mano.</div>'}`}
+    ${ds.length ? `<div class="veh-deuda">${icono('card')}<span><b>${ds.map(d => esc(d.nombre)).join(', ')}</b> · pendiente <b class="neg">${fmtEUR(deuda, 0)}</b> · ${fmtEUR(cuota, 0)}/mes${ds.length === 1 && deudaInfo(ds[0]).fin ? ` hasta ${ymMedio(deudaInfo(ds[0]).fin)}` : ''} · <b>${fmtEUR(num(v.valor_actual) - deuda, 0)}</b> vuestro de verdad</span><button class="mini" data-action="tab" data-tab="deudas" title="Ver el préstamo">›</button></div>` : ''}
+    ${prox.length ? `<div class="veh-prox">${prox.map(p => `<div class="vp ${p.nivel}"><b>${esc(TIPOS_MANT[p.m.tipo] || p.m.tipo)}</b><span>${p.m.proxima_fecha ? (p.dias < 0 ? `venció hace ${-p.dias} días` : p.dias === 0 ? 'hoy' : `en ${p.dias} días · ${fmtDate(p.m.proxima_fecha)}`) : ''}${p.m.proxima_fecha && num(p.m.proximo_km) ? ' · ' : ''}${num(p.m.proximo_km) ? (p.kmRest !== null ? (p.kmRest < 0 ? `pasado ${fmtNum(-p.kmRest, 0)} km` : `faltan ${fmtNum(p.kmRest, 0)} km`) : `${fmtNum(p.m.proximo_km, 0)} km`) : ''}</span></div>`).join('')}</div>` : ''}
+
+    <div class="inm-grid">
+      <div class="inm-box"><div class="inm-sec"><span>Gasto al mes</span><b>${fmtEUR(M.mes, 0)}</b></div>
+        <div class="inm-lines">${TIPOS_COSTE.map(([k, l, c]) => ({ k, l, c, v: M.partes[k], f: [...M.fuentes[k]] })).filter(p => p.v > 0.5).map(p => `<div><span><i class="veh-dot" style="background:${p.c}"></i>${p.l}<small>${fmtEUR(p.v / M.meses * 12, 0)}/año</small></span><b>${fmtEUR(p.v / M.meses, 0)}</b>${p.f.map(tag).join('')}</div>`).join('')
+          || `<div class="small muted inm-note">Sin gastos todavía. Cuentan sus categorías (${[...catsVehiculo(v)].map(id => esc(catName(id))).join(', ') || `ninguna con «${esc(v.nombre)}» en el nombre`}), la etiqueta <b>#${esc(etiquetaVeh(v))}</b>, el libro de taller y la póliza.</div>`}
+          ${M.total > 0.5 ? `<div class="inm-tot"><span>Total al año</span><b>${fmtEUR(M.total / M.meses * 12, 0)}</b><span></span></div>` : ''}
+          ${!M.partes.combustible ? `<div class="small warn-t inm-note">Sin combustible: crea su categoría con el nombre del vehículo (p. ej. «Gasolina ${esc(v.nombre.toLowerCase())}» o «Gasoil ${esc(v.nombre.toLowerCase())}») o elígela en «Gastos».</div>` : ''}</div></div>
+      <div class="inm-box"><div class="inm-sec"><span>Valor</span><button class="mini" data-action="veh-valor" data-id="${v.id}" title="Comparar con anuncios">✎</button></div>
+        <div class="inm-kv veh-kv">
+          <div><span>Lo pagasteis</span><b>${num(v.valor_compra) ? fmtEUR(v.valor_compra, 0) : '—'}</b></div>
+          <div><span>Os darían hoy</span><b>${num(v.valor_actual) ? fmtEUR(v.valor_actual, 0) : '—'}</b></div>
+          <div><span>Ha perdido</span><b class="${dep > 0 ? 'neg' : ''}">${num(v.valor_compra) ? (dep > 0 ? '−' : '') + fmtEUR(Math.abs(dep), 0) : '—'}${num(v.valor_compra) ? `<small> · ${fmtPct(dep / num(v.valor_compra), 0)}</small>` : ''}</b></div>
+          <div><span>Pierde al año</span><b>${anios && dep > 0 ? fmtEUR(dep / anios, 0) : '—'}${anios && dep > 0 ? `<small> · ${fmtEUR(dep / anios / 12, 0)}/mes</small>` : ''}</b></div>
+        </div>
+        ${anuncios.length ? `<div class="veh-anun">${anuncios.map(a => `<div><span>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.titulo || 'Anuncio')}</a>` : esc(a.titulo || 'Anuncio')}<small>${[a.anio, num(a.km) ? fmtNum(a.km, 0) + ' km' : ''].filter(Boolean).join(' · ')}</small></span><b>${fmtEUR(a.precio, 0)}</b></div>`).join('')}</div>` : '<div class="small muted" style="margin-top:8px">Pulsa «Precio de venta» y apunta 3–5 anuncios de vehículos iguales (mismo modelo, año y km parecidos) de portales de segunda mano: la app calcula el precio.</div>'}
+      </div>
+    </div>
+
+    ${sinTabla ? '' : `<details class="inm-det" data-veh="mant-${v.id}" ${det['mant-' + v.id] !== false ? 'open' : ''}><summary><span>🔧 Libro de mantenimiento</span><small>${lista.length ? `${lista.length} registro${lista.length === 1 ? '' : 's'} · ${fmtEUR(sum(lista, 'coste'), 0)} en total` : 'vacío'}</small><span class="iv-pd-ch">›</span></summary>
+      <div class="inm-det-b"><div class="veh-mh"><button class="btn sm primary" data-action="mant-new" data-id="${v.id}">+ Mantenimiento</button></div>
+      ${lista.length ? `<div class="mant-list">${lista.slice(0, verN).map(m => `
+        <div class="mant-row" data-action="mant-edit" data-id="${m.id}" role="button" tabindex="0">
+          <div class="mant-f"><b>${fmtDate(m.fecha)}</b>${num(m.km) ? `<span>${fmtNum(m.km, 0)} km</span>` : ''}</div>
+          <div class="mant-c"><div class="mant-t">${esc(TIPOS_MANT[m.tipo] || m.tipo || 'Mantenimiento')}</div><div class="small muted">${[m.descripcion, m.taller].filter(Boolean).map(esc).join(' · ')}</div></div>
+          <div class="mant-e num">${num(m.coste) ? fmtEUR(m.coste) : ''}</div></div>`).join('')}</div>
+        ${lista.length > 3 ? `<div style="text-align:center;margin-top:6px"><button class="btn sm ghost" data-action="mant-toggle" data-id="${v.id}">${abierto ? 'Ver menos' : `Ver los ${lista.length}`}</button></div>` : ''}`
+        : '<div class="small muted">Apunta cada visita al taller (revisiones, ITV, neumáticos…): tendrás el historial y te avisará de la próxima.</div>'}</div></details>`}
     ${segurosDe('vehiculo_id', v.id)}
     ${v.notas ? `<div class="notes">${esc(v.notas)}</div>` : ''}</div>`;
 }
@@ -208,3 +253,41 @@ Object.assign(Actions, {
       await withSaving(null, async () => { await DB.remove('mantenimientos', m.id); await reloadTable('mantenimientos'); }, 'Eliminado'); render(); }); },
   'mant-toggle': el => { S.vehAbierto = S.vehAbierto === el.dataset.id ? null : el.dataset.id; render(); }
 });
+
+/* ---------- Gastos del vehículo: qué categorías cuentan ---------- */
+Actions['veh-gastos'] = el => {
+  const v = S.vehiculos.find(x => x.id === el.dataset.id), elegidas = vehCfg('veh_cats', v.id), actuales = catsVehiculo(v);
+  const raices = S.categorias.filter(c => c.tipo === 'gasto' && !c.parent_id).sort(byOrden);
+  const chk = (c, sub) => `<label class="vg-c${sub ? ' sub' : ''}"><input type="checkbox" value="${c.id}" ${(Array.isArray(elegidas) ? elegidas.includes(c.id) : actuales.has(c.id) && (!c.parent_id || !actuales.has(c.parent_id))) ? 'checked' : ''}> ${esc(c.nombre)}</label>`;
+  const md = modal(`<h3>Gastos de ${esc(v.nombre)}</h3>
+    <p class="small muted">Marca las categorías que son de este vehículo (p. ej. «Gasolina ${esc(v.nombre.toLowerCase())}», o toda «Autocaravana»): cuenta todo lo que haya en ellas y en sus subcategorías. Además cuentan los movimientos con la etiqueta <b>#${esc(etiquetaVeh(v))}</b>, el libro de taller y la póliza de Seguros.${Array.isArray(elegidas) ? '' : ' Ahora se detectan solas por el nombre.'}</p>
+    <div class="vg-list">${raices.map(r => chk(r, false) + childrenOf(r.id).map(c => chk(c, true)).join('')).join('')}</div>
+    <div class="actions" style="margin-top:12px">${Array.isArray(elegidas) ? '<button type="button" class="btn ghost" data-auto style="margin-right:auto">Volver a detectar por el nombre</button>' : ''}<button type="button" class="btn ghost" data-x>Cancelar</button><button type="button" class="btn primary" data-ok>Guardar</button></div>`);
+  md.el.querySelector('[data-x]').addEventListener('click', md.close);
+  const auto = md.el.querySelector('[data-auto]'); if (auto) auto.addEventListener('click', async () => { md.close(); await withSaving(null, () => guardarVehCfg('veh_cats', v.id, null), 'Se detectan por el nombre'); render(); });
+  md.el.querySelector('[data-ok]').addEventListener('click', async () => {
+    const ids = [...md.el.querySelectorAll('.vg-list input:checked')].map(x => x.value); md.close();
+    await withSaving(null, () => guardarVehCfg('veh_cats', v.id, ids), 'Categorías guardadas'); render(); });
+};
+/* ---------- Precio de venta: comparar con anuncios de segunda mano ---------- */
+Actions['veh-valor'] = el => {
+  const v = S.vehiculos.find(x => x.id === el.dataset.id), A = vehCfg('veh_anuncios', v.id) || [], N = 5, val = {};
+  for (let k = 0; k < N; k++) { const a = A[k] || {}; Object.assign(val, { ['t' + k]: a.titulo || '', ['p' + k]: a.precio || null, ['a' + k]: a.anio || null, ['k' + k]: a.km || null, ['u' + k]: a.url || '' }); }
+  const fields = []; for (let k = 0; k < N; k++) fields.push({ name: 'p' + k, label: `Anuncio ${k + 1}: precio (€)`, type: 'number' }, { name: 'a' + k, label: 'Año', type: 'int' }, { name: 'k' + k, label: 'Km', type: 'int' }, { name: 't' + k, label: 'Portal / modelo', ph: 'coches.net · 1.5 TSI' }, { name: 'u' + k, label: 'Enlace', full: true, ph: 'https://…' });
+  const q = encodeURIComponent([v.marca_modelo || v.nombre, v.anio].filter(Boolean).join(' '));
+  openForm({ title: `Precio de venta · ${v.nombre}`, submitLabel: 'Calcular y guardar',
+    intro: `<p class="small muted">Busca vehículos <b>iguales al tuyo</b> (modelo, año ±1 y km parecidos${v.km ? `, el tuyo tiene ${fmtNum(v.km, 0)} km` : ''}) y apunta 3–5 anuncios. La app toma la mediana y la ajusta por los km: será el precio de venta, y te avisará para revisarlo cada año.
+      Buscar en <a href="https://www.coches.net/search/?q=${q}" target="_blank" rel="noopener">coches.net ↗</a> · <a href="https://www.milanuncios.com/anuncios/?s=${q}" target="_blank" rel="noopener">milanuncios ↗</a> · <a href="https://es.wallapop.com/app/search?keywords=${q}" target="_blank" rel="noopener">wallapop ↗</a> · <a href="https://www.autoscout24.es/lst?q=${q}" target="_blank" rel="noopener">autoscout24 ↗</a></p>
+      <p class="small muted">Los anuncios piden algo más de lo que se acaba pagando: se descuenta un 5 % de negociación.</p>`,
+    fields, values: val,
+    onSubmit: async x => {
+      const lista = []; for (let k = 0; k < N; k++) if (num(x['p' + k]) > 0) lista.push({ precio: num(x['p' + k]), anio: x['a' + k] || null, km: x['k' + k] || null, titulo: x['t' + k] || '', url: x['u' + k] || '' });
+      await guardarVehCfg('veh_anuncios', v.id, lista);
+      if (!lista.length) return;
+      // Ajuste por km: ±4 % por cada 20.000 km de diferencia con el tuyo; mediana y −5 % de negociación
+      const aj = lista.map(a => a.precio * (num(v.km) && num(a.km) ? 1 + (num(a.km) - num(v.km)) / 20000 * 0.04 : 1)).sort((p, q2) => p - q2);
+      const med = aj.length % 2 ? aj[(aj.length - 1) / 2] : (aj[aj.length / 2 - 1] + aj[aj.length / 2]) / 2, precio = Math.round(med * 0.95 / 50) * 50;
+      await DB.update('vehiculos', v.id, { valor_actual: precio, fecha_valoracion: todayISO() }); await reloadTable('vehiculos');
+      toast(`Precio de venta: ${fmtEUR(precio, 0)} (mediana de ${lista.length} anuncios, ajustada)`, 'ok', 4500);
+    } });
+};

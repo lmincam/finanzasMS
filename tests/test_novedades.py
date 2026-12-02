@@ -97,7 +97,7 @@ def test_coste_por_km(app):
     t = a.texto('#tab-vehiculos')
     assert 'Coste por km' in t and 'por km' in t and 'Combustible' in t
     # La autocaravana no tiene km: explica qué falta
-    assert 'kilómetros actuales' in t
+    assert 'km actuales' in t
     # Actualizar km desde la tarjeta guarda la fecha de la lectura
     a.page.click('[data-action="veh-km"][data-id="v1"]'); a.page.wait_for_timeout(150)
     a.page.fill('.modal input[name="km"]', '64000'); a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(300)

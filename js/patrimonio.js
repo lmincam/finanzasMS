@@ -75,7 +75,7 @@ function renderResumenPatrimonio() {
         <div class="pz2-bal">
           <div class="pz2-b"><span>Tenéis</span><div class="pz2-track"><i class="act" style="width:100%"></i></div><b>${fmtEUR(P.activos, 0)}</b></div>
           <div class="pz2-b"><span>Debéis</span><div class="pz2-track"><i class="deu" style="width:${P.activos > 0 ? Math.min(100, P.deudas / P.activos * 100).toFixed(1) : 0}%"></i></div><b class="neg">${P.deudas ? '−' + fmtEUR(P.deudas, 0) : fmtEUR(0, 0)}</b></div>
-          <div class="pz2-nota">${P.activos > 0 ? `Por cada 100 € que tenéis, debéis <b>${fmtNum(P.deudas / P.activos * 100, 0)} €</b>` : ''}</div>
+          <div class="pz2-nota">${P.activos > 0 ? `Por cada ${fmtEUR(100, 0)} que tenéis, debéis <b>${fmtEUR(P.deudas / P.activos * 100, 0)}</b>` : ''}</div>
         </div>
       </div>
       ${comp.length ? `<div class="pz2-comp">

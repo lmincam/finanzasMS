@@ -1,5 +1,18 @@
 # Historial de versiones
 
+## 5.61.0 — 02/12/2026
+- Vehículos rediseñados (misma línea que Inmuebles):
+  - Tres cifras por vehículo:
+    - Precio de venta, con su fecha y el % que conserva.
+    - Lo que os cuesta al mes (últimos 12 meses).
+    - El coste por km.
+  - Préstamo vinculado (pendiente, cuota, fin y lo vuestro de verdad), próximas ITV y revisiones, y el gasto al mes por concepto con su origen (movimientos, libro, póliza o a mano).
+  - Gastos por categoría: cuenta solo lo de las categorías con el nombre del vehículo (p. ej. «Gasolina coche», «Gasoil Autocaravana» o toda «Autocaravana»), o las que marques en «Gastos», además de la etiqueta.
+  - Precio de venta: apuntas 3–5 anuncios de segunda mano (con enlaces de búsqueda a coches.net, milanuncios, wallapop y autoscout24). La app toma la mediana ajustada por km, le resta un 5 % de negociación y te avisa cada año para revisarlo.
+  - Préstamos: nuevo campo «Vehículo asociado».
+  - Corregido: el seguro y el mantenimiento salían de sitios distintos en la ficha y en el coste por km; ahora todo sale de la póliza, el libro de taller y los movimientos.
+- Corregido: con el modo «enseñar a otro» se veía una cifra en Patrimonio («por cada 100 €…»). Esto bloqueaba la publicación de las versiones 5.59.0, 5.59.1 y 5.60.0, que salen ahora junto con esta.
+
 ## 5.60.0 — 02/12/2026
 - Inmuebles rediseñados:
   - Tres cifras grandes por inmueble:
