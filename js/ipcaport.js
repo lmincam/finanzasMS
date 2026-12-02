@@ -5,7 +5,8 @@
    En las aportaciones periódicas que elijas, cada año se propone subir (o bajar) el importe con la inflación oficial
    de España: la variación anual del IPC general de diciembre que publica el INE a mediados de enero.
    · El primer año se aplica en proporción a los meses: un plan que empieza en octubre solo arrastra 3/12 del IPC.
-   · No se cambia solo: sale un aviso (Inicio y la cuenta) con «Aplicar» o «Ahora no», y queda un registro de cambios.
+   · No se cambia solo: sale un aviso (Inicio y la cuenta) con «Aplicar» (lo calculado), «Otra cantidad…» (tu importe,
+     con el IPC delante y atajos redondeados) o «Este año no», y queda un registro de cambios.
    · Se guarda en ajustes «ipc_aport»: { [planId]: { on, hist: [{ anio, ipc, frac, antes, despues, fecha, aplicado }] } }.
    Depende de: inversiones.js (aportaciones), inflacion.js (datosIPC), analisis.js (anCfg/anGuardar)
    ===================================================================== */
@@ -46,22 +47,41 @@ function bloqueIpcAport(plan) {
     <div class="ipa-s">Cada enero, con la inflación oficial del año anterior (IPC de diciembre, INE). Tú decides si aplicarla.</div>
     ${r && r.pendiente ? `<div class="ipa-p"><div>IPC ${r.anio}: <b>${r.ipc >= 0 ? '+' : ''}${fmtNum(r.ipc, 1)} %</b>${txtFrac(r)}</div>
         <div class="ipa-n">${fmtEUR(r.antes)} → <b>${fmtEUR(r.despues)}</b>/mes <span class="${r.despues >= r.antes ? 'pos' : 'neg'}">${signed(round2(r.despues - r.antes))}</span></div>
-        <div class="ipa-b"><button class="btn sm primary" data-action="ipa-aplicar" data-id="${plan.id}">Aplicar desde la próxima</button><button class="btn sm ghost" data-action="ipa-saltar" data-id="${plan.id}">Este año no</button></div></div>`
+        <div class="ipa-b"><button class="btn sm primary" data-action="ipa-aplicar" data-id="${plan.id}">Aplicar ${fmtEUR(r.despues)}</button><button class="btn sm" data-action="ipa-otro" data-id="${plan.id}">Otra cantidad…</button><button class="btn sm ghost" data-action="ipa-saltar" data-id="${plan.id}">Este año no</button></div>
+        <div class="ipa-s">Se aplica desde la próxima aportación.</div></div>`
       : r && !r.fin ? `<div class="ipa-s">Próxima revisión: <b>enero de ${r.anio + 1}</b>, con el IPC de ${r.anio}${txtFrac(r)}.</div>` : ''}
     ${hist.length ? `<div class="ipa-hist"><div class="ipa-tr ipa-th"><span>Año</span><span>IPC</span><span>Antes</span><span>Después</span><span>Fecha</span></div>
-      ${hist.map(h => `<div class="ipa-tr ${h.aplicado ? '' : 'no'}"><span>${h.anio}</span><span>${h.ipc >= 0 ? '+' : ''}${fmtNum(h.ipc, 1)} %${h.frac < 1 ? `<small> ×${Math.round(h.frac * 12)}/12</small>` : ''}</span><span>${fmtEUR(h.antes)}</span><span>${h.aplicado ? `<b>${fmtEUR(h.despues)}</b>` : '<i>no aplicado</i>'}</span><span>${fmtDate(h.fecha)}</span></div>`).join('')}</div>` : ''}
+      ${hist.map(h => `<div class="ipa-tr ${h.aplicado ? '' : 'no'}"><span>${h.anio}</span><span>${h.ipc >= 0 ? '+' : ''}${fmtNum(h.ipc, 1)} %${h.frac < 1 ? `<small> ×${Math.round(h.frac * 12)}/12</small>` : ''}</span><span>${fmtEUR(h.antes)}</span><span>${h.aplicado ? `<b>${fmtEUR(h.despues)}</b>${h.propio ? `<small title="Importe elegido por ti; con el IPC eran ${fmtEUR(h.calculado)}"> tuyo</small>` : ''}` : '<i>no aplicado</i>'}</span><span>${fmtDate(h.fecha)}</span></div>`).join('')}</div>` : ''}
   </div>`;
 }
 
-async function aplicarIpc(id, aplicar) {
+/** Aplica la revisión: con el importe que calcula la app, con uno tuyo (importe) o sin cambio (aplicar = false). */
+async function aplicarIpc(id, aplicar, importe = null) {
   const p = S.aportaciones_periodicas.find(x => x.id === id); if (!p) return;
   const r = revisionIpc(p); if (!r || !r.pendiente) return;
+  const nuevo = importe !== null ? round2(importe) : r.despues, propio = importe !== null && Math.abs(nuevo - r.despues) >= 0.005;
   await withSaving(null, async () => {
     // Solo cambia el importe del plan: las aportaciones ya registradas se quedan como fueron
-    if (aplicar) { await DB.update('aportaciones_periodicas', id, { importe: r.despues }); await reloadTable('aportaciones_periodicas'); }
-    await guardarIpcAport(id, f => ({ ...f, hist: [...(f.hist || []), { anio: r.anio, ipc: r.ipc, frac: r.frac, antes: r.antes, despues: r.despues, fecha: todayISO(), aplicado: !!aplicar }] }));
-  }, aplicar ? `Aportación actualizada a ${fmtEUR(r.despues)}/mes` : 'Anotado: este año sin cambio');
+    if (aplicar) { await DB.update('aportaciones_periodicas', id, { importe: nuevo }); await reloadTable('aportaciones_periodicas'); }
+    await guardarIpcAport(id, f => ({ ...f, hist: [...(f.hist || []), { anio: r.anio, ipc: r.ipc, frac: r.frac, antes: r.antes, despues: aplicar ? nuevo : r.antes, calculado: r.despues, propio, fecha: todayISO(), aplicado: !!aplicar }] }));
+  }, aplicar ? `Aportación actualizada a ${fmtEUR(nuevo)}/mes` : 'Anotado: este año sin cambio');
   render();
+}
+/** «Otra cantidad»: tu importe, con el IPC y lo que calcula la app delante, y atajos redondeados. */
+function elegirImporteIpc(id) {
+  const p = S.aportaciones_periodicas.find(x => x.id === id), r = p && revisionIpc(p); if (!r || !r.pendiente) return;
+  const sug = [...new Set([Math.ceil(r.despues), Math.ceil(r.despues / 5) * 5, Math.round(r.despues / 10) * 10].filter(v => v > 0 && Math.abs(v - r.despues) >= 0.005))].sort((a, b) => a - b);
+  const f = openForm({ title: '📈 Tu nueva aportación', submitLabel: 'Aplicar este importe',
+    intro: `<div class="ipa-intro"><div>IPC ${r.anio}: <b>${r.ipc >= 0 ? '+' : ''}${fmtNum(r.ipc, 1)} %</b>${txtFrac(r)}</div>
+      <div>Ahora aportas <b>${fmtEUR(r.antes)}</b>/mes · con el IPC serían <b>${fmtEUR(r.despues)}</b>/mes</div>
+      ${sug.length ? `<div class="ipa-sug">${sug.map(v => `<button type="button" class="btn sm" data-ipa-v="${v}">${fmtEUR(v, 0)}</button>`).join('')}</div>` : ''}</div>`,
+    fields: [{ name: 'importe', label: 'Importe mensual (€)', type: 'number', required: true }], values: { importe: r.despues },
+    onMount: form => { const inp = form.elements.importe, info = document.createElement('div'); info.className = 'small muted ipa-dif'; inp.closest('div').appendChild(info);
+      const upd = () => { const v = num(inp.value); info.innerHTML = v > 0 ? `${signed(round2(v - r.antes))} sobre lo actual · ${v >= r.despues ? '+' : ''}${fmtPct(r.antes ? v / r.antes - 1 : 0, 1)} (el IPC es ${fmtPct(r.ipc / 100 * r.frac, 1)})` : ''; };
+      inp.addEventListener('input', upd); upd();
+      form.closest('.modal').querySelectorAll('[data-ipa-v]').forEach(b => b.addEventListener('click', () => { inp.value = b.dataset.ipaV; upd(); })); },
+    onSubmit: async v => { if (!(num(v.importe) > 0)) throw new Error('Pon un importe mayor que 0'); await aplicarIpc(id, true, num(v.importe)); } });
+  return f;
 }
 
 Object.assign(Actions, {
@@ -71,6 +91,7 @@ Object.assign(Actions, {
     await withSaving(null, () => guardarIpcAport(el.dataset.id, f => ({ ...f, on: false })), 'Desactivado'); render(); },
   'ipa-aplicar': el => aplicarIpc(el.dataset.id, true),
   'ipa-saltar': el => aplicarIpc(el.dataset.id, false),
+  'ipa-otro': el => elegirImporteIpc(el.dataset.id),
   'ipa-ver': (el, ev) => { if (ev && ev.preventDefault) ev.preventDefault(); const p = S.aportaciones_periodicas.find(x => x.id === el.dataset.id); if (!p) return; S.invSel = p.cuenta_id; Actions.tab({ dataset: { tab: 'inversiones' } }); }
 });
 

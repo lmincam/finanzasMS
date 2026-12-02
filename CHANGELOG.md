@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.55.1 — 02/12/2026
+- Aportaciones con el IPC: al llegar la revisión anual eliges entre tres opciones.
+  - «Aplicar 104,00 €» aplica lo que calcula la app con la inflación.
+  - «Otra cantidad…» abre una ventana con el IPC, lo que aportas ahora y lo calculado. Trae atajos redondeados (105 €, 110 €…) y te dice cuánto sube tu importe frente al IPC.
+  - «Este año no» deja la aportación como está.
+- En el registro de cambios, los importes que elegiste tú salen marcados como «tuyo».
+
 ## 5.55.0 — 02/12/2026
 - Aportaciones actualizadas con el IPC. En cada aportación periódica que elijas se activa con «Actualizar con el IPC», en la tarjeta Aportación mensual de la cuenta o con la casilla del formulario del plan.
   - Cada enero, en cuanto el INE publica la inflación de diciembre, sale un aviso en Inicio y en la cuenta con el nuevo importe, por ejemplo «100,00 € → 102,90 €/mes». Eliges «Aplicar» o «Este año no».

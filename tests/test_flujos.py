@@ -753,3 +753,22 @@ def test_aportacion_actualizada_con_ipc(app):
     # El formulario del plan muestra la casilla marcada
     a.ev("Actions['ap-edit']({dataset:{id:'ap1'}})"); a.page.wait_for_timeout(200)
     assert a.page.is_checked('.modal [name="ipc"]')
+
+
+def test_aportacion_ipc_cantidad_propia(app):
+    """«Otra cantidad…»: con el IPC delante, eliges tu importe (p. ej. redondear a 105 €) y queda marcado como tuyo."""
+    a = app
+    a.ev("""S.ajustesRows = (S.ajustesRows || []).filter(r => r.clave !== 'ipc' && r.clave !== 'ipc_aport')
+      .concat([{ clave: 'ipc', valor: { series: { general: { '2026-12': 4 } } } }, { clave: 'ipc_aport', valor: { ap1: { on: true, desde: '2026-01', hist: [] } } }])""")
+    a.ir('inversiones'); a.ev("Actions['inv-open']({dataset:{id:'d'}})"); a.page.wait_for_timeout(200)
+    assert 'Aplicar 104,00' in a.texto('.ipa')
+    a.page.click('.ipa [data-action="ipa-otro"]'); a.page.wait_for_timeout(200)
+    t = a.texto('.modal')
+    assert 'IPC 2026' in t and '104,00' in t
+    assert a.page.input_value('.modal [name="importe"]') in ('104', '104.00', '104.0')
+    a.page.click('.modal [data-ipa-v="105"]'); a.page.wait_for_timeout(50)
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(500)
+    assert a.ev("S.aportaciones_periodicas[0].importe") == 105
+    h = a.ev("ipcAportDe('ap1').hist[0]")
+    assert h['despues'] == 105 and h['calculado'] == 104 and h['propio'] and h['aplicado']
+    assert 'tuyo' in a.texto('.ipa-hist')

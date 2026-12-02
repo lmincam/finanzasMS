@@ -236,7 +236,7 @@ function buildAlertas(months, st, P, rows) {
   // Aportaciones que se actualizan con el IPC: ya está publicado el dato del año
   if (typeof planesIpcPendientes === 'function') for (const { p, r } of planesIpcPendientes()) { const c = cuentaById(p.cuenta_id);
     add('amber', '📈', `Actualiza la aportación${c ? ` a ${c.nombre}` : ''} con el IPC`, `El INE ya ha publicado la inflación de ${r.anio}: <b>${r.ipc >= 0 ? '+' : ''}${fmtNum(r.ipc, 1)} %</b>${txtFrac(r)}. La aportación pasaría de ${fmtEUR(r.antes)} a <b>${fmtEUR(r.despues)}</b>/mes.
-      <div class="ipa-b" style="margin-top:6px"><button class="btn sm primary" data-action="ipa-aplicar" data-id="${p.id}">Aplicar</button><button class="btn sm ghost" data-action="ipa-saltar" data-id="${p.id}">Este año no</button><a href="#" data-action="ipa-ver" data-id="${p.id}">Ver la cuenta</a></div>`, `ipc-aport:${p.id}:${r.anio}`, 7); }
+      <div class="ipa-b" style="margin-top:6px"><button class="btn sm primary" data-action="ipa-aplicar" data-id="${p.id}">Aplicar ${fmtEUR(r.despues)}</button><button class="btn sm" data-action="ipa-otro" data-id="${p.id}">Otra cantidad…</button><button class="btn sm ghost" data-action="ipa-saltar" data-id="${p.id}">Este año no</button><a href="#" data-action="ipa-ver" data-id="${p.id}">Ver la cuenta</a></div>`, `ipc-aport:${p.id}:${r.anio}`, 7); }
   return A.sort((a, b) => ord[a.nivel] - ord[b.nivel]);
 }
 function renderAlertas(months, st, P, rows) {

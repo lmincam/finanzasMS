@@ -2014,3 +2014,6 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .ipa-th{background:var(--card2);font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .ipa-tag{font-weight:600}.ipa-tag.pend{color:var(--amber-ink,#b45309)}
 @media (max-width:640px){ .ipa-tr{grid-template-columns:40px minmax(0,1fr) 70px 74px;font-size:12px} .ipa-tr>span:nth-child(5){display:none} }
+.ipa-intro{display:flex;flex-direction:column;gap:4px;font-size:13.5px;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:var(--card2)}
+.ipa-sug{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ipa-dif{margin-top:4px}
