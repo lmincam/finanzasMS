@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.56.1 — 02/12/2026
+- Patrimonio › Resumen (ordenador): el desglose de cada apartado (cuentas, vehículos, pólizas…) va sin línea discontinua ni recuadros, solo nombre e importe.
+
 ## 5.56.0 — 02/12/2026
 - Patrimonio › Resumen: vuelve a ir uno debajo de otro, sin cuadrícula: «Lo que tenéis», «Lo que debéis» y «Protección y seguimiento», cada apartado en su recuadro separado por un pequeño hueco. En el ordenador cada fila ocupa todo el ancho y suma sus cifras clave en columnas:
   - Liquidez: dinero del día a día, colchón y meses de fondo de emergencia.
