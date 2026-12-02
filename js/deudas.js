@@ -149,6 +149,14 @@ function filasAmortizacion(d) {
   for (const p of ledgerAtras(d)) { const i = rows.findIndex(x => x.ym === p.ym); const f = { n: nDe(p.ym), ym: p.ym, fecha: p.fecha, cuota: null, cobrado: p.importe, interes: p.interes, capital: p.capital, pendiente: p.pendiente, tipo: 'real' };
     if (i >= 0) rows[i] = f; else rows.push(f); }
   rows.sort((a, b) => a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0);
+  // 1c) Amortizaciones anticipadas hasta el dato del banco (las posteriores ya vienen en el paso 2). Al registrarlas, el dato del banco
+  //     pasa a ser su fecha, así que hay que pintarlas aquí: pendiente justo después = el de la fila anterior − lo amortizado.
+  const f0 = tiene ? (d.fecha_capital_pendiente || hoy) : null;
+  for (const a of (S.amortizaciones || []).filter(x => x.deuda_id === d.id && f0 && x.fecha <= f0).sort((x, y) => x.fecha < y.fecha ? -1 : 1)) {
+    const ant = rows.filter(x => x.fecha <= a.fecha).pop(), antes = ant ? ant.pendiente : num(a.pendiente_antes);
+    const pos = ant ? rows.indexOf(ant) + 1 : 0;
+    rows.splice(pos, 0, { n: null, ym: ymOf(a.fecha), fecha: a.fecha, cuota: null, cobrado: null, interes: 0, capital: num(a.importe), pendiente: round2(Math.max(0, (num(a.pendiente_antes) || antes) - num(a.importe))), tipo: 'extra' });
+  }
   // 2) Real desde el dato del banco
   for (const p of L.pagos) rows.push({ n: p.extra ? null : nDe(ymOf(p.fecha)), ym: ymOf(p.fecha), fecha: p.fecha, cuota: p.extra ? null : (p.real ? null : p.importe), cobrado: p.real ? p.importe : null, interes: p.interes, capital: p.capital, pendiente: p.pendiente, tipo: p.extra ? 'extra' : p.real ? 'real' : 'estimada' });
   // 3) Previsto
@@ -158,40 +166,53 @@ function filasAmortizacion(d) {
   for (const x of amortizar(P0, r, I.cuota, desde, I.base, I.dVto) || []) rows.push({ n: nDe(x.ym), ym: x.ym, fecha: fechaEn(x.ym), cuota: x.cuota, cobrado: null, interes: x.interes, capital: x.capital, pendiente: x.pendiente, tipo: x.ym <= ymHoy ? 'curso' : 'prevista' });
   return rows;
 }
-function renderTablaBanco(d) {
+/** Tabla de amortización por años: eliges el año arriba y ves todas sus cuotas con su reparto intereses / capital,
+    las amortizaciones anticipadas que hiciste ese año y el pendiente tras cada una. Tras una amortización, la tabla
+    sigue con la misma cuota sobre el nuevo pendiente: menos intereses y más capital cada mes, y termina antes. */
+function renderTablaAmortizacion(d) {
   if (!num(d.interes) && !num(d.cuota_mensual)) return '';
   const rows = filasAmortizacion(d); if (!rows.length) return '';
-  const B = capBanco(d), anioHoy = todayISO().slice(0, 4);
-  const anios = [...new Set(rows.map(x => x.ym.slice(0, 4)))];
-  const etiqueta = { teorico: '<span class="badge" title="Cuadro francés teórico desde la primera cuota">teórica</span>', real: '<span class="badge green" title="Cargo registrado en tus movimientos">cobrada</span>', estimada: '<span class="badge amber" title="No hay cargo registrado: se supone la cuota habitual">sin cargo</span>', extra: '<span class="badge navy">amortización</span>', curso: '<span class="badge amber" title="Mes en curso: el cargo aún no está registrado en tus movimientos">por cobrar</span>', prevista: '<span class="badge" style="opacity:.7">prevista</span>' };
-  const fila = x => { const k = x.ym + (x.tipo === 'extra' ? 'x' : ''), b = B[k], dif = b !== undefined && b !== null && b !== '' ? round2(num(b) - x.capital) : null;
-    return `<tr class="ta-${x.tipo}"><td class="num">${x.n || ''}</td><td>${ymMedio(x.ym)}</td><td>${fmtDate(x.fecha).slice(0, 5)}</td>
-      <td class="right num">${x.cobrado !== null ? `<b>${fmtEUR(x.cobrado)}</b>` : x.cuota !== null ? fmtEUR(x.cuota) : '—'}</td>
-      <td class="right num neg">${fmtEUR(x.interes)}</td><td class="right num pos">${fmtEUR(x.capital)}</td>
-      <td class="ta-b">${x.tipo === 'prevista' ? '' : `<input type="number" step="0.01" inputmode="decimal" class="ta-in" data-deu="${d.id}" data-k="${k}" value="${b ?? ''}" placeholder="capital" aria-label="Capital según el banco en ${ymMedio(x.ym)}">`}</td>
-      <td class="ta-ok">${dif === null ? '' : Math.abs(dif) < 0.5 ? '<span class="pos" title="Coincide con el banco">✓</span>' : `<span class="neg" title="Diferencia con el banco">${dif > 0 ? '+' : ''}${fmtEUR(dif)}</span>`}</td>
-      <td class="right num">${fmtEUR(x.pendiente)}</td>
-      <td>${etiqueta[x.tipo]}</td></tr>`; };
-  const nOk = Object.keys(B).filter(k => { const x = rows.find(r => r.ym + (r.tipo === 'extra' ? 'x' : '') === k); return x && Math.abs(num(B[k]) - x.capital) < 0.5; }).length, nB = Object.keys(B).filter(k => B[k] !== '' && B[k] !== null).length;
-  return `<div class="card ta-card"><div class="card-head"><div><h3>📑 Tabla de amortización mes a mes</h3>
-      <div class="small muted">Sistema francés: cuota fija; cada mes intereses = pendiente × TIN/12 y el resto es capital. Apunta en <b>Banco</b> el capital que pone tu recibo y la app te dice si coincide.${nB ? ` · <b>${nOk} de ${nB}</b> meses coinciden` : ''}</div></div><button class="btn sm" data-action="deu-pend" data-id="${d.id}">Actualizar pendiente</button></div>
-    ${anios.map(a => { const xs = rows.filter(x => x.ym.startsWith(a)); return `<details class="ta-anio" ${a === anioHoy ? 'open' : ''}><summary><b>${a}</b><span class="muted small">${xs.length} cuota${xs.length > 1 ? 's' : ''} · capital ${fmtEUR(sum(xs, 'capital'), 0)} · intereses ${fmtEUR(sum(xs, 'interes'), 0)}</span></summary>
-      <div class="tbl-wrap tbl-scroll"><table class="tbl tbl-nowrap ta-tbl"><thead><tr><th>Nº</th><th>Mes</th><th>Cobro</th><th class="right">Cuota</th><th class="right">Intereses</th><th class="right">Capital</th><th>Banco</th><th></th><th class="right">Pendiente</th><th></th></tr></thead>
-      <tbody>${xs.map(fila).join('')}</tbody></table></div></details>`; }).join('')}
+  const anios = [...new Set(rows.map(x => x.ym.slice(0, 4)))], hoyA = todayISO().slice(0, 4);
+  S.deudaAnio = S.deudaAnio || {};
+  let anio = S.deudaAnio[d.id]; if (!anios.includes(anio)) anio = anios.includes(hoyA) ? hoyA : anios[anios.length - 1];
+  const i = anios.indexOf(anio), xs = rows.filter(x => x.ym.startsWith(anio)), cuotas = xs.filter(x => x.tipo !== 'extra'), extras = xs.filter(x => x.tipo === 'extra');
+  const ESTADO = { teorico: ['Pagada', 'ok'], real: ['Pagada', 'ok'], estimada: ['Sin cargo', 'warn'], extra: ['Amortización', 'amo'], curso: ['Por cobrar', 'warn'], prevista: ['Prevista', ''] };
+  const pagado = x => x.cobrado !== null ? x.cobrado : x.cuota !== null ? x.cuota : x.interes + x.capital;
+  const fila = x => { const e = ESTADO[x.tipo] || ['', ''], ex = x.tipo === 'extra';
+    return `<tr class="ta-${x.tipo}"><td class="num muted">${ex ? '' : x.n || ''}</td><td>${ymMedio(x.ym)}</td><td class="muted">${fmtDate(x.fecha).slice(0, 5)}</td>
+      <td class="right num">${ex ? '' : `<b>${fmtEUR(pagado(x))}</b>`}</td><td class="right num warn-t">${ex ? '' : fmtEUR(x.interes)}</td><td class="right num">${ex ? '' : fmtEUR(x.capital)}</td>
+      <td class="right num pos">${ex ? `<b>${fmtEUR(x.capital)}</b>` : ''}</td><td class="right num"><b>${fmtEUR(x.pendiente)}</b></td><td><span class="ta-est ${e[1]}">${e[0]}</span></td></tr>`; };
+  const tot = { pag: sum(cuotas, pagado), int: sum(cuotas, 'interes'), cap: sum(cuotas, 'capital'), ext: sum(extras, 'capital') };
+  return `<div class="card ta-card"><div class="card-head"><div><h3>📑 Tabla de amortización</h3><div class="small muted">Cuota fija: cada mes intereses = pendiente × TIN y el resto amortiza capital. Las amortizaciones anticipadas bajan el pendiente y, con la misma cuota, a partir de ahí pagas menos intereses.</div></div></div>
+    <div class="ta-sel"><button class="btn sm ghost" data-action="ta-anio" data-id="${d.id}" data-v="${anios[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="Año anterior">‹</button>
+      <select class="ta-anio-s" data-deu="${d.id}" aria-label="Año">${anios.map(a => `<option value="${a}" ${a === anio ? 'selected' : ''}>${a}${a === hoyA ? ' · este año' : ''}</option>`).join('')}</select>
+      <button class="btn sm ghost" data-action="ta-anio" data-id="${d.id}" data-v="${anios[i + 1] || ''}" ${i < anios.length - 1 ? '' : 'disabled'} aria-label="Año siguiente">›</button>
+      <span class="ta-rango muted small">Año ${i + 1} de ${anios.length}</span></div>
+    <div class="ta-res">
+      <div><span>Cuotas</span><b>${cuotas.length}</b></div><div><span>Pagado en cuotas</span><b>${fmtEUR(tot.pag)}</b></div>
+      <div><span>Intereses</span><b class="warn-t">${fmtEUR(tot.int)}</b></div><div><span>Capital</span><b>${fmtEUR(tot.cap)}</b></div>
+      ${tot.ext ? `<div><span>Amortizado aparte</span><b class="pos">${fmtEUR(tot.ext)}</b></div>` : ''}<div><span>Pendiente a fin de año</span><b>${fmtEUR(xs[xs.length - 1].pendiente)}</b></div></div>
+    <div class="tbl-wrap"><table class="tbl tbl-nowrap ta-tbl"><thead><tr><th>Nº</th><th>Mes</th><th>Cobro</th><th class="right">Cuota</th><th class="right">Intereses</th><th class="right">Capital</th><th class="right">Amortización</th><th class="right">Pendiente</th><th></th></tr></thead>
+      <tbody>${xs.map(fila).join('')}</tbody>
+      <tfoot><tr><td colspan="3"><b>Total ${anio}</b></td><td class="right num"><b>${fmtEUR(tot.pag)}</b></td><td class="right num warn-t"><b>${fmtEUR(tot.int)}</b></td><td class="right num"><b>${fmtEUR(tot.cap)}</b></td><td class="right num pos"><b>${tot.ext ? fmtEUR(tot.ext) : ''}</b></td><td></td><td></td></tr></tfoot></table></div>
   </div>`;
 }
-// Guardar el capital que dice el banco (en ajustes, por préstamo)
-document.addEventListener('change', async e => {
-  const inp = e.target.closest && e.target.closest('.ta-in'); if (!inp) return;
-  const d = S.deudas.find(x => x.id === inp.dataset.deu); if (!d) return;
-  const valor = { ...capBanco(d) }; const v = inp.value.trim();
-  if (v === '') delete valor[inp.dataset.k]; else valor[inp.dataset.k] = round2(num(v));
-  try {
-    await DB.upsert('ajustes', { clave: claveBanco(d), valor, updated_at: new Date().toISOString() }, 'clave');
-    const row = (S.ajustesRows = S.ajustesRows || []).find(r => r.clave === claveBanco(d)); if (row) row.valor = valor; else S.ajustesRows.push({ clave: claveBanco(d), valor });
-    const y = window.scrollY; render(); window.scrollTo(0, y);
-  } catch (err) { toast('No se pudo guardar: ' + err.message, 'err'); }
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('.ta-anio-s'); if (!s) return;
+  (S.deudaAnio = S.deudaAnio || {})[s.dataset.deu] = s.value; const y = window.scrollY; render(); window.scrollTo(0, y);
 });
+/** Intereses de toda la vida del préstamo si no se amortiza nada: cuadro francés desde la 1.ª cuota con capital, plazo y TIN del contrato. */
+function interesTotalContrato(d) {
+  const P0 = num(d.capital_inicial), n = num(d.plazo_meses), I = deudaInfo(d), r = I.r;
+  if (!(P0 > 0) || !(n > 0) || !d.fecha_inicio) return null;
+  const c = cuotaFrancesa(P0, r, n), act = I.base === 'act/360' || I.base === 'act/365';
+  let P = P0, tot = 0, ym = ymOf(d.fecha_inicio);
+  for (let k = 0; k < n && P > 0.005; k++, ym = addMonths(ym, 1)) {
+    const int = act ? round2(P * r * 12 * diasEntre(vencimiento(addMonths(ym, -1), I.dVto), vencimiento(ym, I.dVto)) / (I.base === 'act/365' ? 365 : 360)) : P * r;
+    const cap = k === n - 1 ? P : Math.min(P, c - int); tot += int; P -= cap; if (act) P = round2(P);
+  }
+  return round2(tot);
+}
 
 function renderDeudaDetalle(d) {
   const el = $('#tab-deudas');
@@ -206,11 +227,6 @@ function renderDeudaDetalle(d) {
   const tocaHoy = planes.filter(p => p.activo !== false).some(p => { let ym = ymOf(p.desde); const cada = Math.max(1, num(p.cada_meses)); while (ym < ymHoy) ym = addMonths(ym, cada); return ym === ymHoy && (!p.hasta || ymOf(p.hasta) >= ymHoy); })
     && !amos.some(a => ymOf(a.fecha) === ymHoy);
 
-  // Escenario del cuadro
-  let escenario = 'base', extras = null, titulo = 'Sin amortizaciones extra';
-  if (V.esc === 'plan' && planMap.size) { escenario = 'plan'; extras = planMap; titulo = 'Con tu plan de amortizaciones'; }
-  else if (V.esc === 'sim' && num(sim.importe) > 0) { escenario = 'sim'; extras = extrasSim(sim, V.modo); titulo = `Con la simulación · ${MODO_AMORT[V.modo]}`; }
-  const cuadro = extras ? (amortizarConExtras(I.pendienteHoy, I.r, I.cuota, addMonths(ymHoy, 1), I.restantes, extras, V.modo) || []) : I.sched.map((x, i) => ({ ...x, n: i + 1, extra: 0, cuotaVigente: I.cuota }));
 
   el.innerHTML = `
     <div class="section-head"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm ghost" data-action="deu-back">← Todas las deudas</button>
@@ -227,29 +243,15 @@ function renderDeudaDetalle(d) {
       ${kpi('Cuota mensual', fmtEUR(I.cuota), (() => { const int = Math.min(I.cuota, pendienteEnMes(d, ymHoy) * I.r);
         return `Este mes: <b class="neg">${fmtEUR(int)}</b> intereses · <b class="pos">${fmtEUR(I.cuota - int)}</b> capital<br>${fmtNum(I.pagadas || 0, 0)} pagadas · ${I.restantes !== null ? fmtNum(I.restantes, 0) : '—'} restantes`; })())}
       ${kpi('Fin previsto', I.fin ? ymMedio(I.fin) : '—', d.plazo_meses ? `Plazo contractual ${fmtNum(d.plazo_meses, 0)} meses` : '')}
-      ${kpi('Intereses pendientes', fmtEUR(I.interesesPendientes), 'Sin amortizar nada más', 'warn')}
-      ${ahorroPrev > 0 ? kpi('Ahorro por amortizaciones', fmtEUR(ahorroPrev), `Ya conseguido hasta hoy: <b>${fmtEUR(ahorroYa)}</b>`, 'pos') : ''}
+      ${(t => kpi('Total interés', t !== null ? fmtEUR(t) : '—', t !== null ? `Toda la vida del préstamo sin amortizar nada · quedan ${fmtEUR(I.interesesPendientes, 0)}` : 'Pon capital inicial, plazo y fecha de inicio (✎ Editar)', 'warn'))(interesTotalContrato(d))}
+      ${kpi('Intereses ahorrados', fmtEUR(ahorroPrev), amos.length ? `Por ${amos.length} amortización${amos.length === 1 ? '' : 'es'} anticipada${amos.length === 1 ? '' : 's'} · ya conseguido <b>${fmtEUR(ahorroYa)}</b>` : 'Aún no has amortizado anticipadamente', 'pos')}
     </div>
     ${I.pctAmort !== null ? `<div class="card" style="padding:14px 18px"><div class="small muted" style="margin-bottom:6px">Amortizado <b>${fmtPct(I.pctAmort)}</b> del capital inicial</div>${pctBar(I.pctAmort, 'navy')}</div>` : ''}
 
     ${renderCuotasReales(d)}
-    ${renderTablaBanco(d)}
+    ${renderTablaAmortizacion(d)}
 
     ${I.sched.length ? renderSimulador(d, I, sim) : ''}
-
-    ${I.sched.length ? `<div class="card"><div class="card-head"><h3>📋 Cuadro de amortización</h3><span class="sub">${titulo}</span></div>
-      <div class="btn-row" style="margin-bottom:12px;align-items:center">
-        <div class="seg">
-          <button data-action="dv-esc" data-v="base" class="${escenario === 'base' ? 'active' : ''}">Sin extras</button>
-          <button data-action="dv-esc" data-v="plan" class="${escenario === 'plan' ? 'active' : ''}" ${planMap.size ? '' : 'disabled title="No tienes plan guardado"'}>Con mi plan</button>
-          <button data-action="dv-esc" data-v="sim" class="${escenario === 'sim' ? 'active' : ''}" ${num(sim.importe) > 0 ? '' : 'disabled title="Haz primero una simulación"'}>Con la simulación</button>
-        </div>
-        ${escenario === 'sim' ? `<div class="seg"><button data-action="dv-modo" data-v="plazo" class="${V.modo === 'plazo' ? 'active' : ''}">Reducir plazo</button><button data-action="dv-modo" data-v="cuota" class="${V.modo === 'cuota' ? 'active' : ''}">Reducir cuota</button></div>` : ''}
-        <div class="seg"><button data-action="dv-anual" data-v="0" class="${!V.anual ? 'active' : ''}">Mensual</button><button data-action="dv-anual" data-v="1" class="${V.anual ? 'active' : ''}">Anual</button></div>
-      </div>
-      <div class="chart-box sm" style="margin-bottom:12px"><canvas id="ch-deu-det"></canvas></div>
-      ${tablaCuadro(cuadro, V.anual)}
-    </div>` : ''}
 
     <div class="grid-2e">
       <div class="card"><div class="card-head"><h3>✅ Amortizaciones realizadas</h3>${S.v4 ? `<button class="btn sm" data-action="amo-new" data-id="${d.id}">+ Registrar</button>` : ''}</div>
@@ -269,15 +271,7 @@ function renderDeudaDetalle(d) {
     </div>
     ${d.notas ? `<div class="notes">${esc(d.notas)}</div>` : ''}`;
 
-  if (I.sched.length) {
-    const Yb = yearly(I.sched), Ye = yearly(cuadro);
-    const labels = [...new Set(Yb.map(y => y.anio))];
-    const ds = [{ label: 'Pendiente sin extras', data: labels.map(y => { const r = Yb.find(z => z.anio === y); return r ? round2(r.pendiente) : 0; }), borderColor: '#94a3b8', borderDash: [6, 4], tension: .25, pointRadius: 0 }];
-    if (escenario !== 'base') ds.push({ label: 'Pendiente ' + (escenario === 'plan' ? 'con plan' : 'con simulación'), data: labels.map(y => { const r = Ye.find(z => z.anio === y); return r ? round2(r.pendiente) : 0; }), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.1)', fill: true, tension: .25, pointRadius: 2 });
-    ds.push({ type: 'bar', label: 'Intereses del año', data: labels.map(y => { const r = Ye.find(z => z.anio === y); return r ? round2(r.interes) : 0; }), backgroundColor: '#f59e0b', yAxisID: 'y1' });
-    mkChart('ch-deu-det', { type: 'line', data: { labels, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-      scales: { y: euroAxis, y1: { ...euroAxis, position: 'right', grid: { display: false }, title: { display: true, text: 'Intereses/año' } }, x: { grid: { display: false } } } } });
-  }
+  void cmpPlan;
 }
 
 /* ---------- Simulador: compara sin amortizar / reducir plazo / reducir cuota / invertir ---------- */
@@ -287,8 +281,6 @@ function renderSimulador(d, I, sim) {
     const dd = { ...d, comision_amortizacion: sim.comision };
     const P = compararAmortizacion(dd, extrasSim(sim, 'plazo'), 'plazo');
     const C = compararAmortizacion(dd, extrasSim(sim, 'cuota'), 'cuota');
-    const inv = valorInvertir(extrasSim(sim, 'plazo'), num(sim.rent), P.finBase);
-    const invNeta = inv.ganancia * (1 - num(sim.tax) / 100);
     const mejorAmort = P.neto >= C.neto ? P : C, mejorNombre = P.neto >= C.neto ? 'reducir plazo' : 'reducir cuota';
     const unaVez = !num(sim.cada);
     const row = (l, a, b, c, cls = '') => `<tr><td>${l}</td><td class="right num">${a}</td><td class="right num ${cls}">${b}</td><td class="right num ${cls}">${c}</td></tr>`;
@@ -308,27 +300,20 @@ function renderSimulador(d, I, sim) {
       <div class="alerts" style="margin-top:12px">
         <div class="alert green"><div class="ic">✅</div><div><b class="t">Mejor opción de amortización: ${mejorNombre}</b>
           Te ahorras <b>${fmtEUR(mejorAmort.neto)}</b> netos en intereses${mejorNombre === 'reducir plazo' ? ` y terminas ${P.mesesAhorro} meses antes` : ` y tu cuota baja ${fmtEUR(I.cuota - C.cuotaFinal)}/mes`}.
-          Amortizar equivale a una rentabilidad <b>segura del ${fmtNum(num(d.interes), 2)} % anual</b> sin riesgo ni impuestos. Reducir plazo siempre ahorra más intereses; reducir cuota da más margen mensual.</div></div>
-        <div class="alert ${invNeta > mejorAmort.neto ? 'amber' : 'blue'}"><div class="ic">📈</div><div><b class="t">¿Y si lo invirtieras al ${fmtNum(num(sim.rent), 1)} % anual?</b>
-          Hasta ${P.finBase ? ymMedio(P.finBase) : 'el fin del préstamo'} ganarías unos <b>${fmtEUR(inv.ganancia, 0)}</b> brutos, <b>${fmtEUR(invNeta, 0)}</b> tras impuestos (${fmtNum(num(sim.tax), 0)} %), frente a ${fmtEUR(mejorAmort.neto, 0)} de ahorro seguro amortizando.
-          ${invNeta > mejorAmort.neto ? 'Sobre el papel compensa más invertir, pero esa rentabilidad no está garantizada y amortizar no tiene riesgo.' : 'Amortizar sale mejor que invertir a esa rentabilidad, y además sin riesgo.'}
-          <span class="muted">Comparación orientativa: supone rentabilidad constante y no considera tu fondo de emergencia, desgravaciones ni seguros vinculados.</span></div></div>
+          Reducir plazo siempre ahorra más intereses; reducir cuota da más margen cada mes.</div></div>
       </div>
       <div class="btn-row" style="margin-top:12px">
         ${S.v4 && !unaVez ? `<button class="btn sm primary" data-action="sim-plan" data-id="${d.id}">Guardar como plan periódico</button>` : ''}
-        ${S.v4 && unaVez ? `<button class="btn sm primary" data-action="amo-new" data-id="${d.id}" data-imp="${sim.importe}">Ya la he hecho: registrar amortización</button>` : ''}
-        <button class="btn sm ghost" data-action="dv-esc" data-v="sim">Ver en el cuadro de amortización ↓</button>
+        ${S.v4 && unaVez ? `<button class="btn sm primary" data-action="amo-new" data-id="${d.id}" data-imp="${sim.importe}" data-fecha="${esc(sim.desdeF || '')}">Ya la he hecho: registrar amortización</button>` : ''}
       </div>`;
   }
   return `<div class="card"><div class="card-head"><h3>🧮 Simulador: ¿amortizo o no?</h3><span class="sub">Cálculo exacto mes a mes con tus datos</span></div>
     <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div><label>Importe (€)</label><input id="sim-imp" inputmode="decimal" placeholder="Ej: 3.000" value="${esc(numInput(sim.importe))}"></div>
       <div><label>Frecuencia</label><select id="sim-cada">${FRECUENCIAS.map(f => `<option value="${f.v}" ${num(sim.cada) === f.v ? 'selected' : ''}>${f.l}</option>`).join('')}</select></div>
-      <div><label>Desde (mes)</label><input type="month" id="sim-desde" value="${esc(sim.desde)}"></div>
-      <div><label>Hasta (opcional)</label><input type="month" id="sim-hasta" value="${esc(sim.hasta || '')}"></div>
+      <div><label>${num(sim.cada) ? 'Primera amortización' : 'Fecha'}</label><input type="date" id="sim-desde" value="${esc(sim.desdeF || sim.desde + '-01')}"></div>
+      <div class="sim-hasta"${num(sim.cada) ? '' : ' hidden'}><label>Última (opcional)</label><input type="date" id="sim-hasta" value="${esc(sim.hastaF || (sim.hasta ? sim.hasta + '-01' : ''))}"></div>
       <div><label>Comisión (%)</label><input id="sim-com" inputmode="decimal" value="${esc(numInput(sim.comision))}"></div>
-      <div><label>Rentab. alternativa (%)</label><input id="sim-rent" inputmode="decimal" value="${esc(numInput(sim.rent))}"></div>
-      <div><label>Impuestos ganancias (%)</label><input id="sim-tax" inputmode="decimal" value="${esc(numInput(sim.tax))}"></div>
       <div style="display:flex;align-items:flex-end"><button class="btn primary" data-action="deu-sim" data-id="${d.id}" style="width:100%">Calcular</button></div>
     </div>${res}</div>`;
 }
@@ -362,7 +347,7 @@ const FIELDS_PLAN = [
   { name: 'modo', label: 'Modalidad', type: 'select', options: Object.entries(MODO_AMORT).map(([v, l]) => ({ v, l })) },
   { name: 'activo', label: 'Plan activo', type: 'checkbox', def: true }, { name: 'notas', label: 'Notas', type: 'textarea', full: true }
 ];
-function openAmortizacion(d, importe) {
+function openAmortizacion(d, importe, fecha = null) {
   const fields = [
     { name: 'fecha', label: 'Fecha', type: 'date', required: true }, { name: 'importe', label: 'Importe amortizado (€)', type: 'number', required: true },
     { name: 'modo', label: 'Modalidad', type: 'select', options: Object.entries(MODO_AMORT).map(([v, l]) => ({ v, l })) },
@@ -370,7 +355,7 @@ function openAmortizacion(d, importe) {
     { name: 'actualizar', label: 'Actualizar el capital pendiente (y la cuota) del préstamo', type: 'checkbox', def: true, full: true },
     { name: 'notas', label: 'Notas', type: 'textarea', full: true }
   ];
-  openForm({ title: `Registrar amortización · ${d.nombre}`, fields, values: { fecha: todayISO(), importe: importe || null, modo: 'plazo', actualizar: true },
+  openForm({ title: `Registrar amortización · ${d.nombre}`, fields, values: { fecha: fecha && fecha <= todayISO() ? fecha : todayISO(), importe: importe || null, modo: 'plazo', actualizar: true },
     intro: `<p class="small muted">Capital pendiente estimado hoy: <b>${fmtEUR(deudaInfo(d).pendienteHoy)}</b>. Se guardará el ahorro previsto en intereses calculado con tus datos actuales.</p>`,
     onSubmit: async v => {
       _deudaCache = new Map();
@@ -405,16 +390,17 @@ Object.assign(Actions, {
     const d = S.deudas.find(x => x.id === el.dataset.id);
     const imp = parseNum($('#sim-imp').value);
     if (!imp || isNaN(imp) || imp <= 0) { toast('Introduce el importe a amortizar', 'warn'); return; }
-    S.deudaSim[d.id] = { importe: Math.abs(imp), cada: +$('#sim-cada').value, desde: $('#sim-desde').value || addMonths(ymOf(todayISO()), 1), hasta: $('#sim-hasta').value || '',
-      comision: num($('#sim-com').value), rent: num($('#sim-rent').value), tax: num($('#sim-tax').value) };
+    const fD = $('#sim-desde').value || addMonths(ymOf(todayISO()), 1) + '-01', cada = +$('#sim-cada').value, fH = cada ? ($('#sim-hasta').value || '') : '';
+    S.deudaSim[d.id] = { importe: Math.abs(imp), cada, desde: fD.slice(0, 7), desdeF: fD, hasta: fH ? fH.slice(0, 7) : '', hastaF: fH, comision: num($('#sim-com').value) };
     render();
   },
   'sim-plan': el => {
     const d = S.deudas.find(x => x.id === el.dataset.id), sim = S.deudaSim[d.id];
-    openForm({ title: 'Guardar plan de amortizaciones', fields: FIELDS_PLAN, values: { importe: sim.importe, cada_meses: sim.cada, desde: sim.desde + '-01', hasta: sim.hasta ? sim.hasta + '-28' : null, modo: S.deudaVista.modo, activo: true },
+    openForm({ title: 'Guardar plan de amortizaciones', fields: FIELDS_PLAN, values: { importe: sim.importe, cada_meses: sim.cada, desde: sim.desdeF || sim.desde + '-01', hasta: sim.hastaF || (sim.hasta ? sim.hasta + '-28' : null), modo: S.deudaVista.modo, activo: true },
       onSubmit: async v => { await DB.insert('amortizaciones_plan', [{ ...v, cada_meses: +v.cada_meses, deuda_id: d.id }]); await reloadTable('amortizaciones_plan'); } });
   },
-  'amo-new': el => openAmortizacion(S.deudas.find(x => x.id === el.dataset.id), el.dataset.imp ? num(el.dataset.imp) : null),
+  'amo-new': el => openAmortizacion(S.deudas.find(x => x.id === el.dataset.id), el.dataset.imp ? num(el.dataset.imp) : null, el.dataset.fecha || null),
+  'ta-anio': el => { if (!el.dataset.v) return; (S.deudaAnio = S.deudaAnio || {})[el.dataset.id] = el.dataset.v; const y = window.scrollY; render(); window.scrollTo(0, y); },
   'amo-del': async el => {
     const a = S.amortizaciones.find(x => x.id === el.dataset.id);
     if (!(await confirmDlg(`¿Eliminar la amortización del ${fmtDate(a.fecha)} (${fmtEUR(a.importe)}) del historial?<br><span class="small">No revierte el capital pendiente del préstamo: si hace falta, corrígelo con “Actualizar pendiente”.</span>`, 'Eliminar'))) return;
@@ -462,4 +448,10 @@ AfterLoad.push(async () => {
   await DB.upsert('ajustes', { clave: CLAVE, valor, updated_at: new Date().toISOString() }, 'clave');
   (S.ajustesRows = S.ajustesRows || []).push({ clave: CLAVE, valor });
   if (d) { toast('Préstamo de la autocaravana ajustado a los recibos: TIN 8,50 % · días reales/365', 'ok', 5000); if (typeof render === 'function') render(); }
+});
+// Simulador: «Última» solo tiene sentido si se repite
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('#sim-cada'); if (!s) return;
+  const h = document.querySelector('.sim-hasta'), lab = document.querySelector('#sim-desde') && document.querySelector('#sim-desde').closest('div').querySelector('label');
+  if (h) h.hidden = !+s.value; if (lab) lab.textContent = +s.value ? 'Primera amortización' : 'Fecha';
 });

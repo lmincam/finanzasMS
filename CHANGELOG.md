@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.57.0 — 02/12/2026
+- Préstamos (detalle):
+  - Arriba, «Total interés»: lo que pagarías en intereses en toda la vida del préstamo si no amortizas nada, calculado desde la firma con capital, plazo y TIN del contrato. Se añade «Intereses ahorrados» por las amortizaciones anticipadas.
+  - Una sola tabla de amortización con selector de año (‹ 2026 ›, todos los años del préstamo). Para el año elegido, un resumen (cuotas, pagado, intereses, capital, amortizado aparte, pendiente a fin de año) y la tabla completa: mes, cobro, cuota, intereses, capital, amortización, pendiente y estado. Se quita la columna «Banco» y el segundo cuadro duplicado.
+  - Las amortizaciones anticipadas registradas salen en su mes. Desde ahí la tabla sigue con la misma cuota sobre el nuevo pendiente: menos intereses, más capital y fin antes.
+- Simulador «¿Amortizo o no?»: las fechas son selectores de fecha. «Última» solo aparece si la amortización se repite. Fuera «Rentabilidad alternativa» e «Impuestos ganancias». Al registrar la amortización simulada se propone su fecha.
+
 ## 5.56.2 — 02/12/2026
 - Inversiones:
   - El gráfico de reparto llega a la misma altura que el de evolución.

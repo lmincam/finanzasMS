@@ -366,19 +366,6 @@ def test_garantia_sin_desfase_horario(app):
     assert app.ev("garantiaDe({ fecha_compra: '2024-02-29' })") == '2027-02-28'
 
 
-def test_tabla_amortizacion_compara_banco(app):
-    a = app
-    a.ir('deudas')
-    a.ev("Actions['deu-open']({dataset:{id:S.deudas[0].id}})"); a.page.wait_for_timeout(250)
-    assert a.page.locator('.ta-card .ta-tbl tr').count() > 12
-    inp = a.page.locator('.ta-anio[open] .ta-in >> nth=0')
-    k = inp.get_attribute('data-k')
-    fila = a.ev(f"filasAmortizacion(S.deudas[0]).find(f=>f.ym==='{k}')")
-    inp.fill(str(fila['capital'])); inp.dispatch_event('change'); a.page.wait_for_timeout(300)
-    assert a.ev(f"capBanco(S.deudas[0])['{k}']") is not None
-    assert '✓' in a.texto('.ta-anio[open] .ta-tbl')
-
-
 def test_tabla_amortizacion_incluye_mes_en_curso(app):
     a = app
     r = a.ev("""(() => { const d = S.deudas[0], orig = ledgerDeuda, hoy = ymOf(todayISO());
@@ -772,3 +759,26 @@ def test_aportacion_ipc_cantidad_propia(app):
     h = a.ev("ipcAportDe('ap1').hist[0]")
     assert h['despues'] == 105 and h['calculado'] == 104 and h['propio'] and h['aplicado']
     assert 'tuyo' in a.texto('.ipa-hist')
+
+
+def test_tabla_amortizacion_por_anios_y_amortizacion(app):
+    """Tabla por años con selector; una amortización registrada aparece en su año y, con la misma cuota, baja el pendiente y los intereses."""
+    a = app
+    a.ir('deudas'); a.ev("S.deudaSel = S.deudas[0].id; render()"); a.page.wait_for_timeout(300)
+    t = a.texto('#tab-deudas').lower()
+    assert 'total interés' in t and 'intereses ahorrados' in t and 'rentab' not in t and 'Banco' not in a.texto('.ta-tbl thead')
+    assert a.page.locator('.ta-tbl .ta-in').count() == 0 and a.page.locator('#sim-desde[type="date"]').count() == 1
+    anio = a.page.input_value('.ta-anio-s')
+    a.page.click('.ta-sel [data-action="ta-anio"] >> nth=1'); a.page.wait_for_timeout(200)
+    assert a.page.input_value('.ta-anio-s') == str(int(anio) + 1)
+    d = a.ev("S.deudas[0].id")
+    antes = a.ev(f"filasAmortizacion(S.deudas[0]).filter(x => x.tipo === 'prevista').slice(0, 1)[0]")
+    a.ev(f"openAmortizacion(S.deudas[0], 5000)"); a.page.wait_for_timeout(200)
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(600)
+    rows = a.ev("filasAmortizacion(S.deudas[0])")
+    ex = [r for r in rows if r['tipo'] == 'extra']
+    assert len(ex) == 1 and ex[0]['capital'] == 5000
+    desp = [r for r in rows if r['tipo'] == 'prevista'][0]
+    assert desp['interes'] < antes['interes'] and abs((desp['interes'] + desp['capital']) - (antes['interes'] + antes['capital'])) < 0.05   # misma cuota
+    a.ev("S.deudaAnio = {}; render()"); a.page.wait_for_timeout(200)
+    assert 'Amortización' in a.texto('.ta-tbl tbody')
