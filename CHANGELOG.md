@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.63.1 — 02/12/2026
+- Inmuebles: la tarjeta de cada vivienda viene desplegada por defecto (se puede plegar y la app lo recuerda mientras navegas).
+
 ## 5.63.0 — 02/12/2026
 Módulo de Patrimonio, revisado entero:
 - Resumen: nuevo recuadro «Puntos a revisar» que reúne lo pendiente de todo el módulo.

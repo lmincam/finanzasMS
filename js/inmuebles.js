@@ -90,7 +90,7 @@ function tarjetaInmueble(i, x, k) {
   const maxRef = Math.max(...refs.map(r => r[1]), 1);
   const tagF = f => f === 'movimientos' ? '<span class="inm-src mov">tus movimientos</span>' : f === 'póliza' ? '<span class="inm-src pol">póliza</span>' : f === 'a mano' ? '<span class="inm-src man">a mano</span>' : '<span class="inm-src">sin dato</span>';
   const key = 'inm-' + i.id;
-  return `<details class="card inm-card asset-d" data-asset="${key}" ${(S.assetOpen || {})[key] ? 'open' : ''}>
+  return `<details class="card inm-card asset-d" data-asset="${key}" ${((S.assetOpen || {})[key] ?? true) ? 'open' : ''}>
     <summary class="asset-sum"><div class="inm-ico">${icono('home')}</div><div class="inm-hn"><h3>${esc(i.nombre)}</h3><div class="small muted">${[i.descripcion, i.direccion].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="asset-mini"><div><span>Valor</span><b>${fmtEUR(x.vm, 0)}</b></div><div><span>Vuestro</span><b>${fmtEUR(x.neto, 0)}</b></div><div><span>Al mes</span><b>${fmtEUR(C.mes, 0)}</b></div></div>
       <span class="iv-pd-ch" aria-hidden="true">›</span></summary>
