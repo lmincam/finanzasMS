@@ -86,6 +86,7 @@ def test_inflacion_personal(app):
 
 
 def test_coste_por_km(app):
+    app.ev("S.assetOpen = new Proxy({}, { get: () => true })")   # tarjetas desplegadas
     a = app
     C = a.ev("(() => { const C = costeVehiculo(S.vehiculos.find(v => v.id === 'v1')); return { km: C.km, p: C.partes, t: C.total, k: C.porKm }; })()")
     assert C['km'] == 6000

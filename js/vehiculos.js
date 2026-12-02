@@ -160,6 +160,7 @@ function renderVehiculos() {
     ${sinTabla ? '<div class="banner amber">Ejecuta el SQL actualizado (<code>sql/esquema_completo.sql</code>, bloque 14) para activar el libro de mantenimiento.</div>' : ''}
     ${S.vehiculos.map(v => tarjetaVehiculo(v, sinTabla)).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún vehículo.<br><br><button class="btn primary" data-action="veh-new">+ Añadir el primero</button></div></div>`}`;
   el.querySelectorAll('details[data-veh]').forEach(d => d.addEventListener('toggle', () => { (S.vehDet = S.vehDet || {})[d.dataset.veh] = d.open; }));
+  el.querySelectorAll('details[data-asset]').forEach(d => d.addEventListener('toggle', () => { (S.assetOpen = S.assetOpen || {})[d.dataset.asset] = d.open; }));
 }
 function tarjetaVehiculo(v, sinTabla) {
   const dep = num(v.valor_compra) - num(v.valor_actual), desde = v.fecha_compra || (v.anio ? `${v.anio}-07-01` : null);
@@ -169,8 +170,14 @@ function tarjetaVehiculo(v, sinTabla) {
   const anuncios = vehCfg('veh_anuncios', v.id) || [], mesesVal = v.fecha_valoracion ? monthsDiff(v.fecha_valoracion, todayISO()) : null;
   const tag = f => f === 'movimientos' ? '<span class="inm-src mov">movimientos</span>' : f === 'libro' ? '<span class="inm-src lib">libro</span>' : f === 'póliza' ? '<span class="inm-src pol">póliza</span>' : f === 'a mano' ? '<span class="inm-src man">a mano</span>' : '';
   const det = S.vehDet || {};
-  return `<div class="card veh-card2">
-    <div class="inm-h"><div class="inm-ico veh-ico">${VEH_ICON[v.tipo] || '🚙'}</div><div class="inm-hn"><h3>${esc(v.nombre)}</h3><div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha (✎)'}</div></div>
+  const malas = prox.filter(p => p.nivel !== 'ok'), key = 'veh-' + v.id;
+  return `<details class="card veh-card2 asset-d" data-asset="${key}" ${(S.assetOpen || {})[key] ? 'open' : ''}>
+    <summary class="asset-sum"><div class="inm-ico veh-ico">${icono({ autocaravana: 'van', moto: 'moto' }[v.tipo] || 'car')}</div>
+      <div class="inm-hn"><h3>${esc(v.nombre)}${malas.length ? ` <span class="asset-al ${malas.some(p => p.nivel === 'red') ? 'red' : ''}">${malas.length === 1 ? esc((TIPOS_MANT[malas[0].m.tipo] || '').replace(/^\S+\s/, '')) : malas.length + ' pendientes'}</span>` : ''}</h3><div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha (✎)'}</div></div>
+      <div class="asset-mini"><div><span>Venta</span><b>${num(v.valor_actual) ? fmtEUR(v.valor_actual, 0) : '—'}</b></div><div><span>Al mes</span><b>${fmtEUR(M.mes, 0)}</b></div><div><span>Por km</span><b>${K.porKm ? fmtNum(K.porKm, 2) + ' €' : '—'}</b></div></div>
+      <span class="iv-pd-ch" aria-hidden="true">›</span></summary>
+    <div class="asset-body">
+    <div class="inm-h asset-acts">
       <div class="inm-acts">${S.v14 ? `<button class="btn sm" data-action="veh-km" data-id="${v.id}" title="Actualizar los kilómetros">Km</button>` : ''}<button class="btn sm" data-action="veh-gastos" data-id="${v.id}">Gastos</button><button class="btn sm" data-action="veh-valor" data-id="${v.id}">Precio de venta</button><button class="mini" data-action="veh-edit" data-id="${v.id}" title="Editar">✎</button><button class="mini" data-action="veh-del" data-id="${v.id}" title="Eliminar">🗑</button></div></div>
 
     <div class="inm-top">
@@ -209,7 +216,7 @@ function tarjetaVehiculo(v, sinTabla) {
         ${lista.length > 3 ? `<div style="text-align:center;margin-top:6px"><button class="btn sm ghost" data-action="mant-toggle" data-id="${v.id}">${abierto ? 'Ver menos' : `Ver los ${lista.length}`}</button></div>` : ''}`
         : '<div class="small muted">Apunta cada visita al taller (revisiones, ITV, neumáticos…): tendrás el historial y te avisará de la próxima.</div>'}</div></details>`}
     ${segurosDe('vehiculo_id', v.id)}
-    ${v.notas ? `<div class="notes">${esc(v.notas)}</div>` : ''}</div>`;
+    ${v.notas ? `<div class="notes">${esc(v.notas)}</div>` : ''}</div></details>`;
 }
 
 /** Si cambian los km de la ficha, se guarda la fecha de la lectura (sirve para el coste por km). */

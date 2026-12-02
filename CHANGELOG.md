@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 5.62.0 — 02/12/2026
+- Inmuebles y Vehículos: cada tarjeta es plegable y viene cerrada, con lo esencial a la vista.
+  - Vivienda: valor, lo vuestro y coste al mes.
+  - Vehículo: precio de venta, coste al mes y coste por km, con un aviso si hay ITV o revisión pendiente.
+  - Al abrirla se ve todo el detalle, y la app recuerda cuáles dejaste abiertas.
+- Vehículos con iconos de línea (coche, autocaravana, moto) en lugar de emojis, que se ven bien en modo oscuro.
+- Las etiquetas de origen del dato («movimientos», «libro», «póliza», «a mano») tienen colores legibles en modo claro y oscuro.
+
 ## 5.61.0 — 02/12/2026
 - Vehículos rediseñados (misma línea que Inmuebles):
   - Tres cifras por vehículo:

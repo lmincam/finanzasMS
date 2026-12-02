@@ -85,6 +85,7 @@ def test_devolucion_indica_el_gasto(app):
 
 
 def test_mantenimiento_de_vehiculo(app):
+    app.ev("S.assetOpen = new Proxy({}, { get: () => true })")   # tarjetas desplegadas
     a = app
     a.ir('vehiculos')
     assert a.page.locator('.mant-row').count() == 2
@@ -100,6 +101,7 @@ def test_mantenimiento_de_vehiculo(app):
 
 def test_editar_inmueble_mantiene_precio_actualizado(app):
     """El formulario enseña el €/m² de referencia; guardarlo sin tocarlo no deshace la actualización trimestral."""
+    app.ev("S.assetOpen = new Proxy({}, { get: () => true })")   # tarjetas desplegadas
     a = app
     a.ir('inmuebles')
     antes = a.ev("S.inmuebles[0].precio_m2_venta")
@@ -800,6 +802,7 @@ def test_simulador_amortizaciones_y_calculadora(app):
 
 def test_inmueble_coste_real_y_referencias(app):
     """Inmuebles: los gastos salen de tus movimientos (comunidad), el seguro de la póliza y, si no hay pagos, lo escrito a mano."""
+    app.ev("S.assetOpen = new Proxy({}, { get: () => true })")   # tarjetas desplegadas
     a = app
     a.ev("""(async () => { await DB.insert('categorias', [{ id: 'gC', nombre: 'Comunidad', tipo: 'gasto', parent_id: 'g1', presupuesto_mensual: 0 }]); await reloadTable('categorias');
       const f = addDias(todayISO(), -20), f2 = addDias(todayISO(), -50);
@@ -818,6 +821,7 @@ def test_inmueble_coste_real_y_referencias(app):
 
 def test_vehiculo_gastos_por_categoria_precio_y_prestamo(app):
     """Vehículos: cuenta su categoría por el nombre («Gasoil Autocaravana»), precio de venta con anuncios y préstamo vinculado."""
+    app.ev("S.assetOpen = new Proxy({}, { get: () => true })")   # tarjetas desplegadas
     a = app
     a.ev("""(async () => { await DB.insert('categorias', [{ id: 'gGA', nombre: 'Gasoil Autocaravana', tipo: 'gasto', parent_id: 'g3', presupuesto_mensual: 0 }]); await reloadTable('categorias');
       const f = addDias(todayISO(), -10);

@@ -77,6 +77,7 @@ function renderInmuebles() {
     ${infos.map(({ i, x }, k) => tarjetaInmueble(i, x, k)).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún inmueble.<br><br><button class="btn primary" data-action="inm-new">+ Añadir el primero</button></div></div>`}`;
   infos.forEach(({ i, x }, k) => { chartEvolInm(`ch-inm-${k}`, evolucionInm(i, x)); chartM2(`ch-m2-${k}`, i); });
   el.querySelectorAll('details[data-inm]').forEach(d => d.addEventListener('toggle', () => { (S.inmAbierto = S.inmAbierto || {})[d.dataset.inm] = d.open; }));
+  el.querySelectorAll('details[data-asset]').forEach(d => d.addEventListener('toggle', () => { (S.assetOpen = S.assetOpen || {})[d.dataset.asset] = d.open; if (d.open) { const k = [...el.querySelectorAll('details[data-asset]')].indexOf(d), x = S.inmuebles[k]; if (x) chartEvolInm(`ch-inm-${k}`, evolucionInm(x, inmuebleInfo(x))); } }));
 }
 const abiertoInm = (k, def = false) => (S.inmAbierto || {})[k] ?? def;
 
@@ -88,8 +89,13 @@ function tarjetaInmueble(i, x, k) {
     ...(num(R.catastral) ? [['Valor catastral', num(R.catastral), R.anio_catastral ? `recibo del IBI ${R.anio_catastral}` : 'recibo del IBI']] : []), ...(num(i.precio_compra) ? [['Precio de compra', num(i.precio_compra), i.fecha_compra ? fmtDate(i.fecha_compra) : '']] : [])];
   const maxRef = Math.max(...refs.map(r => r[1]), 1);
   const tagF = f => f === 'movimientos' ? '<span class="inm-src mov">tus movimientos</span>' : f === 'póliza' ? '<span class="inm-src pol">póliza</span>' : f === 'a mano' ? '<span class="inm-src man">a mano</span>' : '<span class="inm-src">sin dato</span>';
-  return `<div class="card inm-card">
-    <div class="inm-h"><div class="inm-ico">${icono('home')}</div><div class="inm-hn"><h3>${esc(i.nombre)}</h3><div class="small muted">${[i.descripcion, i.direccion].filter(Boolean).map(esc).join(' · ')}</div></div>
+  const key = 'inm-' + i.id;
+  return `<details class="card inm-card asset-d" data-asset="${key}" ${(S.assetOpen || {})[key] ? 'open' : ''}>
+    <summary class="asset-sum"><div class="inm-ico">${icono('home')}</div><div class="inm-hn"><h3>${esc(i.nombre)}</h3><div class="small muted">${[i.descripcion, i.direccion].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="asset-mini"><div><span>Valor</span><b>${fmtEUR(x.vm, 0)}</b></div><div><span>Vuestro</span><b>${fmtEUR(x.neto, 0)}</b></div><div><span>Al mes</span><b>${fmtEUR(C.mes, 0)}</b></div></div>
+      <span class="iv-pd-ch" aria-hidden="true">›</span></summary>
+    <div class="asset-body">
+    <div class="inm-h asset-acts">
       <div class="inm-acts"><button class="btn sm" data-action="inm-gastos" data-id="${i.id}">Gastos</button><button class="btn sm" data-action="inm-refs" data-id="${i.id}">Referencias de valor</button><button class="mini" data-action="inm-edit" data-id="${i.id}" title="Editar">✎</button><button class="mini" data-action="inm-del" data-id="${i.id}" title="Eliminar">🗑</button></div></div>
 
     <div class="inm-top">
@@ -129,7 +135,7 @@ function tarjetaInmueble(i, x, k) {
         : '<div class="small muted">Pon una renta mensual estimada (✎ Editar) para calcular la rentabilidad bruta y neta.</div>'}</div></details>
     ${segurosDe('inmueble_id', i.id)}
     ${i.notas ? `<div class="notes">${esc(i.notas)}</div>` : ''}
-  </div>`;
+  </div></details>`;
 }
 
 /* ---------- Valoración automática por €/m² ---------- */
