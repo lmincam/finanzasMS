@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 5.54.0 — 02/12/2026
+- Inversiones rediseñadas.
+  - Cabecera: el valor total y la variación del último día, una barra con qué parte es lo invertido y qué parte la ganancia, y cuatro cifras alineadas en recuadros (invertido, ganancia, TIR y aportación mensual).
+  - Cuentas: sin colores de fondo, cada una con el logo de su entidad. Se ve su valor y su variación, una barra con el peso de cada producto, invertido / ganancia / rentabilidad en columnas y la aportación mensual.
+  - Detalle de cada cuenta: un recuadro por fondo, ETF o acción con su valor y peso. Debajo, cuatro cifras alineadas (participaciones, precio, % de la aportación y peso real) y una barra del peso real con una marca en el objetivo.
+  - Aportación mensual y últimas compras en tablas alineadas.
+  - Una sola paleta en toda la pestaña: cada producto lleva el mismo color en su recuadro, en la barra de la cuenta y en el gráfico de reparto. El gráfico muestra el total en el centro.
+
 ## 5.53.0 — 02/12/2026
 - Inicio: en «¿Dónde va vuestro dinero?» y en el flujo de caja, el ahorro y la inversión van en una gama de verdes, cada cuenta con un tono distinto (antes salían en rojo, con el color de la cuenta).
 - Patrimonio › Resumen: cada apartado (Liquidez, Inversiones, Inmuebles, Vehículos, Hipoteca, Préstamos, Seguros, Evolución) es ahora un recuadro independiente dentro de su bloque. En el ordenador los recuadros van de dos en dos, ocupan la pantalla hasta abajo y muestran su desglose: cuentas con su saldo, inmuebles y revalorización, vehículos, cuota y fin de la hipoteca, pólizas, cierre anterior frente a hoy.

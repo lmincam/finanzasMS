@@ -8,7 +8,6 @@
    Depende de: datos.js, calculos.js, ui.js, graficos.js, cuentas.js, deudas.js (bannerV4)
    ===================================================================== */
 
-const colorDe = (x, i) => x.k === '_sin' ? '#cbd5e1' : PALETTE[i % PALETTE.length];
 
 /* ---------- Aportaciones periódicas: generación automática de movimientos ---------- */
 function fechaAportacion(p, ym) { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(Math.min(num(p.dia_mes) || 1, daysInMonth(y, m)))}`; }
@@ -105,18 +104,27 @@ async function sincronizarValoresAuto() {
 }
 AfterLoad.push(sincronizarValoresAuto);
 
-/* ---------- Bloques reutilizables ---------- */
-function bloqueDistribucion(id, dist, titulo, sub) {
-  return `<div class="card"><div class="card-head"><h3>${titulo}</h3><span class="sub">${sub}</span></div>
-    ${dist.length ? `<div class="grid-2e" style="align-items:center"><div class="chart-box sm"><canvas id="${id}"></canvas></div>
-      <div class="brk">${dist.map((x, i) => `<div class="r" style="grid-template-columns:minmax(0,1fr) 56px 84px"><span class="brk-n" title="${esc(x.label)}${x.isin ? ' · ' + esc(x.isin) : ''}"><span class="cdot" style="background:${colorDe(x, i)}"></span>${esc(x.label)}</span>
-        <span class="right num"><b>${fmtPct(x.pct, 1)}</b></span><span class="right num small">${fmtEUR(x.val, 0)}</span></div>`).join('')}</div></div>`
-      : '<div class="empty">Añade los productos de cada cuenta (ISIN, fondo, ETF…) para ver la distribución.</div>'}</div>`;
+/* ---------- Paleta y bloques reutilizables ----------
+   Una sola paleta para toda la pestaña: el mismo producto lleva el mismo color en su recuadro, en la barra de la
+   cuenta y en el gráfico de reparto. Las cuentas no llevan color: se reconocen por el logo de su entidad. */
+const INV_COLORES = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#64748b'];
+const colorDe = (x, i) => x.k === '_sin' ? '#cbd5e1' : INV_COLORES[i % INV_COLORES.length];
+const claveProducto = p => (p.isin || '').toUpperCase() || normText(p.nombre);
+/** Color de cada producto según su orden por valor en la cartera completa (así coincide en todas partes). */
+function coloresProducto() {
+  const m = new Map(); distribucion(S.cuentas.filter(c => c.tipo === 'inversion' && c.activa !== false), 'producto').forEach((x, i) => m.set(x.k, colorDe(x, i)));
+  return p => m.get(claveProducto(p)) || '#94a3b8';
 }
+const pctSig = (v, d = 1) => v === null || v === undefined || !isFinite(v) ? '—' : `${v >= 0 ? '+' : ''}${fmtPct(v, d)}`;
+const chipVar = (v, txt) => `<span class="iv-chip ${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '▲' : '▼'} ${txt}</span>`;
+/** Barra fina con el peso de cada producto. */
+const barraProductos = (items, col) => items.length ? `<div class="iv-bar">${items.map(p => `<i style="flex:${Math.max(0.0001, p.val)};background:${col(p)}" title="${esc(p.nombre)}: ${fmtEUR(p.val, 0)}"></i>`).join('')}</div>` : '';
+
+function bloqueDistribucion(id, dist, titulo, sub) { return tarjetaDistribucion(id, dist, null, titulo, sub); }
 function chartDistribucion(id, dist) {
   if (!dist.length) return;
   mkChart(id, { type: 'doughnut', data: { labels: dist.map(x => x.label), datasets: [{ data: dist.map(x => round2(x.val)), backgroundColor: dist.map(colorDe), borderColor: Tema.hueco(), borderWidth: 2 }] },
-    options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { display: false },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false },
       tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmtEUR(ctx.parsed)} (${fmtPct(dist[ctx.dataIndex].pct, 1)})` } } } } });
 }
 function chartEvolucion(id, cuentas) {
@@ -127,22 +135,23 @@ function chartEvolucion(id, cuentas) {
     const vs = vals.filter(v => v.cuenta_id === c.id).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
     let lv = null, la = null; const val = [], ap = [];
     for (const f of fechas) { const h = vs.filter(v => v.fecha === f).pop(); if (h) { lv = num(h.valor); la = apVal(h); } val.push(lv); ap.push(la); }
-    return { c, val, ap, color: c.color || PALETTE[i % PALETTE.length] };
+    return { c, val, ap, color: INV_COLORES[(i + 1) % INV_COLORES.length] };
   }).filter(s => s.val.some(v => v !== null));
   const tot = fechas.map((_, k) => sum(series, s => s.val[k] || 0)), totA = fechas.map((_, k) => sum(series, s => s.ap[k] || 0));
   mkChart(id, { type: 'line', data: { labels: fechas.map(fmtDate), datasets: [
-    { label: 'Valor', data: tot.map(round2), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.12)', fill: true, borderWidth: 3, tension: .25 },
-    { label: 'Aportado', data: totA.map(round2), borderColor: '#0f1f3a', borderDash: [6, 4], borderWidth: 2, pointRadius: 2, tension: .25 },
-    ...(series.length > 1 ? series.map(s => ({ label: s.c.nombre, data: s.val, borderColor: s.color, backgroundColor: s.color, borderWidth: 1.5, pointRadius: 2, tension: .25, spanGaps: true })) : [])
-  ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: euroAxis, x: { grid: { display: false } } } } });
+    { label: 'Valor', data: tot.map(round2), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.10)', fill: true, borderWidth: 2.5, pointRadius: 2, tension: .3 },
+    { label: 'Invertido', data: totA.map(round2), borderColor: '#94a3b8', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: .3 },
+    ...(series.length > 1 ? series.map(s => ({ label: s.c.nombre, data: s.val, borderColor: s.color, backgroundColor: s.color, borderWidth: 1.5, pointRadius: 0, tension: .3, spanGaps: true })) : [])
+  ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } }, scales: { y: euroAxis, x: { grid: { display: false } } } } });
   return true;
 }
 function listaAportPeriodicas(planes, conCuenta) {
   if (!planes.length) return '<div class="empty">Sin aportaciones periódicas configuradas.</div>';
-  return planes.map(p => { const c = cuentaById(p.cuenta_id), o = cuentaById(p.cuenta_origen_id), prox = p.activo !== false ? proximaAportacion(p) : null;
-    return `<div class="cat-row"><span class="cname"><b>${fmtEUR(p.importe)}/mes</b> · día ${p.dia_mes}${conCuenta && c ? ` → ${esc(c.nombre)}` : ''}<br>
-      <span class="small muted">Desde ${esc(o ? o.nombre : '?')} · inicio ${fmtDate(p.desde)}${p.hasta ? ' · fin ' + fmtDate(p.hasta) : ''}${p.activo === false ? ' · <b>pausada</b>' : prox ? ' · próxima ' + fmtDate(prox) : ''}</span></span>
-      <button class="mini" data-action="ap-edit" data-id="${p.id}">✎</button><button class="mini" data-action="ap-del" data-id="${p.id}">🗑</button></div>`; }).join('');
+  return `<div class="iv-planes">${planes.map(p => { const c = cuentaById(p.cuenta_id), o = cuentaById(p.cuenta_origen_id), prox = p.activo !== false ? proximaAportacion(p) : null;
+    return `<div class="iv-plan ${p.activo === false ? 'off' : ''}"><div class="iv-plan-m"><b>${fmtEUR(p.importe)}<small>/mes</small></b><span>día ${p.dia_mes}${conCuenta && c ? ` · ${esc(c.nombre)}` : ''}</span></div>
+      <div class="iv-plan-s">Desde ${esc(o ? o.nombre : '?')} · inicio ${fmtDate(p.desde)}${p.hasta ? ' · fin ' + fmtDate(p.hasta) : ''}${p.activo === false ? ' · <b>pausada</b>' : prox ? ` · próxima <b>${fmtDate(prox)}</b>` : ''}</div>
+      <div class="iv-plan-a"><button class="mini" data-action="ap-edit" data-id="${p.id}" title="Editar">✎</button><button class="mini" data-action="ap-del" data-id="${p.id}" title="Eliminar">🗑</button></div></div>`; }).join('')}</div>`;
 }
 
 /* =====================================================================
@@ -154,65 +163,75 @@ function renderInversiones() {
   S.invSel = null;
   const el = $('#tab-inversiones');
   const inv = S.cuentas.filter(c => c.tipo === 'inversion').sort(byOrden), act = inv.filter(c => c.activa !== false);
-  const infos = act.map(c => ({ c, x: invInfo(c), A: valorAutoCuenta(c) }));
+  const infos = act.map(c => ({ c, x: invInfo(c), A: valorAutoCuenta(c), P: posicionesCuenta(c) }));
   const totVal = sum(infos, o => o.x.valor), totAp = sum(infos, o => o.x.aportado), totPlus = totVal - totAp;
   const cambios = infos.filter(o => o.A && o.A.cambio !== null), cambioDia = cambios.length ? sum(cambios, o => o.A.cambio) : null;
   const t = tirInversion(act);
   const mensual = aportacionMensual();
   const dimDist = S.invDist || 'producto', dist = distribucion(act, dimDist);
-  const avisos = avisosInversion(act);
+  const avisos = avisosInversion(act), col = coloresProducto();
+  const est = ((S.ajustesRows || []).find(r => r.clave === 'precios_estado') || {}).valor;
 
   el.innerHTML = `
-    <div class="section-head"><div><h2>Inversiones</h2><div class="small muted">${act.length} cuenta(s)${cambios.length ? ` · 📡 precios de cierre del ${fmtDate(cambios[0].A.fecha)}` : ''}</div></div>
-      <div class="btn-row"><button class="btn primary" data-action="inv-actualizar" ${S.actualizandoCartera ? 'disabled' : ''}>${S.actualizandoCartera ? '⟳ Actualizando…' : '⟳ Actualizar cartera'}</button><button class="btn" data-action="inv-new">+ Cuenta de inversión</button></div></div>
+    <div class="iv-head"><div><h2>Inversiones</h2><div class="iv-sub">${act.length} cuenta${act.length === 1 ? '' : 's'}${cambios.length ? ` · precios de cierre del ${fmtDate(cambios[0].A.fecha)}` : ''}</div></div>
+      <div class="iv-acts"><button class="btn sm" data-action="inv-actualizar" ${S.actualizandoCartera ? 'disabled' : ''} title="Descargar los precios de cierre ahora">${S.actualizandoCartera ? '⟳ Actualizando…' : '⟳ Actualizar'}</button><button class="btn sm primary" data-action="inv-new">+ Cuenta</button></div></div>
     ${bannerV4()}
     ${avisos}
-    ${heroInversion({ valor: totVal, aportado: totAp, plus: totPlus, cambio: cambioDia, t, mensual, titulo: 'Valor total de la cartera' })}
+    ${heroInversion({ valor: totVal, aportado: totAp, plus: totPlus, cambio: cambioDia, pctCambio: cambioDia !== null && totVal - cambioDia > 0 ? cambioDia / (totVal - cambioDia) : null, t, mensual, titulo: 'Valor de la cartera' })}
 
-    <div class="inv-cuentas" data-sort="cuentas">${infos.map(({ c, x, A }) => `
-      <div class="card inv-card2" data-sort-id="${c.id}" style="--acc:${esc(c.color || '#7c3aed')}" data-action="inv-open" data-id="${c.id}" role="button" tabindex="0">
-        <div class="ic2-head"><div><h3>${esc(c.nombre)}</h3><div class="small muted">${esc(c.entidad || '')}${A ? ' · 📡 automático' : x.tieneVM ? ` · valor manual ${fmtDate(c.fecha_valor_mercado)}` : ' · sin valorar'}</div></div><span class="ic2-go">›</span></div>
-        <div class="ic2-val">${fmtEUR(x.valor)}</div>
-        <div class="ic2-row"><span>Invertido de tu bolsillo</span><b class="num">${fmtEUR(x.aportado)}</b></div>
-        <div class="ic2-row"><span>Ganancia</span><b class="num ${x.plus >= 0 ? 'pos' : 'neg'}">${signed(x.plus)} · ${x.aportado > 0 ? fmtPct(x.plus / x.aportado) : '—'}</b></div>
-        ${A && A.cambio !== null ? `<div class="ic2-row"><span>Último día</span><b class="num ${A.cambio >= 0 ? 'pos' : 'neg'}">${signed(A.cambio)} · ${fmtPct(A.pctCambio, 2)}</b></div>` : ''}
-        ${aportacionMensual(c.id) ? `<div class="ic2-foot">🔁 ${fmtEUR(aportacionMensual(c.id))}/mes${(p => p ? ` · próxima ${fmtDate(proximaAportacion(p))}` : '')(S.aportaciones_periodicas.find(p => p.cuenta_id === c.id && p.activo !== false && proximaAportacion(p)))}</div>` : ''}
-      </div>`).join('') || '<div class="card empty">No tienes cuentas de inversión.</div>'}</div>${infos.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden</div>' : ''}
+    <div class="iv-sec"><span>Tus cuentas</span>${infos.length > 1 ? '<small>↕ mantén pulsado y arrastra para ordenar</small>' : ''}</div>
+    <div class="iv-cuentas" data-sort="cuentas">${infos.map(({ c, x, A, P }) => {
+      const plan = S.aportaciones_periodicas.find(p => p.cuenta_id === c.id && p.activo !== false && proximaAportacion(p)), am = aportacionMensual(c.id);
+      return `<div class="iv-cta inv-card2" data-sort-id="${c.id}" data-action="inv-open" data-id="${c.id}" role="button" tabindex="0">
+        <div class="iv-cta-h">${logoCuenta(c)}<div class="iv-cta-n"><b>${esc(c.nombre)}</b><span>${esc(nombreEntidad(c) || '')}${nombreEntidad(c) ? ' · ' : ''}${A ? 'valor automático' : x.tieneVM ? `valor del ${fmtDate(c.fecha_valor_mercado)}` : 'sin valorar'}</span></div>
+          <div class="iv-cta-v"><b>${fmtEUR(x.valor)}</b>${A && A.cambio !== null ? chipVar(A.cambio, fmtPct(Math.abs(A.pctCambio), 2)) : ''}</div><span class="iv-go">›</span></div>
+        ${barraProductos(P.ps, col)}
+        <div class="iv-kpis">
+          <div><span>Invertido</span><b>${fmtEUR(x.aportado, 0)}</b></div>
+          <div><span>Ganancia</span><b class="${x.plus >= 0 ? 'pos' : 'neg'}">${signed(x.plus, 0)}</b></div>
+          <div><span>Rentabilidad</span><b class="${x.plus >= 0 ? 'pos' : 'neg'}">${x.aportado > 0 ? pctSig(x.plus / x.aportado) : '—'}</b></div>
+        </div>
+        ${P.ps.length ? `<div class="iv-cta-p">${P.ps.map(p => `<span><i style="background:${col(p)}"></i>${esc(p.nombre)}</span>`).join('')}</div>` : ''}
+        ${am ? `<div class="iv-cta-f">🔁 <b>${fmtEUR(am, 0)}/mes</b>${plan ? ` · próxima ${fmtDate(proximaAportacion(plan))}` : ''}</div>` : ''}
+      </div>`; }).join('') || '<div class="card empty">No tienes cuentas de inversión.</div>'}</div>
 
-    <div class="grid-2">
-      <div class="card"><div class="card-head"><h3>Evolución: valor vs. lo invertido</h3><span class="sub">La distancia entre las dos líneas es tu ganancia</span></div>
+    <div class="iv-grid2">
+      <div class="card iv-card"><div class="card-head"><div><h3>Evolución</h3><span class="sub">Valor frente a lo invertido: la distancia es tu ganancia</span></div></div>
         ${S.valoraciones.some(v => act.some(c => c.id === v.cuenta_id)) ? '<div class="chart-box"><canvas id="ch-inv-evo"></canvas></div>' : '<div class="empty">Se irá dibujando con cada valoración diaria.</div>'}</div>
       ${tarjetaDistribucion('ch-inv-dist', dist, dimDist, '¿En qué está invertido?')}
     </div>
 
-    <details class="card inv-more"><summary><b>Precios automáticos y aportaciones</b> <span class="small muted">· ${(e => e ? `actualizado ${fmtDateShort(String(e.ejecutado).slice(0, 10))}` : "pendiente de la primera descarga")(((S.ajustesRows || []).find(r => r.clave === "precios_estado") || {}).valor)}</span></summary>
+    <details class="card inv-more"><summary><b>Precios automáticos y aportaciones</b> <span class="small muted">· ${est && est.ejecutado ? `actualizado ${fmtDateShort(String(est.ejecutado).slice(0, 10))}` : 'pendiente de la primera descarga'}</span></summary>
       <div style="margin-top:12px">${renderPreciosCard()}</div>
-      <div class="card" style="box-shadow:none;border:1px solid var(--line)"><div class="card-head"><h3>🔁 Aportaciones periódicas</h3></div>${S.v4 ? listaAportPeriodicas(S.aportaciones_periodicas.filter(p => inv.some(c => c.id === p.cuenta_id)), true) : bannerV4()}</div>
+      <div class="iv-sub-h">🔁 Aportaciones periódicas</div>${S.v4 ? listaAportPeriodicas(S.aportaciones_periodicas.filter(p => inv.some(c => c.id === p.cuenta_id)), true) : bannerV4()}
     </details>`;
 
   chartDistribucion('ch-inv-dist', dist);
   chartEvolucion('ch-inv-evo', act);
 }
 
-/** Bloque principal: valor, invertido, ganancia, variación del día y TIR. */
-function heroInversion({ valor, aportado, plus, cambio, t, mensual, titulo }) {
-  return `<div class="card inv-hero">
-    <div class="ih-main"><div class="l">${titulo}</div><div class="ih-val">${fmtEUR(valor)}</div>
-      ${cambio !== null && cambio !== undefined ? `<div class="ih-dia ${cambio >= 0 ? 'pos' : 'neg'}">${cambio >= 0 ? '▲' : '▼'} ${signed(cambio)} el último día</div>` : ''}</div>
-    <div class="ih-grid">
-      <div><div class="l">Invertido de tu bolsillo</div><div class="v num">${fmtEUR(aportado)}</div><div class="s">Aportaciones − retiradas</div></div>
-      <div><div class="l">Ganancia</div><div class="v num ${plus >= 0 ? 'pos' : 'neg'}">${signed(plus)}</div><div class="s">${aportado > 0 ? `${plus >= 0 ? '+' : ''}${fmtPct(plus / aportado)} sobre lo invertido` : '—'}</div></div>
-      <div><div class="l">Rentabilidad anual (TIR)</div><div class="v num ${t.tir !== null && t.dias < 365 ? 'muted' : t.tir !== null && t.tir >= 0 ? 'pos' : t.tir !== null ? 'neg' : ''}">${t.tir !== null ? fmtPct(t.tir, 2) : '—'}</div><div class="s">${t.tir !== null ? (t.dias < 365 ? 'Menos de 1 año: orientativa' : `Real: ${fmtPct((1 + t.tir) / (1 + supuestos().inflacion / 100) - 1, 2)} tras inflación`) : esc(t.motivo || '')}</div></div>
-      <div><div class="l">Aportas</div><div class="v num">${fmtEUR(mensual)}/mes</div><div class="s">${fmtEUR(mensual * 12, 0)} al año</div></div>
+/** Cabecera: valor, variación del último día y cuatro cifras alineadas (invertido, ganancia, TIR, aportación). */
+function heroInversion({ valor, aportado, plus, cambio, pctCambio = null, t, mensual, titulo }) {
+  const rent = aportado > 0 ? plus / aportado : null, pctGan = valor > 0 ? Math.max(0, Math.min(1, plus / valor)) : 0;
+  const tirCls = t.tir === null ? '' : t.dias < 365 ? 'muted' : t.tir >= 0 ? 'pos' : 'neg';
+  return `<div class="card iv-hero inv-hero">
+    <div class="iv-hero-top"><div><div class="iv-l">${titulo}</div><div class="iv-big">${fmtEUR(valor)}</div></div>
+      ${cambio !== null && cambio !== undefined ? `<div class="iv-dia ${cambio >= 0 ? 'pos' : 'neg'}"><b>${cambio >= 0 ? '▲' : '▼'} ${signed(cambio)}</b><span>${pctCambio !== null ? pctSig(pctCambio, 2) + ' · ' : ''}último día</span></div>` : ''}</div>
+    ${valor > 0 && plus > 0 ? `<div class="iv-comp"><div class="iv-comp-b"><i class="ap" style="flex:${aportado}"></i><i class="ga" style="flex:${plus}"></i></div>
+      <div class="iv-comp-l"><span><i class="ap"></i>Invertido ${fmtPct(1 - pctGan, 0)}</span><span><i class="ga"></i>Ganancia ${fmtPct(pctGan, 0)}</span></div></div>` : ''}
+    <div class="iv-stats">
+      <div><span>Invertido de tu bolsillo</span><b>${fmtEUR(aportado, 0)}</b><small>aportaciones − retiradas</small></div>
+      <div><span>Ganancia</span><b class="${plus >= 0 ? 'pos' : 'neg'}">${signed(plus, 0)}</b><small>${rent !== null ? `${pctSig(rent)} sobre lo invertido` : '—'}</small></div>
+      <div><span>Rentabilidad anual (TIR)</span><b class="${tirCls}">${t.tir !== null ? fmtPct(t.tir, 1) : '—'}</b><small>${t.tir !== null ? (t.dias < 365 ? 'menos de 1 año: orientativa' : `${fmtPct((1 + t.tir) / (1 + supuestos().inflacion / 100) - 1, 1)} descontando inflación`) : esc(t.motivo || '')}</small></div>
+      <div><span>Aportas</span><b>${fmtEUR(mensual, 0)}<small>/mes</small></b><small>${fmtEUR(mensual * 12, 0)} al año</small></div>
     </div></div>`;
 }
-/** Distribución con selector Producto / Clase / Región en una sola tarjeta. */
-function tarjetaDistribucion(id, dist, dim, titulo) {
-  const tabs = [['producto', 'Producto'], ['clase', 'Clase'], ['region', 'Región']];
-  return `<div class="card"><div class="card-head"><h3>${titulo}</h3><div class="seg seg-sm">${tabs.map(([k, l]) => `<button data-action="inv-dist" data-k="${k}" class="${dim === k ? 'active' : ''}">${l}</button>`).join('')}</div></div>
-    ${dist.length ? `<div class="dist-wrap"><div class="chart-box sm"><canvas id="${id}"></canvas></div>
-      <div class="brk">${dist.map((x, i) => `<div class="r" style="grid-template-columns:minmax(0,1fr) 54px 76px"><span class="brk-n" title="${esc(x.label)}"><span class="cdot" style="background:${colorDe(x, i)}"></span>${esc(x.label)}</span>
-        <span class="right num"><b>${fmtPct(x.pct, 1)}</b></span><span class="right num small">${fmtEUR(x.val, 0)}</span></div>`).join('')}</div></div>`
+/** Reparto con selector Producto / Clase / Región: donut con el total en el centro y leyenda alineada en columnas. */
+function tarjetaDistribucion(id, dist, dim, titulo, sub = '') {
+  const tabs = [['producto', 'Producto'], ['clase', 'Clase'], ['region', 'Región']], tot = sum(dist, 'val');
+  return `<div class="card iv-card"><div class="card-head"><div><h3>${titulo}</h3>${sub ? `<span class="sub">${sub}</span>` : ''}</div>${dim ? `<div class="seg seg-sm">${tabs.map(([k, l]) => `<button data-action="inv-dist" data-k="${k}" class="${dim === k ? 'active' : ''}">${l}</button>`).join('')}</div>` : ''}</div>
+    ${dist.length ? `<div class="iv-dist"><div class="iv-donut"><div class="chart-box sm"><canvas id="${id}"></canvas></div><div class="iv-donut-c"><b>${fmtEUR(tot, 0)}</b><span>${dist.length} ${dim === 'clase' ? 'clase' : dim === 'region' ? 'región' : 'producto'}${dist.length === 1 ? '' : dim === 'region' ? 'es' : 's'}</span></div></div>
+      <div class="iv-leg">${dist.map((x, i) => `<div><i style="background:${colorDe(x, i)}"></i><span class="n" title="${esc(x.label)}${x.isin ? ' · ' + esc(x.isin) : ''}">${esc(x.label)}</span><b>${fmtPct(x.pct, 1)}</b><span class="v">${fmtEUR(x.val, 0)}</span></div>`).join('')}</div></div>`
       : '<div class="empty">Añade los productos de cada cuenta (ISIN, fondo, ETF…) para ver la distribución.</div>'}</div>`;
 }
 /** Solo lo que requiere atención: precios que fallan, productos sin participaciones, repartos que no suman 100 %, valoraciones viejas. */
@@ -245,52 +264,64 @@ function renderInversionDetalle(c) {
   const vals = S.valoraciones.filter(v => v.cuenta_id === c.id).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
   const mensual = aportacionMensual(c.id);
   const totPeso = sum(P.ps, p => num(p.porcentaje));
+  const col = coloresProducto(), base = Math.max(P.V, P.asignado);
+  const ent = esc(nombreEntidad(c) || c.entidad || 'el bróker');
+
+  // Un recuadro por producto: nombre, valor y peso arriba; debajo cuatro cifras alineadas y la barra peso real frente al objetivo
+  const tarjetaProducto = p => {
+    const a = p.auto, peso = base ? p.val / base : null, obj = num(p.porcentaje) / 100, desv = obj && peso !== null ? peso - obj : null;
+    const part = a ? a.acciones : num(p.participaciones), nuevas = a ? a.acciones - a.base : 0;
+    return `<div class="iv-prod" data-sort-id="${p.id}" style="--pc:${col(p)}">
+      <div class="iv-prod-h"><i class="iv-dot"></i><div class="iv-prod-n"><b>${esc(p.nombre)}</b><span>${[TIPO_ACTIVO && TIPO_ACTIVO[p.tipo_activo], CLASE_ACTIVO[p.clase], p.region].filter(Boolean).map(esc).join(' · ')}</span>
+          ${p.isin ? `<span class="iv-isin">${esc(p.isin)}${isinValido(p.isin) ? '' : ' <b class="neg" title="ISIN con formato o dígito de control incorrecto">⚠</b>'} · <a href="https://www.morningstar.es/es/funds/SecuritySearchResults.aspx?search=${esc(p.isin)}" target="_blank" rel="noopener">ficha</a></span>` : ''}</div>
+        <div class="iv-prod-v"><b>${fmtEUR(p.val)}</b><span>${peso !== null ? fmtPct(peso, 1) + ' de la cuenta' : ''}</span></div></div>
+      <div class="iv-prod-k">
+        <div><span>Participaciones</span><b>${part ? fmtNum(part, 4) : '—'}</b>${nuevas > 0.00005 ? `<small class="pos">+${fmtNum(nuevas, 4)} desde ${fmtDate(p.fecha_participaciones).slice(0, 5)}</small>` : ''}</div>
+        <div><span>Precio</span><b>${a ? fmtNum(a.precio, 4) : '—'}</b>${a ? `<small class="${a.pctDia === null ? '' : a.pctDia >= 0 ? 'pos' : 'neg'}">${a.pctDia === null ? '' : pctSig(a.pctDia, 2) + ' · '}${fmtDate(a.fecha).slice(0, 5)}</small>` : ''}</div>
+        <div><span>Aportación</span><b>${obj ? fmtNum(obj * 100, 1) + ' %' : '—'}</b>${obj && mensual ? `<small>${fmtEUR(mensual * obj)}/mes</small>` : ''}</div>
+        <div><span>Peso real</span><b>${peso !== null ? fmtPct(peso, 1) : '—'}</b>${desv !== null && Math.abs(desv) >= 0.05 ? `<small class="warn-t" title="Se ha desviado del reparto que eliges">${desv > 0 ? '+' : ''}${fmtNum(desv * 100, 1)} pp vs objetivo</small>` : obj ? '<small>en su objetivo</small>' : ''}</div>
+      </div>
+      ${peso !== null ? `<div class="iv-peso" title="Peso real ${fmtPct(peso, 1)}${obj ? ` · objetivo ${fmtPct(obj, 1)}` : ''}"><i style="width:${Math.min(100, peso * 100)}%"></i>${obj ? `<em style="left:${Math.min(100, obj * 100)}%"></em>` : ''}</div>` : ''}
+      <div class="iv-prod-a"><button class="mini" data-action="pos-edit" data-id="${p.id}" title="Editar">✎</button><button class="mini" data-action="pos-del" data-id="${p.id}" title="Quitar">🗑</button></div>
+    </div>`;
+  };
 
   el.innerHTML = `
-    <div class="section-head"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm ghost" data-action="inv-back">← Inversiones</button>
-      <div><h2>${esc(c.nombre)}</h2><div class="small muted">${esc(c.entidad || '')}${A ? ` · 📡 valor automático · cierre del ${fmtDate(A.fecha)}` : x.tieneVM ? ` · valor manual del ${fmtDate(c.fecha_valor_mercado)}` : ' · sin valoración de mercado'}</div></div></div>
-      <div class="btn-row"><button class="btn sm primary" data-action="quick-open" data-tipo="transferencia" data-destino="${c.id}">+ Aportación puntual</button>
-        <button class="btn sm" data-action="cuenta-valor" data-id="${c.id}" title="Pon el valor real que muestra ${esc(c.entidad || 'el bróker')} y la app ajusta su cálculo">⚖️ Conciliar con ${esc(c.entidad || 'el bróker')}</button>
+    <div class="iv-head iv-head-d"><button class="btn sm ghost iv-back" data-action="inv-back" aria-label="Volver a Inversiones">‹<span class="iv-lg"> Inversiones</span></button>
+      <div class="iv-head-c">${logoCuenta(c)}<div><h2>${esc(c.nombre)}</h2><div class="iv-sub">${esc(nombreEntidad(c) || c.entidad || '')}${nombreEntidad(c) || c.entidad ? ' · ' : ''}${A ? `valor automático · cierre del ${fmtDate(A.fecha)}` : x.tieneVM ? `valor manual del ${fmtDate(c.fecha_valor_mercado)}` : 'sin valoración de mercado'}</div></div></div>
+      <div class="iv-acts"><button class="btn sm primary" data-action="quick-open" data-tipo="transferencia" data-destino="${c.id}">+ Aportar</button>
+        <button class="btn sm" data-action="cuenta-valor" data-id="${c.id}" title="Pon el valor real que muestra ${ent} y la app ajusta su cálculo">⚖️ Conciliar</button>
         <button class="mini" data-action="cuenta-edit" data-id="${c.id}" title="Editar cuenta">✎</button><button class="mini" data-action="cuenta-del" data-id="${c.id}" title="Eliminar">🗑</button></div></div>
     ${bannerV4()}
     ${avisosInversion([c])}
-    ${heroInversion({ valor: x.valor, aportado: x.aportado, plus: x.plus, cambio: A ? A.cambio : null, t: tirInversion([c]), mensual, titulo: 'Valor de la cuenta' })}
+    ${heroInversion({ valor: x.valor, aportado: x.aportado, plus: x.plus, cambio: A ? A.cambio : null, pctCambio: A ? A.pctCambio : null, t: tirInversion([c]), mensual, titulo: 'Valor de la cuenta' })}
 
-    <div class="card"><div class="card-head"><div><h3>🧩 Tus productos</h3><div class="small muted">${A ? 'Participaciones actuales = las que indicaste + las compradas con cada aportación posterior' : 'Indica ISIN y participaciones de cada producto para que se valore solo'}</div></div>
-      ${S.v4 ? `<button class="btn sm" data-action="pos-new" data-id="${c.id}">+ Producto</button>` : ''}</div>
-      ${P.ps.length ? `<div class="tbl-wrap"><table class="tbl prod-tbl"><thead><tr><th>Producto</th><th class="right">Reparto aportación</th><th class="right">Participaciones</th><th class="right">Precio</th><th class="right">Valor</th><th class="right">Peso real</th><th></th></tr></thead><tbody data-sort="posiciones">
-        ${P.ps.map((p, i) => { const a = p.auto, pesoReal = P.V ? p.val / Math.max(P.V, P.asignado) : null, obj = num(p.porcentaje) / 100, desv = obj && pesoReal !== null ? pesoReal - obj : null;
-          return `<tr data-sort-id="${p.id}"><td data-l=""><span class="cdot" style="background:${PALETTE[i % PALETTE.length]}"></span><b>${esc(p.nombre)}</b>${p.isin ? `<div class="small muted">${esc(p.isin)}${isinValido(p.isin) ? '' : ' <span class="neg" title="ISIN con formato o dígito de control incorrecto">⚠</span>'}${p.isin ? ` · <a href="https://www.morningstar.es/es/funds/SecuritySearchResults.aspx?search=${esc(p.isin)}" target="_blank" rel="noopener">ficha</a>` : ''}</div>` : ''}</td>
-            <td class="right num" data-l="Reparto">${num(p.porcentaje) ? `${fmtNum(num(p.porcentaje), 1)} %${mensual ? `<div class="small muted">${fmtEUR(mensual * obj)}/mes</div>` : ''}` : '<span class="muted">—</span>'}</td>
-            <td class="right num" data-l="Particip.">${a ? `<b>${fmtNum(a.acciones, 4)}</b>${a.acciones - a.base > 0.00005 ? `<div class="small pos">+${fmtNum(a.acciones - a.base, 4)} desde ${fmtDate(p.fecha_participaciones).slice(0, 5)}</div>` : ''}` : (num(p.participaciones) ? fmtNum(num(p.participaciones), 4) : '<span class="muted">—</span>')}</td>
-            <td class="right num" data-l="Precio">${a ? `${fmtNum(a.precio, 4)}<div class="small ${a.pctDia === null ? 'muted' : a.pctDia >= 0 ? 'pos' : 'neg'}">${a.pctDia === null ? fmtDate(a.fecha).slice(0, 5) : `${a.pctDia >= 0 ? '+' : ''}${fmtPct(a.pctDia, 2)} · ${fmtDate(a.fecha).slice(0, 5)}`}</div>` : '<span class="muted">—</span>'}</td>
-            <td class="right num" data-l="Valor"><b>${fmtEUR(p.val)}</b></td>
-            <td class="right num" data-l="Peso real">${pesoReal !== null ? fmtPct(pesoReal, 1) : '—'}${desv !== null && Math.abs(desv) >= 0.05 ? `<div class="small warn-t" title="Se ha desviado del reparto que eliges">${desv > 0 ? '+' : ''}${fmtNum(desv * 100, 1)} pp</div>` : ''}</td>
-            <td><button class="mini" data-action="pos-edit" data-id="${p.id}">✎</button><button class="mini" data-action="pos-del" data-id="${p.id}">🗑</button></td></tr>`; }).join('')}
-        ${P.resto > 0.5 && !A ? `<tr><td class="muted">Sin asignar</td><td></td><td></td><td></td><td class="right num muted">${fmtEUR(P.resto)}</td><td class="right num muted">${fmtPct(P.resto / P.V, 1)}</td><td></td></tr>` : ''}
-        </tbody></table></div>
-        ${totPeso && Math.abs(totPeso - 100) > 0.5 ? `<div class="small warn-t" style="margin-top:6px">El reparto suma ${fmtNum(totPeso, 1)} %: debería sumar 100 %.</div>` : ''}`
-        : `<div class="empty">Añade cada fondo, ETF o acción con su ISIN, sus participaciones y el % de la aportación mensual que va a cada uno.${S.v4 ? '' : '<br>' + bannerV4()}</div>`}
-    </div>
+    <div class="iv-sec"><span>Tus productos <small>${P.ps.length}</small></span>${S.v4 ? `<button class="btn sm" data-action="pos-new" data-id="${c.id}">+ Producto</button>` : ''}</div>
+    ${P.ps.length ? `<div class="iv-prods" data-sort="posiciones">${P.ps.map(tarjetaProducto).join('')}</div>
+      ${P.resto > 0.5 && !A ? `<div class="iv-resto">Sin asignar a ningún producto: <b>${fmtEUR(P.resto)}</b> (${fmtPct(P.resto / P.V, 1)})</div>` : ''}
+      ${totPeso && Math.abs(totPeso - 100) > 0.5 ? `<div class="small warn-t iv-resto">El reparto de la aportación suma ${fmtNum(totPeso, 1)} %: debería sumar 100 %.</div>` : ''}
+      <div class="iv-nota">${A ? 'Participaciones = las que indicaste + las compradas con cada aportación posterior, al precio de ese día.' : 'Indica ISIN y participaciones de cada producto para que se valore solo.'}</div>`
+      : `<div class="card empty">Añade cada fondo, ETF o acción con su ISIN, sus participaciones y el % de la aportación mensual que va a cada uno.${S.v4 ? '' : '<br>' + bannerV4()}</div>`}
 
-    <div class="grid-2e">
-      <div class="card"><div class="card-head"><h3>🔁 Aportación mensual</h3>${S.v4 ? `<button class="btn sm" data-action="ap-new" data-id="${c.id}">+ Programar</button>` : ''}</div>
-        ${plan ? `<div class="ap-plan"><div class="ap-big">${fmtEUR(plan.importe)}<span>/mes</span></div><div class="small muted">Día ${plan.dia_mes} desde ${esc((cuentaById(plan.cuenta_origen_id) || {}).nombre || '?')}${proximaAportacion(plan) ? ` · próxima el <b>${fmtDate(proximaAportacion(plan))}</b>` : ''}</div></div>
-          ${A && P.ps.some(p => p.auto) ? `<div class="cz-list" style="margin-top:10px">${P.ps.filter(p => p.auto && p.auto.peso > 0).map(p => `<div><span>${esc(p.nombre)} <span class="muted small">${fmtPct(p.auto.peso, 1)}</span></span><span class="num">${fmtEUR(num(plan.importe) * p.auto.peso)} ≈ <b>${fmtNum(num(plan.importe) * p.auto.peso / p.auto.precio, 4)}</b> part.</span></div>`).join('')}</div>
-            <div class="small muted">Cada mes se registra sola la transferencia, y las participaciones de cada producto suben según este reparto al precio del día en que entra el dinero.</div>` : ''}
-          <div style="margin-top:8px">${listaAportPeriodicas(planes, false)}</div>`
+    <div class="iv-grid2">
+      <div class="card iv-card"><div class="card-head"><h3>🔁 Aportación mensual</h3>${S.v4 ? `<button class="btn sm" data-action="ap-new" data-id="${c.id}">+ Programar</button>` : ''}</div>
+        ${plan ? `<div class="iv-ap"><b>${fmtEUR(plan.importe)}<small>/mes</small></b><span>día ${plan.dia_mes} · desde ${esc((cuentaById(plan.cuenta_origen_id) || {}).nombre || '?')}${proximaAportacion(plan) ? ` · próxima <b>${fmtDate(proximaAportacion(plan))}</b>` : ''}</span></div>
+          ${A && P.ps.some(p => p.auto) ? `<div class="iv-tabla"><div class="iv-tr iv-th"><span class="n">Producto</span><span>Reparto</span><span>Importe</span><span>Compra ≈</span></div>
+            ${P.ps.filter(p => p.auto && p.auto.peso > 0).map(p => `<div class="iv-tr"><span class="n"><i style="background:${col(p)}"></i>${esc(p.nombre)}</span><span>${fmtPct(p.auto.peso, 1)}</span><span>${fmtEUR(num(plan.importe) * p.auto.peso)}</span><span><b>${fmtNum(num(plan.importe) * p.auto.peso / p.auto.precio, 4)}</b> part.</span></div>`).join('')}</div>
+            <div class="iv-nota">Cada mes se registra sola la transferencia y se compran participaciones con este reparto, al precio del día en que entra el dinero.</div>` : ''}
+          ${listaAportPeriodicas(planes, false)}`
         : (S.v4 ? '<div class="empty">Programa tu aportación mensual: se registrará sola cada mes y comprará participaciones según el reparto de cada producto.</div>' : bannerV4())}
       </div>
-      <div class="card"><div class="card-head"><h3>🧾 Últimas compras</h3><span class="sub">${A ? 'Participaciones compradas con cada aportación' : 'Aportaciones y retiradas'}</span></div>
-        ${A && A.compras.length ? `<div class="top-list">${A.compras.slice(0, 8).map(cm => `<div class="it"><div class="c"><b>${fmtDate(cm.fecha)}</b> ${cm.auto ? '<span class="badge blue">mensual</span>' : ''}
-            <div class="small muted">${cm.items.map(it => `${esc(it.nombre)}: ${fmtNum(it.acciones, 4)} a ${fmtNum(it.precio, 4)}`).join(' · ')}</div></div><div class="num ${cm.importe >= 0 ? 'pos' : 'neg'}">${signed(cm.importe)}</div></div>`).join('')}</div>`
+      <div class="card iv-card"><div class="card-head"><div><h3>🧾 Últimas compras</h3><span class="sub">${A ? 'Participaciones compradas con cada aportación' : 'Aportaciones y retiradas'}</span></div></div>
+        ${A && A.compras.length ? `<div class="iv-compras">${A.compras.slice(0, 8).map(cm => `<div class="iv-compra"><div class="iv-compra-h"><b>${fmtDate(cm.fecha)}</b>${cm.auto ? '<span class="badge blue">mensual</span>' : ''}<b class="num ${cm.importe >= 0 ? 'pos' : 'neg'}">${signed(cm.importe)}</b></div>
+            ${cm.items.map(it => `<div class="iv-compra-i"><span>${esc(it.nombre)}</span><span>${fmtNum(it.acciones, 4)} part.</span><span>a ${fmtNum(it.precio, 2)}</span></div>`).join('')}</div>`).join('')}</div>`
           : (() => { const ult = S.movimientos.filter(m => m.tipo === 'transferencia' && m.cuenta_id === c.id).sort((a, b) => a.fecha < b.fecha ? 1 : -1).slice(0, 8);
-            return ult.length ? `<div class="top-list">${ult.map(m => `<div class="it"><div class="c"><b>${fmtDate(m.fecha)}</b> ${m.origen === 'auto' ? '<span class="badge blue">mensual</span>' : ''}<div class="small muted">${esc(m.concepto || '')}</div></div><div class="num ${num(m.importe) >= 0 ? 'pos' : 'neg'}">${signed(num(m.importe))}</div></div>`).join('')}</div>` : '<div class="empty">Sin movimientos todavía.</div>'; })()}
+            return ult.length ? `<div class="iv-compras">${ult.map(m => `<div class="iv-compra"><div class="iv-compra-h"><b>${fmtDate(m.fecha)}</b>${m.origen === 'auto' ? '<span class="badge blue">mensual</span>' : ''}<b class="num ${num(m.importe) >= 0 ? 'pos' : 'neg'}">${signed(num(m.importe))}</b></div><div class="iv-compra-i"><span>${esc(m.concepto || '')}</span></div></div>`).join('')}</div>` : '<div class="empty">Sin movimientos todavía.</div>'; })()}
       </div>
     </div>
 
-    <div class="grid-2">
-      <div class="card"><div class="card-head"><h3>Evolución: valor vs. lo invertido</h3></div>${vals.length ? '<div class="chart-box"><canvas id="ch-acc-evo"></canvas></div>' : '<div class="empty">Se irá dibujando con cada valoración diaria.</div>'}</div>
+    <div class="iv-grid2">
+      <div class="card iv-card"><div class="card-head"><div><h3>Evolución</h3><span class="sub">Valor frente a lo invertido</span></div></div>${vals.length ? '<div class="chart-box"><canvas id="ch-acc-evo"></canvas></div>' : '<div class="empty">Se irá dibujando con cada valoración diaria.</div>'}</div>
       ${tarjetaDistribucion('ch-acc-dist', dist, dimDist, 'Diversificación')}
     </div>
 

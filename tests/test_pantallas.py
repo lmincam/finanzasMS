@@ -38,7 +38,7 @@ def test_detalles_y_subvistas(app):
         a.page.click('.modal [data-close]'); a.page.wait_for_timeout(80)
     a.ir('inversiones')
     a.page.click('.inv-card2[data-id="d"]'); a.page.wait_for_timeout(200)
-    assert a.page.locator('.prod-tbl tbody tr').count() == 2
+    assert a.page.locator('.iv-prods .iv-prod').count() == 2
     a.ir('deudas')
     a.ev("S.deudaSel = S.deudas[0].id; render()")
     assert 'Cuotas desde el último dato del banco' not in a.texto('#tab-deudas') and 'Tabla de amortización' in a.texto('#tab-deudas')
