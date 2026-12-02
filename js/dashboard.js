@@ -487,3 +487,18 @@ Actions['bud-ver'] = el => {
     <div class="actions"><button class="btn primary" data-close>Cerrar</button></div>`);
   md.el.querySelector('[data-close]').addEventListener('click', () => md.close());
 };
+
+/* El primer pintado (al abrir la app) puede medir antes de que la pantalla tenga su alto definitivo (barra de estado de iOS,
+   fuentes, avisos que llegan después…). Se vuelve a ajustar unas veces más y cuando cambia el alto visible, para que Inicio
+   y Patrimonio queden siempre justo encima de la barra de abajo, sin moverse al volver a la pestaña. */
+function reajustarPantalla() {
+  if (S.tab === 'dashboard' && typeof ajustarInicioMovil === 'function') ajustarInicioMovil();
+  if (S.tab === 'patrimonio' && typeof ajustarPatrimonioMovil === 'function') ajustarPatrimonioMovil();
+}
+let _reajTimers = [];
+function reajustarLuego() { _reajTimers.forEach(clearTimeout); _reajTimers = [120, 400, 900, 1800, 3500].map(ms => setTimeout(reajustarPantalla, ms)); }
+if (window.visualViewport) window.visualViewport.addEventListener('resize', debounce(reajustarPantalla, 100));
+window.addEventListener('pageshow', reajustarLuego);
+window.addEventListener('load', reajustarLuego);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reajustarLuego(); });
+if (typeof ResizeObserver === 'function') { const bn = document.getElementById('bottomnav'); if (bn) new ResizeObserver(debounce(reajustarPantalla, 60)).observe(bn); }

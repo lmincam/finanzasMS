@@ -7,14 +7,16 @@
      se guardan en el dispositivo para que abra al instante y sin cobertura.
    • NUNCA guarda las llamadas a Supabase (tus datos van por otro camino).
    ===================================================================== */
-const CACHE = 'patrimonio-v5.63.1';
+const CACHE = 'patrimonio-v5.63.2';
+// Logos de bancos y comercios: caché propia que NO se borra al publicar una versión nueva (si no, se volvían a descargar cada vez)
+const LOGOS = 'fimisan-logos-1';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== LOGOS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -24,6 +26,11 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate' || (url.origin === location.origin && url.pathname.endsWith('/index.html'))) {
     e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); return r; })
       .catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
+    return;
+  }
+  // Logos (favicons): caché propia y permanente, sin volver a pedirlos a internet
+  if (/(^|\.)google\.com$/.test(url.hostname) && url.pathname.startsWith('/s2/favicons') || /gstatic\.com$/.test(url.hostname) && url.pathname.includes('favicon')) {
+    e.respondWith(caches.open(LOGOS).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone()); return r; }).catch(() => hit))));
     return;
   }
   // Resto (app y librerías): caché primero, actualizando en segundo plano

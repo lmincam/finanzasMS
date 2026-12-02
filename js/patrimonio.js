@@ -109,7 +109,7 @@ function renderResumenPatrimonio() {
         </div>
       </div>
       ${comp.length ? `<div class="pz2-comp">
-        <div class="pz2-donut">${donutPatrimonio(comp)}<div class="pz2-dc"><b>${fmtEUR(P.activos, 0)}</b><span>lo que tenéis</span></div></div>
+        <div class="pz2-donut">${donutPatrimonio(comp)}<div class="pz2-dc"><b class="lg">${fmtEUR(P.activos, 0)}</b><b class="sm">${P.activos >= 1e6 ? fmtNum(P.activos / 1e6, 1) + ' M€' : fmtNum(P.activos / 1000, 0) + ' k€'}</b><span>lo que tenéis</span></div></div>
         <div class="pz2-leg">${comp.map(c => `<button type="button" class="pz2-li" data-action="tab" data-tab="${c[3]}"><i style="background:${c[2]}"></i><span class="n">${c[0]}</span><b>${fmtPct(pctA(c[1]), 0)}</b><span class="v">${fmtEUR(c[1], 0)}</span></button>`).join('')}</div>
       </div>` : ''}
     </div>

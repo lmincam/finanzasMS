@@ -61,7 +61,7 @@ const HUCHA = '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="31" cy="
 function logoCuenta(c) {
   if (c.tipo === 'efectivo') return `<span class="acc-logo hucha">${HUCHA}</span>`;
   const web = webEntidad(c), ini = esc(String(c.entidad || c.nombre || '?').trim().slice(0, 2));
-  return `<span class="acc-logo${web ? ' con-logo' : ''}" style="--acc:${esc(c.color || '#1e3a5f')}"><b>${ini}</b>${web ? `<img src="${urlLogo(web).replace('sz=64', 'sz=128')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('con-logo');this.remove()">` : ''}</span>`;
+  return `<span class="acc-logo${web ? ' con-logo' : ''}" style="--acc:${esc(c.color || '#1e3a5f')}"><b>${ini}</b>${web ? `<img src="${urlLogo(web).replace('sz=64', 'sz=128')}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('con-logo');this.remove()">` : ''}</span>`;
 }
 const nombreEntidad = c => c.entidad || ({ 'unicaja.es': 'Unicaja', 'myinvestor.es': 'MyInvestor' })[webEntidad(c)] || '';
 

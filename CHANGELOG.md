@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 5.63.2 — 02/12/2026
+- Patrimonio (móvil): el total dentro del gráfico circular se abrevia («358 k€») y el círculo es algo más grande, para que no choque con el anillo.
+- Cuentas: los logos de los bancos se guardan en el dispositivo en una caché aparte que ya no se borra con cada versión nueva. Se descargan una vez y luego salen al instante.
+- Inicio y Patrimonio (móvil): el ajuste para quedar justo encima de la barra de abajo se repite durante los primeros segundos y cuando cambia el alto visible. Así la primera vez que se abre la app ya sale bien, sin cambiar al volver a la pestaña.
+
 ## 5.63.1 — 02/12/2026
 - Inmuebles: la tarjeta de cada vivienda viene desplegada por defecto (se puede plegar y la app lo recuerda mientras navegas).
 

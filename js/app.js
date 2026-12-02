@@ -61,7 +61,7 @@ function render() {
       <button class="btn primary" data-action="tab" data-tab="ajustes">Ir a ⚙️ Ajustes para configurarla</button></div></div>`;
     return;
   }
-  try { (Views[S.tab] || Views.dashboard)(); if (S.tab === 'dashboard' && typeof ajustarInicioMovil === 'function') requestAnimationFrame(ajustarInicioMovil); if (S.tab === 'patrimonio' && typeof ajustarPatrimonioMovil === 'function') requestAnimationFrame(ajustarPatrimonioMovil); }
+  try { (Views[S.tab] || Views.dashboard)(); if (S.tab === 'dashboard' && typeof ajustarInicioMovil === 'function') requestAnimationFrame(ajustarInicioMovil); if ((S.tab === 'dashboard' || S.tab === 'patrimonio') && typeof reajustarLuego === 'function') reajustarLuego(); if (S.tab === 'patrimonio' && typeof ajustarPatrimonioMovil === 'function') requestAnimationFrame(ajustarPatrimonioMovil); }
   catch (e) { console.error(e); el.innerHTML = `<div class="banner red">Error al pintar esta pestaña: ${esc(e.message)}</div>`; }
 }
 
