@@ -451,10 +451,16 @@ def test_analisis_salud_comercios_hijos_simuladores(app):
     H = a.ev("saludFinanciera()")
     assert 0 <= H['nota'] <= 100 and len(H['comps']) == 6
     t = a.texto('#tab-analisis')
-    assert 'Reparto ideal frente al real' in t and 'COSTE DE VIDA MÍNIMO' in t.upper() and 'INDEPENDENCIA' in t.upper()
-    for sec, txt in [('comercios', 'comercio a comercio'), ('hijos', 'Hijos')]:
-        a.page.click(f'.an-pills [data-k="{sec}"]'); a.page.wait_for_timeout(150)
+    assert 'Reparto ideal frente al real' in t and 'Coste de vida' in t and 'Lo que más sube la nota' in t
+    assert a.page.locator('.hs-t').count() == 6 and a.page.locator('.an-nav button svg').count() == 7
+    for sec, txt in [('comercios', 'Comercio a comercio'), ('hijos', 'Hijos')]:
+        a.page.click(f'.an-nav [data-k="{sec}"]'); a.page.wait_for_timeout(150)
         assert txt in a.texto('#tab-analisis')
+    # Al elegir una sección, la barra no vuelve al principio
+    a.page.set_viewport_size({'width': 395, 'height': 852}); a.ev("render()"); a.page.wait_for_timeout(150)
+    a.page.click('.an-nav [data-k="hogares"]'); a.page.wait_for_timeout(150)
+    assert a.ev("document.querySelector('.an-nav').scrollLeft") > 0
+    a.page.set_viewport_size({'width': 1280, 'height': 900})
     a.ir('simuladores')
     assert 'Mercadona' in a.ev("analisisComercios(12).map(o => o.n).join(',')")
     a.page.click('.calc-card[data-k="amort"]'); a.page.wait_for_timeout(150)

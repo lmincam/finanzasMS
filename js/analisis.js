@@ -8,7 +8,16 @@
    En Inicio solo aparece una línea con la puntuación (enlaza aquí).
    ===================================================================== */
 
-const AN_SECC = [['salud', '💚 Salud financiera'], ['estadisticas', '📊 Estadísticas'], ['comparar', '⚖️ Comparar'], ['inflacion', '📈 Mi inflación'], ['comercios', '🏪 Comercios'], ['hogares', '🏘 Hogares como el vuestro'], ['hijos', '👶 Hijos']];
+const AN_SECC = [['salud', 'Salud financiera'], ['estadisticas', 'Estadísticas'], ['comparar', 'Comparar'], ['inflacion', 'Mi inflación'], ['comercios', 'Comercios'], ['hogares', 'Hogares'], ['hijos', 'Hijos']];
+const AN_ICO = { salud: 'heart', estadisticas: 'bars', comparar: 'scale', inflacion: 'percent', comercios: 'cart', hogares: 'home', hijos: 'baby' };
+const AN_SUB = { salud: 'La nota de vuestra economía y qué la mejora', estadisticas: 'Lo que entra y sale, día a día, semana a semana o mes a mes', comparar: 'Un periodo frente a otro, categoría a categoría',
+  inflacion: 'Cuánto os sube la vida a vosotros, no a la media', comercios: 'Dónde se va el dinero, tienda a tienda', hogares: 'Vuestro gasto frente al de familias como la vuestra', hijos: 'Lo que cuestan y lo que les vais ahorrando' };
+Object.assign(ICONOS, {
+  heart: '<path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.3 5c2 0 3.2 1.1 3.9 2.2.3.5 1.2.5 1.5 0C12.5 6.1 13.7 5 15.7 5 19 5 20.7 8.4 19.2 11.4 17 15.6 12 20 12 20z"/>',
+  cart: '<path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
+  baby: '<circle cx="12" cy="10" r="6.5"/><path d="M9.5 10h.01M14.5 10h.01M10 13.2c1.2.8 2.8.8 4 0M12 3.5c0 1.5 1 2.2 2 2.2"/><path d="M8 17.5 7 21M16 17.5l1 3.5"/>',
+  file: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h5"/>'
+});
 const nAn = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 const anCfg = (k, def) => { const r = (S.ajustesRows || []).find(x => x.clave === k); return r && r.valor !== undefined && r.valor !== null ? r.valor : def; };
 async function anGuardar(k, valor) {
@@ -93,11 +102,11 @@ function htmlReparto(filas) {
   const max = Math.max(30, ...filas.map(f => Math.max(f.real, f.ideal || 0)));
   return `<div class="rp-list">${filas.map(f => {
     const d = f.ideal === null ? null : f.real - f.ideal, malo = d !== null && (f.ahorro ? d < -2 : d > 2), bueno = d !== null && (f.ahorro ? d >= 0 : d <= 0.5);
-    return `<div class="rp-row"><div class="rp-n"><i style="background:${esc(f.color || '#94a3b8')}"></i>${esc(f.n)}</div>
-      <div class="rp-bar"><span style="width:${Math.min(100, f.real / max * 100)}%;background:${esc(f.color || '#94a3b8')}"></span>${f.ideal ? `<em style="left:${f.ideal / max * 100}%" title="Ideal ${f.ideal} %"></em>` : ''}</div>
-      <div class="rp-v"><b>${fmtNum(f.real, 1)} %</b><span>${f.ideal === null ? '—' : `ideal ${f.ideal} %`}</span></div>
-      <div class="rp-d ${malo ? 'neg' : bueno ? 'pos' : ''}">${d === null ? '' : `${d > 0 ? '+' : ''}${fmtNum(d, 1)}`}</div></div>`;
-  }).join('')}</div><div class="small muted" style="margin-top:6px">La raya marca el ideal. % sobre los ingresos netos.</div>`;
+    return `<div class="rp-row"><div class="rp-n"><i style="background:${esc(f.color || '#94a3b8')}"></i><span>${esc(f.n)}</span></div>
+      <div class="rp-v"><b>${fmtNum(f.real, 1)} %</b><span>${f.ideal === null ? 'sin ideal' : `ideal ${fmtNum(f.ideal, 0)} %`}</span></div>
+      <div class="rp-d ${malo ? 'neg' : bueno ? 'pos' : ''}">${d === null ? '' : Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '−'}${fmtNum(Math.abs(d), 1)}`}</div>
+      <div class="rp-bar"><span style="width:${Math.min(100, f.real / max * 100)}%;background:${esc(f.color || '#94a3b8')}"></span>${f.ideal ? `<em style="left:${f.ideal / max * 100}%" title="Ideal ${f.ideal} %"></em>` : ''}</div></div>`;
+  }).join('')}</div><div class="rp-ley"><span><i class="b"></i>lo real</span><span><i class="r"></i>el ideal</span><span>Diferencia en puntos: en rojo si os pasáis (o, en ahorro, si no llegáis)</span></div>`;
 }
 /** Coste de vida mínimo, real e independencia financiera (regla del 4 %). */
 function costeDeVida() {
@@ -111,25 +120,33 @@ function costeDeVida() {
   return { minimo, total, capital, objMin, objTot, aMin: anios(objMin), aTot: anios(objTot), ahorroMes, meses: ms.length };
 }
 
+const HS_ICO = { ahorro: 'coin', deuda: 'bank', fondo: 'buoy', pres: 'target', fijos: 'repeat', inv: 'chart' };
 function seccionSalud() {
   const H = saludFinanciera();
   if (!H) return '<div class="card"><div class="empty">Aún no hay meses cerrados con ingresos para analizar.</div></div>';
   const filas = repartoReal(H.months), V = costeDeVida();
-  const comps = H.comps.map(c => `<div class="hs-c"><div class="hs-h"><b>${esc(c.t)}</b><span>${c.s === null ? '—' : Math.round(c.s * c.peso) + '/' + c.peso}</span></div>
-    <div class="hs-bar"><span style="width:${c.s === null ? 0 : Math.round(c.s * 100)}%;background:${c.s === null ? '#94a3b8' : colorNota(c.s * 100)}"></span></div>
-    <div class="small muted">${esc(c.txt)} · ${c.s === null ? 'sin datos' : c.s >= 0.999 ? c.ok : c.mal}</div></div>`).join('');
-  return `<div class="card hs-card"><div class="hs-top">${anilloNota(H.nota, 104)}<div><h3>Salud financiera: <span style="color:${colorNota(H.nota)}">${H.nivel}</span></h3>
-      <div class="small muted">${periodLabel(H.months)} · ${fmtEUR(H.ing / H.months.length, 0)}/mes de ingresos</div>
-      <div class="small" style="margin-top:6px">80+ excelente · 65+ buena · 50+ mejorable · menos de 50 en riesgo</div></div></div>
-    <div class="hs-grid">${comps}</div></div>
-    <div class="card"><div class="card-head"><div><h3>Reparto ideal frente al real</h3><div class="small muted">Media de ${periodLabel(H.months)}</div></div><button class="btn sm ghost" data-action="an-ideal">Ajustar ideal</button></div>${htmlReparto(filas)}</div>
-    ${V ? `<div class="card"><h3>Coste de vida e independencia financiera</h3>
-      <div class="cv-grid">
-        <div><span>Coste de vida mínimo</span><b>${V.minimo ? fmtEUR(V.minimo, 0) + '/mes' : '—'}</b><small>Solo lo esencial (vivienda, súper, suministros, transporte, hijos, salud, deudas)</small></div>
-        <div><span>Coste de vida real</span><b>${fmtEUR(V.total, 0)}/mes</b><small>Todo lo que sale de las cuentas, media de ${V.meses} meses</small></div>
-        <div><span>Independencia «mínima»</span><b>${V.objMin ? fmtEUR(V.objMin, 0) : '—'}</b><small>${V.objMin ? `Tenéis el ${fmtPct(V.capital / V.objMin, 0)} · ${V.aMin === null ? 'al ritmo actual no se alcanza' : `≈ ${fmtNum(V.aMin, 1)} años al ritmo actual`}` : ''}</small></div>
-        <div><span>Independencia total</span><b>${fmtEUR(V.objTot, 0)}</b><small>Tenéis el ${fmtPct(V.capital / V.objTot, 0)} · ${V.aTot === null ? 'al ritmo actual no se alcanza' : `≈ ${fmtNum(V.aTot, 1)} años al ritmo actual`}</small></div>
-      </div><div class="small muted" style="margin-top:8px">Independencia = 25 veces el gasto anual (regla del 4 %): con ese capital invertido podríais retirar ese gasto cada año. Se cuenta liquidez disponible + inversiones y una rentabilidad del 5 % anual con vuestro ahorro actual (${fmtEUR(V.ahorroMes, 0)}/mes).</div></div>` : ''}`;
+  // Lo que más nota sube si se arregla (puntos que faltan)
+  const mejora = H.comps.filter(c => c.s !== null && c.s < 0.999).sort((a, b) => (1 - b.s) * b.peso - (1 - a.s) * a.peso)[0];
+  const estado = c => c.s === null ? 'na' : c.s >= 0.999 ? 'ok' : c.s >= 0.5 ? 'medio' : 'mal';
+  const comps = H.comps.map(c => { const e = estado(c), pts = c.s === null ? null : Math.round(c.s * c.peso);
+    return `<div class="hs-t hs-${e}"><div class="hs-th"><span class="hs-ic">${icono(HS_ICO[c.k] || 'info')}</span><b>${esc(c.t)}</b><span class="hs-pts">${pts === null ? '—' : `${pts}<small>/${c.peso}</small>`}</span></div>
+      <div class="hs-v">${esc(c.txt)}</div><div class="hs-tip">${c.s === null ? 'Sin datos suficientes.' : c.s >= 0.999 ? esc(c.ok) : esc(c.mal)}</div></div>`; }).join('');
+  const niveles = [[80, 'Excelente'], [65, 'Buena'], [50, 'Mejorable'], [0, 'En riesgo']];
+  return `<div class="card hs-hero"><div class="hs-top">${anilloNota(H.nota, 112)}
+      <div class="hs-tx"><div class="hs-niv" style="color:${colorNota(H.nota)}">${H.nivel}</div><h3>Salud financiera</h3>
+        <div class="small muted">${periodLabel(H.months)} · ${fmtEUR(H.ing / H.months.length, 0)}/mes de ingresos</div>
+        ${mejora ? `<div class="hs-mejora">${icono('trend', 'i-s')}<span>Lo que más sube la nota: <b>${esc(mejora.t.toLowerCase())}</b>, hasta ${Math.round((1 - mejora.s) * mejora.peso)} puntos.</span></div>` : '<div class="hs-mejora ok">' + icono('check', 'i-s') + '<span>Todo en orden: no hay nada que mejorar.</span></div>'}
+      </div></div>
+      <div class="hs-esc">${niveles.map(([n, l], i) => `<span class="${H.nota >= n && (i === 0 || H.nota < niveles[i - 1][0]) ? 'on' : ''}"><i style="background:${colorNota(n || 1)}"></i>${l}${n ? ` ${n}+` : ''}</span>`).join('')}</div></div>
+    <div class="hs-grid2">${comps}</div>
+    <div class="card"><div class="card-head"><div><h3>Reparto ideal frente al real</h3><span class="sub">% de los ingresos · media de ${periodLabel(H.months)}</span></div><button class="btn sm ghost" data-action="an-ideal">Ajustar ideal</button></div>${htmlReparto(filas)}</div>
+    ${V ? `<div class="card"><div class="card-head"><div><h3>Coste de vida</h3><span class="sub">Media de ${V.meses} meses cerrados</span></div></div>
+      <div class="iv-stats c3 cv-stats">
+        <div><span>Mínimo, solo lo esencial</span><b>${V.minimo ? `${fmtEUR(V.minimo, 0)}<small>/mes</small>` : '—'}</b><small>vivienda, súper, suministros, transporte, hijos, salud y deudas</small></div>
+        <div><span>Real, todo lo que sale</span><b>${fmtEUR(V.total, 0)}<small>/mes</small></b><small>${V.minimo ? `${fmtEUR(Math.max(0, V.total - V.minimo), 0)}/mes en lo no esencial` : 'de todas las cuentas'}</small></div>
+        <div><span>Al año</span><b>${fmtEUR(V.total * 12, 0)}</b><small>lo que cuesta vuestra vida hoy</small></div>
+      </div>
+      <div class="cv-link"><span>¿Cuándo podríais vivir de vuestras inversiones? Está calculado en la proyección, con vuestros supuestos.</span><button class="btn sm" data-action="tab" data-tab="futuro">Ver proyección ›</button></div></div>` : ''}`;
 }
 
 /* ---------------- Comercios ---------------- */
@@ -156,12 +173,21 @@ function analisisComercios(meses12 = 12) {
 }
 function seccionComercios() {
   const L = analisisComercios(12); if (!L.length) return '<div class="card"><div class="empty">Sin gastos en los últimos 12 meses.</div></div>';
-  const total = sum(L, 'total'), top = L.slice(0, 30), max = top[0].total;
-  return `<div class="card"><div class="card-head"><div><h3>Dónde se va el dinero, comercio a comercio</h3><div class="small muted">Últimos 12 meses · ${L.length} comercios · ${fmtEUR(total, 0)}</div></div></div>
-    <div class="co-list">${top.map((o, i) => `<div class="co-row"><span class="co-i">${iconoMovimiento(o.ej)}</span>
-      <div class="co-m"><div class="co-t"><b>${esc(o.n)}</b><span>${fmtEUR(o.total, 0)}</span></div>
-      <div class="co-bar"><span style="width:${o.total / max * 100}%"></span></div>
-      <div class="co-d">${o.veces} ${o.veces === 1 ? 'vez' : 'veces'}${o.frecuencia >= 1 ? ` · ${fmtNum(o.frecuencia * 12 / 52, 1)}/semana` : ''} · ticket medio ${fmtEUR(o.ticket)} · ${fmtPct(o.total / total, 1)}${o.tendencia !== null && Math.abs(o.tendencia) >= 0.1 ? ` · <b class="${o.tendencia > 0 ? 'neg' : 'pos'}">${o.tendencia > 0 ? '▲' : '▼'} ${fmtPct(Math.abs(o.tendencia), 0)}</b> 2.º semestre` : ''}</div></div></div>`).join('')}</div></div>`;
+  const total = sum(L, 'total'), veces = sum(L, 'veces'), n = S.coVer ? 60 : 12, top = L.slice(0, n), uno = L[0];
+  const top5 = sum(L.slice(0, 5), 'total') / total;
+  const sube = L.filter(o => o.tendencia !== null && o.tendencia >= 0.2 && o.total >= 100).sort((a, b) => b.tendencia - a.tendencia)[0];
+  return `<div class="iv-stats dl-tot">
+      <div><span>Gastado en comercios</span><b>${fmtEUR(total, 0)}</b><small>últimos 12 meses · ${fmtEUR(total / 12, 0)}/mes</small></div>
+      <div><span>Comercios distintos</span><b>${L.length}</b><small>${veces} compras · ${fmtEUR(total / veces, 0)} de media</small></div>
+      <div><span>Donde más</span><b>${esc(uno.n)}</b><small>${fmtEUR(uno.total, 0)} · ${fmtPct(uno.total / total, 0)} del total</small></div>
+      <div><span>${sube ? 'El que más sube' : 'Los 5 primeros'}</span><b>${sube ? esc(sube.n) : fmtPct(top5, 0)}</b><small>${sube ? `+${fmtPct(sube.tendencia, 0)} en el 2.º semestre` : 'del gasto en comercios'}</small></div>
+    </div>
+    <div class="card"><div class="card-head"><div><h3>Comercio a comercio</h3><span class="sub">Ordenados por lo gastado en 12 meses</span></div></div>
+    <div class="co-list2">${top.map((o, i) => `<div class="co-r"><span class="co-n">${i + 1}</span><span class="co-i">${iconoMovimiento(o.ej)}</span>
+      <div class="co-m"><b>${esc(o.n)}</b><small>${o.veces} ${o.veces === 1 ? 'vez' : 'veces'}${o.frecuencia >= 1 ? ` · ${fmtNum(o.frecuencia * 12 / 52, 1)} por semana` : ''} · ${fmtEUR(o.ticket, 0)} de media${o.tendencia !== null && Math.abs(o.tendencia) >= 0.1 ? ` · <span class="${o.tendencia > 0 ? 'neg' : 'pos'}">${o.tendencia > 0 ? '▲' : '▼'} ${fmtPct(Math.abs(o.tendencia), 0)}</span>` : ''}</small></div>
+      <div class="co-v"><b>${fmtEUR(o.total, 0)}</b><small>${fmtPct(o.total / total, 1)}</small></div></div>`).join('')}</div>
+    ${L.length > 12 ? `<div class="co-mas"><button class="btn sm ghost" data-action="co-ver">${S.coVer ? 'Ver menos' : `Ver los ${Math.min(60, L.length)}`}</button></div>` : ''}
+    <div class="small muted co-nota">▲▼: lo gastado en los últimos 6 meses frente a los 6 anteriores.</div></div>`;
 }
 
 /* ---------------- Hijos ---------------- */
@@ -176,19 +202,24 @@ function seccionHijos() {
     const total = -sum(ms, 'importe'), y = todayISO().slice(0, 4), anio = -sum(ms.filter(m => m.fecha.startsWith(y)), 'importe');
     const mesesH = new Set(ms.map(mesDe)).size || 1, ult12 = mesesCerrados(12), set = new Set(ult12), m12 = -sum(ms.filter(m => set.has(mesDe(m))), 'importe');
     const subs = childrenOf(r.id).map(c => ({ n: c.nombre, v: -sum(ms.filter(m => m.categoria_id === c.id), 'importe'), color: c.color })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-    gasto = `<div class="card"><h3>Lo que cuestan (categoría ${esc(r.nombre)})</h3><div class="kpi-grid">
-      ${kpi('Este año', fmtEUR(anio, 0), '', 'warn', true)}${kpi('Media mensual', fmtEUR(ult12.length ? m12 / ult12.length : total / mesesH, 0), `últimos ${ult12.length || mesesH} meses`, 'navy', true)}${kpi('Desde que hay registros', fmtEUR(total, 0), `${mesesH} meses`, '', true)}</div>
-      ${subs.length ? `<div class="co-list">${subs.map(s => `<div class="co-row"><div class="co-m"><div class="co-t"><b>${esc(s.n)}</b><span>${fmtEUR(s.v, 0)}</span></div><div class="co-bar"><span style="width:${s.v / subs[0].v * 100}%;background:${esc(s.color || '#94a3b8')}"></span></div></div></div>`).join('')}</div>` : ''}</div>`;
-  } else gasto = `<div class="card"><div class="empty">Crea la categoría <b>Hijos</b> (Presupuestos › Completar mis categorías) para ver cuánto cuestan.</div></div>`;
+    const totSub = sum(subs, 'v') || 1;
+    gasto = `<div class="card"><div class="card-head"><div><h3>Lo que cuestan</h3><span class="sub">Categoría ${esc(r.nombre)}</span></div></div>
+      <div class="iv-stats c3"><div><span>Este año</span><b>${fmtEUR(anio, 0)}</b><small>desde enero</small></div>
+        <div><span>Al mes</span><b>${fmtEUR(ult12.length ? m12 / ult12.length : total / mesesH, 0)}</b><small>media de ${ult12.length || mesesH} meses</small></div>
+        <div><span>Desde el principio</span><b>${fmtEUR(total, 0)}</b><small>${mesesH} meses con registros</small></div></div>
+      ${subs.length ? `<div class="co-list2 hj-subs">${subs.map(x => `<div class="co-r"><i class="hj-dot" style="background:${esc(x.color || '#94a3b8')}"></i><div class="co-m"><b>${esc(x.n)}</b></div><div class="co-v"><b>${fmtEUR(x.v, 0)}</b><small>${fmtPct(x.v / totSub, 0)}</small></div></div>`).join('')}</div>` : ''}</div>`;
+  } else gasto = `<div class="card hj-vacio"><span class="hj-ic">${icono('baby')}</span><div><b>¿Cuánto cuestan los niños?</b><div class="small muted">Crea la categoría <b>Hijos</b> (Presupuestos › Completar mis categorías) y apunta ahí pañales, guardería, ropa, médico… Aquí verás lo que cuestan al mes, al año y en qué.</div></div></div>`;
   const obj = num(cfg.importe), fecha = cfg.fecha, mesesRest = fecha ? Math.max(1, monthsDiff(ymOf(todayISO()) + '-01', ymOf(fecha) + '-01')) : null;
   const r5 = 0.05 / 12, fv = mesesRest ? valor * Math.pow(1 + r5, mesesRest) : null, necesita = mesesRest && obj > fv ? (obj - fv) * r5 / (Math.pow(1 + r5, mesesRest) - 1) : 0;
   const ap = (S.aportaciones_periodicas || []).filter(a => a.activo !== false && cs.some(c => c.id === a.cuenta_id)), apMes = sum(ap, 'importe');
   const fvAp = mesesRest ? fv + apMes * (Math.pow(1 + r5, mesesRest) - 1) / r5 : null;
-  const patr = cs.length ? `<div class="card"><div class="card-head"><h3>Su patrimonio</h3><button class="btn sm ghost" data-action="an-hijos-obj">Objetivo</button></div><div class="kpi-grid">
-      ${kpi('Valor hoy', fmtEUR(valor, 0), cs.map(c => esc(c.nombre)).join(' · '), 'pos', true)}${kpi('Aportado', fmtEUR(aportado, 0), aportado ? `${signed(round2(valor - aportado))} de rentabilidad` : '', 'navy', true)}${apMes ? kpi('Aportación automática', fmtEUR(apMes, 0) + '/mes', '', '', true) : ''}</div>
+  const patr = cs.length ? `<div class="card"><div class="card-head"><div><h3>Lo que les vais ahorrando</h3><span class="sub">${cs.map(c => esc(c.nombre)).join(' · ')}</span></div><button class="btn sm ghost" data-action="an-hijos-obj">${fecha ? 'Cambiar objetivo' : 'Poner objetivo'}</button></div>
+      <div class="iv-stats c3"><div><span>Valor hoy</span><b class="pos">${fmtEUR(valor, 0)}</b><small>${aportado ? `${signed(round2(valor - aportado))} de rentabilidad` : 'en su cuenta'}</small></div>
+        <div><span>Aportado</span><b>${fmtEUR(aportado, 0)}</b><small>lo que habéis metido</small></div>
+        <div><span>Cada mes</span><b>${apMes ? `${fmtEUR(apMes, 0)}<small>/mes</small>` : '—'}</b><small>${apMes ? 'aportación automática' : 'sin aportación automática'}</small></div></div>
       ${fecha ? `<div class="hj-obj"><div>Objetivo: <b>${fmtEUR(obj, 0)}</b> para ${fmtDate(fecha)} (${fmtNum(mesesRest / 12, 1)} años)</div>
         <div>Al ritmo actual (${fmtEUR(apMes, 0)}/mes al 5 %) llegaríais a <b class="${fvAp >= obj ? 'pos' : 'neg'}">${fmtEUR(fvAp, 0)}</b>${fvAp >= obj ? ' ✓' : ` · para llegar hacen falta <b>${fmtEUR(necesita, 0)}/mes</b>`}</div></div>`
-        : '<div class="small muted">Pulsa «Objetivo» para fijar cuánto queréis tener y para cuándo (p. ej. universidad a los 18).</div>'}</div>`
+        : '<div class="small muted hj-pista">Pon un objetivo (p. ej. para la universidad a los 18) y os digo si llegáis al ritmo actual o cuánto hace falta al mes.</div>'}</div>`
     : '<div class="card"><div class="empty">No encuentro su cuenta de inversión: llámala con «niños» o «hijos» en el nombre.</div></div>';
   return gasto + patr;
 }
@@ -278,8 +309,18 @@ document.addEventListener('change', e => { if (e.target.closest && e.target.clos
 function renderAnalisis() {
   const el = $('#tab-analisis'); if (!el) return;
   const s = AN_SECC.some(x => x[0] === S.anSec) ? S.anSec : 'salud', body = { salud: seccionSalud, estadisticas: seccionEstadisticas, comparar: seccionComparar, inflacion: seccionInflacion, comercios: seccionComercios, hogares: seccionHogares, hijos: seccionHijos }[s]();
-  el.innerHTML = `<div class="section-head"><div><h2>Análisis</h2></div><div class="btn-row"><button class="btn sm" data-action="semana-ver">📅 La semana</button><button class="btn sm" data-action="informe-pdf">📄 Informe PDF</button></div></div>
-    <div class="an-pills">${AN_SECC.map(([k, l]) => `<button class="${k === s ? 'on' : ''}" data-action="an-sec" data-k="${k}">${l}</button>`).join('')}</div>${body}`;
+  // La barra de secciones se rehace en cada pintado: se conserva su desplazamiento para que no vuelva al principio
+  const navAntes = el.querySelector('.an-nav'), scrollAntes = navAntes ? navAntes.scrollLeft : null;
+  el.innerHTML = `<div class="section-head an-head"><div><h2>Análisis</h2><div class="sub">${esc(AN_SUB[s] || '')}</div></div>
+      <div class="btn-row"><button class="btn sm" data-action="semana-ver">${icono('calendar', 'i-s')} La semana</button><button class="btn sm" data-action="informe-pdf">${icono('file', 'i-s')} Informe PDF</button></div></div>
+    <nav class="an-nav" aria-label="Secciones de análisis">${AN_SECC.map(([k, l]) => `<button class="${k === s ? 'on' : ''}" data-action="an-sec" data-k="${k}" ${k === s ? 'aria-current="page"' : ''}>${icono(AN_ICO[k])}<span>${l}</span></button>`).join('')}</nav>
+    <div class="an-body">${body}</div>`;
+  const nav = el.querySelector('.an-nav'), on = nav && nav.querySelector('.on');
+  if (nav) {
+    if (scrollAntes !== null) nav.scrollLeft = scrollAntes;
+    if (on) { const izq = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft, der = izq + on.offsetWidth;   // que la sección elegida se vea entera
+      if (izq < nav.scrollLeft + 8 || der > nav.scrollLeft + nav.clientWidth - 8) nav.scrollLeft = Math.max(0, izq - (nav.clientWidth - on.offsetWidth) / 2); }
+  }
   if (s === 'inflacion') graficoInflacion();
   if (s === 'estadisticas') graficoEstadisticas();
 }
@@ -288,6 +329,7 @@ Views.analisis = renderAnalisis;
 Object.assign(Actions, {
   'an-sec': el => { S.anSec = el.dataset.k; render(); },
   'an-sim': el => { S.simSel = el.dataset.k; render(); },
+  'co-ver': () => { S.coVer = !S.coVer; render(); },
   'an-ir': el => { S.anSec = el.dataset.s || 'salud'; Actions.tab({ dataset: { tab: 'analisis' } }); },
   'an-ideal': () => {
     const ideal = anCfg('reparto_ideal', REPARTO_IDEAL), roots = S.categorias.filter(c => c.tipo === 'gasto' && !c.parent_id).sort(byOrden);

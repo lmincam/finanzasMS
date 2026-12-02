@@ -45,6 +45,12 @@ function gastoPorCategoria(months) {
   return out;
 }
 
+/** Línea corta para los recuadros: «antes 783 € · +1.575 € (+201 %)». */
+const deltaCorto = (a, b, inverso = false, antes = 'antes') => {
+  const d = a - b; if (Math.abs(d) < 0.5) return `${antes} ${fmtEUR(b, 0)} · igual`;
+  const p = b > 0.5 ? d / b : null, malo = inverso ? d < 0 : d > 0;
+  return `${antes} ${fmtEUR(b, 0)} · <b class="${malo ? 'neg' : 'pos'}">${d > 0 ? '+' : '−'}${fmtEUR(Math.abs(d), 0)}${p !== null && Math.abs(p) < 10 ? ` (${d > 0 ? '+' : '−'}${fmtNum(Math.abs(p) * 100, 0)} %)` : ''}</b>`;
+};
 const deltaTxt = (a, b, inverso = false) => {
   const d = a - b; if (Math.abs(d) < 0.5) return '<span class="muted">=</span>';
   const p = b > 0.5 ? d / b : null, malo = inverso ? d < 0 : d > 0;
@@ -72,7 +78,7 @@ function seccionComparar() {
   }).join('');
   // Lo que más ha cambiado
   const cambios = roots.filter(x => x.r.id !== '_none').map(x => ({ n: x.r.nombre, d: x.a - x.b })).filter(x => Math.abs(x.d) >= 10).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 3);
-  const resumen = (l, a, b, inverso) => `<div class="cmp-k"><span>${l}</span><b>${fmtEUR(a, 0)}</b><small>${fmtEUR(b, 0)} · ${deltaTxt(a, b, inverso)}</small></div>`;
+  const resumen = (l, a, b, inverso) => `<div><span>${l}</span><b class="${l === 'Balance' ? (a >= 0 ? 'pos' : 'neg') : ''}">${fmtEUR(a, 0)}</b><small>${hayB ? deltaCorto(a, b, inverso) : 'sin datos para comparar'}</small></div>`;
   return `<div class="card cmp-card">
     <div class="cmp-ctl"><div class="seg">${CMP_G.map(([k, l]) => `<button type="button" data-action="cmp-g" data-k="${k}" class="${c.g === k ? 'active' : ''}">${l}</button>`).join('')}</div>
       ${c.g !== 'anio' ? `<div class="seg">${CMP_VS.map(([k, l]) => `<button type="button" data-action="cmp-vs" data-k="${k}" class="${c.vs === k ? 'active' : ''}">${l}</button>`).join('')}</div>` : ''}</div>
@@ -80,7 +86,7 @@ function seccionComparar() {
       <div class="cmp-tit"><b>${esc(P.la)}</b><span>frente a ${esc(P.lb)}</span></div>
       <button class="btn sm ghost" data-action="cmp-shift" data-d="1" aria-label="Siguiente" ${P.A[P.A.length - 1] >= mesActual() ? 'disabled' : ''}>›</button></div>
     ${P.enCurso ? '<div class="small muted" style="text-align:center;margin-top:-4px">Mes en curso: aún faltan gastos por llegar.</div>' : ''}
-    <div class="cmp-ks">${resumen('Ingresos', sa.ingresos, sb.ingresos, true)}${resumen('Gastos', sa.gastosCaja, sb.gastosCaja)}${resumen('Balance', sa.ahorro, sb.ahorro, true)}</div>
+    <div class="iv-stats c3 cmp-ks2">${resumen('Ingresos', sa.ingresos, sb.ingresos, true)}${resumen('Gastos', sa.gastosCaja, sb.gastosCaja)}${resumen('Balance', sa.ahorro, sb.ahorro, true)}</div>
     ${cambios.length && hayB ? `<div class="cmp-camb">${cambios.map(x => `<span class="${x.d > 0 ? 'neg' : 'pos'}">${x.d > 0 ? '▲' : '▼'} ${esc(x.n)} ${x.d > 0 ? '+' : '−'}${fmtEUR(Math.abs(x.d), 0)}</span>`).join('')}</div>` : ''}
   </div>
   <div class="card"><div class="card-head"><h3>Por categoría</h3><span class="cmp-leg"><i class="a"></i>${esc(P.la.split(' (')[0])}<i class="b"></i>${esc(P.lb.split(' (')[0])}</span></div>

@@ -65,15 +65,15 @@ function seccionEstadisticas() {
     .filter(x => x.c && (Math.abs(x.a) > 0.5 || Math.abs(x.b) > 0.5)).sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b));
   const max = Math.max(1, ...cats.map(x => Math.max(x.a, x.b)));
   const top = A.movs.filter(m => m.tipo === 'gasto' && num(m.importe) < 0).sort((x, y) => num(x.importe) - num(y.importe)).slice(0, 5);
-  const k3 = (l, a, b, inv) => `<div class="cmp-k"><span>${l}</span><b>${fmtEUR(a, 0)}</b><small>${fmtEUR(b, 0)} · ${deltaTxt(a, b, inv)}</small></div>`;
+  const k3 = (l, a, b, inv) => `<div><span>${l}</span><b class="${l === 'Balance' ? (a >= 0 ? 'pos' : 'neg') : ''}">${fmtEUR(a, 0)}</b><small>${deltaCorto(a, b, inv)}</small></div>`;
   S._est = { datosSerie, ref, g };
   return `<div class="card cmp-card">
     <div class="cmp-ctl"><div class="seg">${EST_G.map(([k, l]) => `<button type="button" data-action="est-g" data-k="${k}" class="${g === k ? 'active' : ''}">${l}</button>`).join('')}</div></div>
     <div class="cmp-nav"><button class="btn sm ghost" data-action="est-shift" data-d="-1" aria-label="Anterior">‹</button>
       <div class="cmp-tit"><b>${esc(etiquetaEst(ref, g))}</b><span>${enCurso ? 'en curso · ' : ''}frente ${nombreUnidad[g]}</span></div>
       <button class="btn sm ghost" data-action="est-shift" data-d="1" aria-label="Siguiente" ${enCurso ? 'disabled' : ''}>›</button></div>
-    <div class="cmp-ks">${k3('Ingresos', A.ing, B.ing, true)}${k3('Gastos', A.gas, B.gas)}${k3('Balance', A.ing - A.gas, B.ing - B.gas, true)}</div>
-    ${mediaGas !== null ? `<div class="small muted" style="text-align:center;margin-top:8px">Gasto medio por ${{ dia: 'día', semana: 'semana', mes: 'mes', anio: 'año' }[g]}: <b>${fmtEUR(mediaGas, 0)}</b> (últimos ${conDatos.length})${A.gas && mediaGas ? ` · este ${A.gas > mediaGas ? `<b class="neg">${fmtPct(A.gas / mediaGas - 1, 0)} por encima</b>` : `<b class="pos">${fmtPct(1 - A.gas / mediaGas, 0)} por debajo</b>`}` : ''}</div>` : ''}
+    <div class="iv-stats c3 cmp-ks2">${k3('Ingresos', A.ing, B.ing, true)}${k3('Gastos', A.gas, B.gas)}${k3('Balance', A.ing - A.gas, B.ing - B.gas, true)}</div>
+    ${mediaGas !== null ? `<div class="small muted est-media">Gasto medio por ${{ dia: 'día', semana: 'semana', mes: 'mes', anio: 'año' }[g]}: <b>${fmtEUR(mediaGas, 0)}</b> (últimos ${conDatos.length})${A.gas && mediaGas ? ` · este ${A.gas > mediaGas ? `<b class="neg">${fmtPct(A.gas / mediaGas - 1, 0)} por encima</b>` : `<b class="pos">${fmtPct(1 - A.gas / mediaGas, 0)} por debajo</b>`}` : ''}</div>` : ''}
   </div>
   <div class="card"><div class="card-head"><h3>Últimos ${EST_N[g]} ${{ dia: 'días', semana: 'semanas', mes: 'meses', anio: 'años' }[g]}</h3><span class="sub">Toca una barra para verla</span></div><div class="chart-box"><canvas id="ch-est"></canvas></div></div>
   <div class="card"><div class="card-head"><h3>Gasto por categoría</h3><span class="cmp-leg"><i class="a"></i>${esc(etiquetaEst(ref, g, true))}<i class="b"></i>${esc(etiquetaEst(prev, g, true))}</span></div>

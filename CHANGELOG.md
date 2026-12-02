@@ -1,5 +1,23 @@
 # Historial de versiones
 
+## 5.67.0 — 02/12/2026
+- Inicio: al pulsar Inicio en la barra de abajo, la pantalla ya no «respira» (crecía y luego se encogía).
+  - Se pinta directamente con el último ajuste.
+  - Solo se recoloca si cambia algo de verdad (más de 3–4 px).
+- Análisis rediseñado:
+  - Barra de secciones con iconos. Al elegir una sección en el móvil, la barra ya no vuelve al principio: se queda donde estaba y centra la elegida. Cada sección tiene una frase que explica qué es.
+  - Salud financiera:
+    - Nota grande con su nivel y «lo que más sube la nota».
+    - Seis tarjetas, una por aspecto, con su icono, sus puntos y el consejo, sin barras.
+    - Reparto ideal más claro, con leyenda.
+    - Coste de vida en tres recuadros. La independencia financiera, que salía con cifras distintas a las de la proyección, ahora lleva a Futuro › Proyección.
+  - Estadísticas, Comparar y Mi inflación: los recuadros de arriba dicen «antes X € · +Y € (+Z %)», en lugar de cifras sueltas.
+  - Comercios:
+    - Recuadros con el total, cuántos comercios, dónde más y el que más sube.
+    - Lista numerada con logo, frecuencia, compra media y % del total, sin barras.
+    - Muestra 12 comercios, con «Ver todos».
+  - Hijos: recuadros nuevos para lo que cuestan y lo que les vais ahorrando, y una explicación mejor cuando falta la categoría.
+
 ## 5.66.0 — 02/12/2026
 - Menú «+» rediseñado:
   - Arriba, tres botones grandes con su color: Gasto (rojo), Ingreso (verde) y Transferencia (azul).

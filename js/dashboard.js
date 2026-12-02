@@ -260,9 +260,30 @@ const INICIO_MARGEN = 10, INICIO_MAX = 120;
 // Si no cabe (p. ej. con la barra de capital amortizado en Gastos o 3 tipos de ingreso), se compacta por escalones:
 // 1) tasas y cálculo del balance más apretados · 2) tarjetas más justas · 3) fuera el cálculo del balance (repite Ingresos y Gastos de arriba)
 const INICIO_NIVELES = ['ini-c1', 'ini-c2', 'ini-c3'];
+// Último ajuste aplicado: se reutiliza tal cual mientras no cambie de verdad, para que al volver a pintar Inicio
+// (p. ej. al pulsar Inicio en la barra) la pantalla no «respire» por diferencias de 1–2 px entre mediciones.
+let _iniFit = null;
+const _px = v => parseFloat(v) || 0;
 function ajustarInicioMovil() {
-  const tab = $('#tab-dashboard'), bn = $('#bottomnav'), grid = tab && tab.querySelector('.kpi-grid');
+  const tab = $('#tab-dashboard'), grid = tab && tab.querySelector('.kpi-grid');
   if (!tab || !grid) return;
+  const antes = _iniFit;
+  calcularInicioMovil(tab, grid);
+  const f = { niv: INICIO_NIVELES.filter(c => tab.classList.contains(c)).length, pad: tab.style.paddingTop, gap: grid.style.rowGap, w: window.innerWidth, h: window.innerHeight, n: grid.children.length };
+  if (antes && antes.niv === f.niv && antes.w === f.w && antes.h === f.h && antes.n === f.n && Math.abs(_px(antes.pad) - _px(f.pad)) < 4 && Math.abs(_px(antes.gap) - _px(f.gap)) < 3) {
+    tab.style.paddingTop = antes.pad; grid.style.rowGap = antes.gap; return;
+  }
+  _iniFit = f;
+}
+/** Aplica el último ajuste conocido nada más pintar (antes de medir), para que el primer fotograma ya salga bien. */
+function preajustarInicio() {
+  const tab = $('#tab-dashboard'), grid = tab && tab.querySelector('.kpi-grid'), f = _iniFit;
+  if (!tab || !grid || !f || f.w !== window.innerWidth || f.h !== window.innerHeight) return;
+  tab.classList.remove(...INICIO_NIVELES); tab.classList.add(...INICIO_NIVELES.slice(0, f.niv));
+  tab.style.paddingTop = f.pad; grid.style.rowGap = f.gap;
+}
+function calcularInicioMovil(tab, grid) {
+  const bn = $('#bottomnav');
   tab.style.paddingTop = ''; grid.style.rowGap = ''; tab.classList.remove(...INICIO_NIVELES);
   if (S.tab !== 'dashboard' || S.dashDet || !bn || !bn.offsetHeight) return;
   const ult = [...grid.querySelectorAll('.kpi')].pop(); if (!ult) return;
