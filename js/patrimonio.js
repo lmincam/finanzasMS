@@ -18,6 +18,36 @@ function donutPatrimonio(parts, size = 168, g = 22) {
   const arcos = parts.map(p => { const len = Math.max(0, p[1] / tot * C - hueco), a = `<circle r="${R}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="${p[2]}" stroke-width="${g}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(p[0])}: ${fmtEUR(p[1], 0)}</title></circle>`; off += p[1] / tot * C; return a; }).join('');
   return `<svg viewBox="0 0 ${size} ${size}" class="pz2-svg" role="img" aria-label="Reparto de lo que tenéis"><g transform="rotate(-90 ${size / 2} ${size / 2})"><circle r="${R}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="var(--card2)" stroke-width="${g}"/>${arcos}</g></svg>`;
 }
+/** Todo lo que hay que revisar en el módulo de patrimonio, en un solo sitio: [nivel, icono, texto, pestaña, id a abrir]. */
+function puntosRevisar() {
+  const out = [], add = (nivel, ico, t, tab, sel = '') => out.push({ nivel, ico, t, tab, sel });
+  for (const v of S.vehiculos) {
+    for (const p of proximosMant(v).filter(x => x.nivel !== 'ok')) add(p.nivel, 'car', `<b>${esc(v.nombre)}</b>: ${esc((TIPOS_MANT[p.m.tipo] || 'mantenimiento').replace(/^\S+\s/, ''))} ${p.dias !== null ? (p.dias < 0 ? `venció hace ${-p.dias} días` : `en ${p.dias} días`) : p.kmRest < 0 ? `pasado ${fmtNum(-p.kmRest, 0)} km` : `faltan ${fmtNum(p.kmRest, 0)} km`}`, 'vehiculos', 'veh-' + v.id);
+    if (num(v.valor_actual) && (!v.fecha_valoracion || monthsDiff(v.fecha_valoracion, todayISO()) >= 12)) add('blue', 'car', `<b>${esc(v.nombre)}</b>: revisa su precio de venta${v.fecha_valoracion ? ` (es del ${fmtDate(v.fecha_valoracion)})` : ' (no tiene fecha)'}`, 'vehiculos', 'veh-' + v.id);
+  }
+  for (const d of S.deudas.filter(x => x.activa !== false)) { const av = avisosCuadreDeuda(d);
+    if (av.length) add('amber', 'bank', `<b>${esc(d.nombre)}</b>: ${av.length === 1 ? String(av[0]).replace(/<[^>]+>/g, '').split('.')[0] : `${av.length} datos que revisar para que el pendiente sea el real`}`, 'deudas', 'deu:' + d.id); }
+  for (const s of S.seguros.filter(x => x.activo !== false)) { const x = seguroInfo(s);
+    if (!x.venc) add('amber', 'shield', `<b>Seguro ${esc(s.nombre)}</b>: sin fecha de vencimiento, no se puede avisar de la renovación`, 'seguros', 'seg-' + s.id);
+    else if (x.dias !== null && x.dias <= 45) add('amber', 'shield', `<b>Seguro ${esc(s.nombre)}</b>: vence el ${fmtDate(x.venc)}${s.renovacion_auto === false ? ' y no se renueva solo' : ''}: buen momento para comparar`, 'seguros', 'seg-' + s.id); }
+  if (typeof pertOk === 'function' && pertOk()) for (const i of S.inmuebles) { const c = coberturaHogar(i.id);
+    if (c.seg.length && !c.sinDato && c.falta > 0) add('red', 'home', `<b>${esc(i.nombre)}</b>: el contenido asegurado no cubre tus pertenencias (faltan ${fmtEUR(c.falta, 0)})`, 'pertenencias'); }
+  for (const i of S.inmuebles) {
+    if (!i.fecha_compra || !num(i.precio_compra)) add('blue', 'home', `<b>${esc(i.nombre)}</b>: pon la fecha y el precio de compra para ver su evolución y plusvalía`, 'inmuebles', 'inm-' + i.id);
+    if (i.fecha_m2_base && diasEntre(i.fecha_m2_base, todayISO()) > 365) add('blue', 'home', `<b>${esc(i.nombre)}</b>: comprueba el €/m² de tu zona (la referencia es del ${fmtDate(i.fecha_m2_base)})`, 'inmuebles', 'inm-' + i.id);
+  }
+  return out.sort((a, b) => ({ red: 0, amber: 1, blue: 2 }[a.nivel] - { red: 0, amber: 1, blue: 2 }[b.nivel]));
+}
+function bloqueRevisar() {
+  const R = puntosRevisar(); if (!R.length) return '';
+  const urg = R.filter(r => r.nivel !== 'blue').length;
+  return `<details class="card pz-rev ${urg ? 'urg' : ''}" ${S.pzRevAbierto ? 'open' : ''}><summary><span class="pz-rev-i">${icono('alert')}</span><span class="pz-rev-t"><b>${R.length} punto${R.length === 1 ? '' : 's'} a revisar</b><small>${urg ? `${urg} importante${urg === 1 ? '' : 's'} · ` : ''}toca para verlos y arreglarlos</small></span><span class="iv-pd-ch">›</span></summary>
+    <div class="pz-rev-l">${R.map(r => `<button type="button" class="pz-rev-r ${r.nivel}" data-action="pz-ir" data-tab="${r.tab}" data-sel="${esc(r.sel)}"><span class="pz-rev-ic">${icono(r.ico)}</span><span class="pz-rev-x">${r.t}</span><span class="pz-go">›</span></button>`).join('')}</div></details>`;
+}
+Actions['pz-ir'] = el => { const sel = el.dataset.sel || '';
+  if (sel.startsWith('deu:')) S.deudaSel = sel.slice(4); else if (sel) (S.assetOpen = S.assetOpen || {})[sel] = true;
+  Actions.tab({ dataset: { tab: el.dataset.tab } }); window.scrollTo({ top: 0 }); };
+
 function renderResumenPatrimonio() {
   const el = $('#tab-patrimonio');
   const P = Calc.patrimonio();
@@ -84,6 +114,7 @@ function renderResumenPatrimonio() {
       </div>` : ''}
     </div>
 
+    ${bloqueRevisar()}
     <div class="pz-cols">
       <div class="card pz-list"><div class="pz-lh"><span>Lo que tenéis</span><b>${fmtEUR(P.activos, 0)}</b></div><div class="pz-tiles">
         ${fila({ k: 'liquidez', tab: 'cuentas', ico: icono('wallet'), t: 'Liquidez', v: fmtEUR(P.liquidez, 0), pct: pctA(P.liquidez), datos: [['Día a día', fmtEUR(operativa, 0)], ['Colchón', fmtEUR(ahorro, 0)], ...(ca ? [['Anualidades', fmtEUR(anual, 0)]] : []), ...(F && F.esencialMes > 0 ? [['Fondo de emergencia', `${fmtNum(F.disponible / F.esencialMes, 1)} meses`, F.disponible / F.esencialMes >= (F.objetivo || 6) ? 'pos' : '']] : [])], det: porValor(det, d => d.valor).map(d => [d.nombre, fmtEUR(d.valor, 0), d.valor < 0 ? 'neg' : '']), sub: `${nLiq} cuenta${nLiq === 1 ? '' : 's'}${ahorro ? ` · ${fmtEUR(ahorro, 0)} de colchón` : ''}` })}
@@ -113,7 +144,8 @@ function renderResumenPatrimonio() {
     </div>`;
 }
 
-Views.patrimonio = renderResumenPatrimonio;
+const _renderResPat = renderResumenPatrimonio;
+Views.patrimonio = () => { _renderResPat(); const d = document.querySelector('#tab-patrimonio .pz-rev'); if (d) d.addEventListener('toggle', () => { S.pzRevAbierto = d.open; }); };
 
 /* Móvil: «Lo que tenéis» crece (filas más altas y letra algo mayor) hasta quedar justo encima de la barra de abajo,
    con un pequeño margen, igual que Liquidez y Patrimonio en Inicio. */
@@ -122,14 +154,19 @@ function ajustarPatrimonioMovil() {
   const lista = document.querySelector('#tab-patrimonio .pz-cols > .pz-list'), bn = $('#bottomnav'), cols = lista && lista.parentNode;
   if (!lista) return;
   if (window.innerWidth > 900 && (!bn || !bn.offsetHeight)) return;   // ordenador: secciones a todo el ancho, sin estirar
-  const filas = [...lista.querySelectorAll('.pz-row')];
-  lista.classList.remove('pz-grande'); filas.forEach(f => { f.style.minHeight = ''; });
+  const filas = [...lista.querySelectorAll('.pz-row')], tab = $('#tab-patrimonio');
+  lista.classList.remove('pz-grande'); tab.classList.remove('pz-comp'); filas.forEach(f => { f.style.minHeight = ''; });
   if (S.tab !== 'patrimonio' || !bn || !bn.offsetHeight || !filas.length) return;
   const limite = () => (window.innerHeight - bn.offsetHeight) - PZ_MARGEN, fondo = () => lista.getBoundingClientRect().bottom + window.scrollY;
-  if (limite() - fondo() < filas.length * 8) return;          // apenas sobra sitio: se deja como está
-  lista.classList.add('pz-grande');                            // letra e iconos algo mayores
+  // No cabe (p. ej. con «Puntos a revisar» arriba): se compacta un poco; si ni así, se deja normal
+  let comp = false;
+  if (limite() - fondo() < 0) { tab.classList.add('pz-comp'); comp = true; if (limite() - fondo() < 0) { tab.classList.remove('pz-comp'); return; } }
+  if (!comp) {
+    if (limite() - fondo() < filas.length * 8) return;          // apenas sobra sitio: se deja como está
+    lista.classList.add('pz-grande');                            // letra e iconos algo mayores
+    if (limite() - fondo() < 0) { lista.classList.remove('pz-grande'); return; }
+  }
   const hueco = limite() - fondo();
-  if (hueco < 0) { lista.classList.remove('pz-grande'); return; }
   const extra = Math.min(PZ_MAX_FILA, hueco / filas.length);
   filas.forEach(f => { f.style.minHeight = (f.offsetHeight + extra) + 'px'; });
   // Corrección final por redondeos (en la última fila)

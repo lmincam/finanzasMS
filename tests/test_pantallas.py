@@ -166,9 +166,9 @@ def test_seguros_coste_mensual_a_apartar(app):
     a = app
     a.ir('seguros')
     t = a.texto('#tab-seguros')
-    assert 'COSTE MENSUAL TOTAL' in t.upper() and 'A apartar cada mes en anualidades' in t
+    assert 'APARTAR CADA MES' in t.upper()
     esperado = a.ev("sum(S.seguros.filter(s => s.activo !== false && (FREQ_PAGO[s.forma_pago] || 1) < 12), s => seguroInfo(s).prima) / 12")
-    assert a.ev(f"fmtEUR({esperado})") in t
+    assert a.ev(f"fmtEUR({esperado}, 0)") in t
 
 
 def test_menu_lateral_en_ordenador(app):

@@ -1,5 +1,27 @@
 # Historial de versiones
 
+## 5.63.0 — 02/12/2026
+Módulo de Patrimonio, revisado entero:
+- Resumen: nuevo recuadro «Puntos a revisar» que reúne lo pendiente de todo el módulo.
+  - Qué entra: ITV y revisiones, precios de venta sin revisar, préstamos con datos que revisar, seguros sin vencimiento o por renovar, contenido infraasegurado, vivienda sin fecha de compra y €/m² antiguo.
+  - Cada punto se explica en una línea y lleva directamente a arreglarlo. En el móvil la pantalla se compacta para que «Lo que tenéis» siga acabando encima de la barra.
+- Deudas:
+  - Cabecera nueva: lo que debéis, las cuotas, los intereses por pagar y cuándo quedáis libres de deudas.
+  - Cada préstamo en una fila con lo que financia (vivienda, autocaravana…), el motivo concreto si hay algo que revisar y el pendiente, la cuota, el % pagado y el fin.
+- Seguros:
+  - Cabecera nueva y un calendario de recibos de 12 meses en lugar de dos gráficos.
+  - Cada póliza en una tarjeta plegable con lo que asegura, su coste al mes y al año, y el vencimiento, con aviso si falta.
+  - Comparativa de cobertura: el continente frente al valor de la vivienda, el contenido frente a vuestras pertenencias y el valor asegurado frente al del vehículo.
+- Evolución:
+  - Las variaciones salen de los cierres mensuales automáticos (este mes, en el año y media mensual).
+  - Gráfico por apartados mes a mes.
+  - Nuevo «Qué explica el cambio»: cuánto aportó cada apartado, separando el ahorro y la deuda pagada de la revalorización de bienes.
+  - Tabla año a año. Las fotos trimestrales pasan a un desplegable opcional.
+- Pertenencias:
+  - Cabecera nueva con los objetos en garantía.
+  - El estado del seguro de contenido va en una sola línea.
+  - Cada categoría es plegable, con su total y su %, y cada objeto lleva su garantía.
+
 ## 5.62.0 — 02/12/2026
 - Inmuebles y Vehículos: cada tarjeta es plegable y viene cerrada, con lo esencial a la vista.
   - Vivienda: valor, lo vuestro y coste al mes.

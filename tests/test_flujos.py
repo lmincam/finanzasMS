@@ -185,7 +185,7 @@ def test_pertenencias(app):
     assert a.ev("pertInfo(S.pertenencias.find(p => p.id === 'pe4')).venta") < 700 * 0.7     # se deprecia sola
     assert a.ev("Calc.patrimonio().neto") == neto                                          # el neto no cambia
     a.ir('pertenencias')
-    assert 'no cubre' in a.texto('#tab-pertenencias')
+    assert 'faltan' in a.texto('#tab-pertenencias')
     a.ir('patrimonio')
     assert 'Con pertenencias' in a.texto('#tab-patrimonio')
     a.ir('dashboard')

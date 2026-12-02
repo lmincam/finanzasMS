@@ -17,69 +17,86 @@ function segurosDe(campo, id) {
 /** Prima anual de los seguros vinculados a un vehículo (o su gasto_seguro si no hay pólizas registradas). */
 const seguroVehiculo = v => { const ss = S.seguros.filter(s => s.vehiculo_id === v.id && s.activo !== false); return ss.length ? sum(ss, 'prima_anual') : num(v.gasto_seguro); };
 
+const SEG_ICO = { vehiculo: 'car', hogar: 'home', salud: 'user', vida: 'users', mascota: 'shield', decesos: 'shield', responsabilidad_civil: 'shield', accidentes: 'buoy', viaje: 'pin', otro: 'shield' };
+const nombreTipoSeg = t => String(TIPO_SEGURO[t] || 'Otro').replace(/^\S+\s/, '');
+/** Recibos de los próximos 12 meses: [{ ym, total, items: [{ s, importe }] }] según forma de pago y vencimiento. */
+function recibosSeguros(infos) {
+  return Array.from({ length: 12 }, (_, i) => addMonths(ymOf(todayISO()), i)).map(ym => {
+    const items = infos.map(o => { const f = FREQ_PAGO[o.s.forma_pago] || 1, ref = o.x.venc || o.s.fecha_inicio;
+      const toca = !ref ? f === 12 : ((((monthsDiff(ymOf(ref) + '-01', ym + '-01') % 12) + 12) % 12) % (12 / f) === 0);
+      return toca ? { s: o.s, importe: o.x.recibo } : null; }).filter(Boolean);
+    return { ym, total: sum(items, 'importe'), items };
+  });
+}
+/** Qué cubre la póliza frente a lo que protege (vivienda, contenido, vehículo). */
+function coberturaSeguro(s) {
+  const out = [];
+  if (s.tipo === 'hogar' && s.inmueble_id) {
+    const i = S.inmuebles.find(z => z.id === s.inmueble_id);
+    if (i && num(s.capital_asegurado)) out.push(['Continente', `${fmtEUR(s.capital_asegurado, 0)} · la vivienda vale ${fmtEUR(num(i.valor_mercado), 0)}`, 'El continente es lo que costaría reconstruirla (sin el suelo), no su precio de venta: suele ser bastante menor.']);
+    if (typeof coberturaHogar === 'function' && typeof pertOk === 'function' && pertOk()) { const c = coberturaHogar(i ? i.id : s.inmueble_id);
+      if (c.repo > 0) out.push(['Contenido', `${fmtEUR(num(s.capital_contenido), 0)} · reponer vuestras cosas costaría ${fmtEUR(c.repo, 0)}`, c.falta > 0 ? `Faltan ${fmtEUR(c.falta, 0)}: en un siniestro te pagarían en proporción.` : 'Cubierto.', c.falta > 0 ? 'neg' : 'pos']); }
+  }
+  if (s.tipo === 'vehiculo' && s.vehiculo_id && num(s.capital_asegurado)) { const v = S.vehiculos.find(z => z.id === s.vehiculo_id);
+    if (v && num(v.valor_actual)) { const d = num(s.capital_asegurado) - num(v.valor_actual);
+      out.push(['Valor asegurado', `${fmtEUR(s.capital_asegurado, 0)} · el vehículo vale ${fmtEUR(v.valor_actual, 0)}`, d < -500 ? 'Asegurado por debajo de su valor.' : d > num(v.valor_actual) * 0.25 ? 'Asegurado bastante por encima de su valor: puede que pagues de más.' : 'En línea con su valor.', d < -500 ? 'neg' : '']); } }
+  return out;
+}
+
 function renderSeguros() {
   const el = $('#tab-seguros');
   if (!S.v4) { el.innerHTML = `<div class="section-head"><h2>Seguros</h2></div>${bannerV4()}`; return; }
   const act = S.seguros.filter(s => s.activo !== false), inact = S.seguros.filter(s => s.activo === false);
   const infos = act.map(s => ({ s, x: seguroInfo(s) }));
   const total = sum(infos, o => o.x.prima);
-  // Lo que hay que apartar cada mes en la cuenta de anualidades: 1/12 de las pólizas que NO se pagan cada mes
   const noMens = infos.filter(o => (FREQ_PAGO[o.s.forma_pago] || 1) < 12), mens = infos.filter(o => (FREQ_PAGO[o.s.forma_pago] || 1) === 12);
   const apartar = sum(noMens, o => o.x.prima) / 12, directoMes = sum(mens, o => o.x.recibo);
-  const prox = infos.filter(o => o.x.dias !== null && o.x.dias >= 0).sort((a, b) => a.x.dias - b.x.dias);
+  const prox = infos.filter(o => o.x.dias !== null && o.x.dias >= 0).sort((a, b) => a.x.dias - b.x.dias), sinVenc = infos.filter(o => !o.x.venc);
+  const rec = recibosSeguros(infos), maxRec = Math.max(1, ...rec.map(r => r.total));
   const porTipo = Object.keys(TIPO_SEGURO).map(t => ({ t, items: infos.filter(o => (o.s.tipo || 'otro') === t) })).filter(g => g.items.length);
-  const vencenPronto = infos.filter(o => o.x.dias !== null && o.x.dias <= 45);
-  // Recibos de los próximos 12 meses (según forma de pago y fecha de vencimiento/renovación)
-  const meses = Array.from({ length: 12 }, (_, i) => addMonths(ymOf(todayISO()), i));
-  const recibosMes = meses.map(m => sum(infos, o => {
-    const f = FREQ_PAGO[o.s.forma_pago] || 1, ref = o.x.venc || o.s.fecha_inicio; if (!ref) return f === 12 ? o.x.recibo : 0;
-    const diff = ((monthsDiff(ymOf(ref) + '-01', m + '-01') % 12) + 12) % 12; return diff % (12 / f) === 0 ? o.x.recibo : 0;
-  }));
-
   el.innerHTML = `
-    <div class="section-head"><div><h2>Seguros</h2></div>
-      <button class="btn" data-action="seg-new">+ Seguro</button></div>
-    ${!S.seguros.length ? `<div class="card"><div class="empty">Aún no has añadido ningún seguro.<br><br><button class="btn primary" data-action="seg-new">+ Añadir el primero</button><div class="small muted" style="margin-top:10px">Coche, hogar, vida, salud… La app te avisará antes de cada renovación.</div></div></div>` : ''}
-    <div class="kpis" ${!S.seguros.length ? 'hidden' : ''}>
-      ${kpi('Coste anual total', fmtEUR(total), `${fmtEUR(total / 12)}/mes de media`, 'warn')}
-      ${kpi('Coste mensual total', fmtEUR(apartar), `A apartar cada mes en anualidades${mens.length ? ` · aparte, ${fmtEUR(directoMes)}/mes de pólizas mensuales que se cargan directas` : ''}`, 'navy', true)}
-      ${kpi('Pólizas activas', fmtNum(act.length, 0), inact.length ? `${inact.length} dada(s) de baja` : '', 'navy')}
-      ${prox.length ? kpi('Próximo vencimiento', fmtDate(prox[0].x.venc), `${esc(prox[0].s.nombre)} · en ${prox[0].x.dias} días`) : ''}
-      ${vencenPronto.length ? kpi('Renovaciones en 45 días', fmtNum(vencenPronto.length, 0), 'Buen momento para comparar precios', 'warn') : ''}
-    </div>
-    ${vencenPronto.length ? `<div class="banner amber">📅 Vencen pronto: ${vencenPronto.map(o => `<b>${esc(o.s.nombre)}</b> (${fmtDate(o.x.venc)}${o.s.renovacion_auto === false ? ', <u>no se renueva sola</u>' : ''})`).join(' · ')}. Pide otros presupuestos antes de que renueve.</div>` : ''}
-    ${act.length ? `<div class="grid-2">
-      <div class="card"><div class="card-head"><h3>Recibos previstos</h3><span class="sub">Próximos 12 meses según forma de pago</span></div><div class="chart-box sm"><canvas id="ch-seg-rec"></canvas></div></div>
-      <div class="card"><div class="card-head"><h3>Coste anual por tipo</h3></div><div class="chart-box sm"><canvas id="ch-seg-tipo"></canvas></div></div>
-    </div>` : ''}
-    ${porTipo.map(g => `<div class="sub-title grp-title"><span>${TIPO_SEGURO[g.t]}</span><span class="muted">${fmtEUR(sum(g.items, o => o.x.prima) / 12)}/mes · ${fmtEUR(sum(g.items, o => o.x.prima))}/año</span></div>
-      <div class="grid-2e" style="margin-bottom:16px">${g.items.map(({ s, x }) => tarjetaSeguro(s, x)).join('')}</div>`).join('')}
-    ${inact.length ? `<details class="card"><summary>Pólizas dadas de baja (${inact.length})</summary><div class="grid-2e" style="margin-top:10px">${inact.map(s => tarjetaSeguro(s, seguroInfo(s))).join('')}</div></details>` : ''}`;
-
-  if (act.length) {
-    mkChart('ch-seg-rec', { type: 'bar', data: { labels: meses.map(m => ymLabel(m, true)), datasets: [{ label: 'Recibos', data: recibosMes.map(round2), backgroundColor: '#1e3a8a', borderRadius: 5 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: euroAxis, x: { grid: { display: false } } } } });
-    mkChart('ch-seg-tipo', { type: 'doughnut', data: { labels: porTipo.map(g => TIPO_SEGURO[g.t]), datasets: [{ data: porTipo.map(g => round2(sum(g.items, o => o.x.prima))), backgroundColor: porTipo.map((_, i) => PALETTE[i % PALETTE.length]), borderColor: Tema.hueco(), borderWidth: 2 }] },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'right' } } } });
-  }
+    <div class="section-head"><div><h2>Seguros</h2><div class="small muted">${act.length} póliza${act.length === 1 ? '' : 's'} en vigor${inact.length ? ` · ${inact.length} de baja` : ''}</div></div>
+      <button class="btn sm primary" data-action="seg-new">+ Seguro</button></div>
+    ${!S.seguros.length ? `<div class="card"><div class="empty">Aún no has añadido ningún seguro.<br><br><button class="btn primary" data-action="seg-new">+ Añadir el primero</button><div class="small muted" style="margin-top:10px">Coche, hogar, vida, salud, mascota, decesos… La app te avisará antes de cada renovación.</div></div></div>` : ''}
+    ${act.length ? `<div class="iv-stats dl-tot">
+      <div><span>Os cuestan al año</span><b>${fmtEUR(total, 0)}</b><small>${fmtEUR(total / 12, 0)}/mes de media</small></div>
+      <div><span>Apartar cada mes</span><b>${fmtEUR(apartar, 0)}</b><small>para los recibos no mensuales${mens.length ? ` · aparte ${fmtEUR(directoMes, 0)}/mes directos` : ''}</small></div>
+      <div><span>Próximo vencimiento</span><b>${prox.length ? fmtDate(prox[0].x.venc) : '—'}</b><small>${prox.length ? `${esc(prox[0].s.nombre)} · en ${prox[0].x.dias} días` : sinVenc.length ? 'pon las fechas de vencimiento' : ''}</small></div>
+      <div><span>Pólizas</span><b>${act.length}</b><small>${porTipo.map(g => `${g.items.length} ${nombreTipoSeg(g.t).toLowerCase()}`).join(' · ')}</small></div></div>
+    <div class="card iv-card seg-cal"><div class="card-head"><div><h3>Calendario de recibos</h3><span class="sub">Próximos 12 meses según la forma de pago y el vencimiento de cada póliza</span></div></div>
+      <div class="seg-meses">${rec.map(r => `<div class="seg-m ${r.total ? 'con' : ''}" title="${r.items.map(it => `${esc(it.s.nombre)}: ${fmtEUR(it.importe, 0)}`).join('\n')}"><span>${ymLabel(r.ym, true).replace(' ', '<br>')}</span><i style="height:${r.total ? Math.max(8, r.total / maxRec * 52) : 2}px"></i><b>${r.total ? fmtEUR(r.total, 0) : '—'}</b></div>`).join('')}</div>
+      ${sinVenc.length ? `<div class="small warn-t" style="margin-top:8px">${sinVenc.map(o => esc(o.s.nombre)).join(', ')} sin fecha de vencimiento: ${sinVenc.length === 1 ? 'su recibo se supone' : 'sus recibos se suponen'} mensual${sinVenc.length === 1 ? '' : 'es'} o no aparece${sinVenc.length === 1 ? '' : 'n'}. Ponla (✎) para que el calendario y los avisos sean exactos.</div>` : ''}</div>
+    <div class="card dl-list">${infos.sort((a, b) => b.x.prima - a.x.prima).map(({ s, x }) => tarjetaSeguro(s, x)).join('')}</div>` : ''}
+    ${inact.length ? `<details class="inm-det"><summary><span>Pólizas dadas de baja</span><small>${inact.length}</small><span class="iv-pd-ch">›</span></summary><div class="dl-list">${inact.map(s => tarjetaSeguro(s, seguroInfo(s))).join('')}</div></details>` : ''}`;
+  el.querySelectorAll('details[data-asset]').forEach(d => d.addEventListener('toggle', () => { (S.assetOpen = S.assetOpen || {})[d.dataset.asset] = d.open; }));
 }
 function tarjetaSeguro(s, x) {
   const veh = s.vehiculo_id && S.vehiculos.find(v => v.id === s.vehiculo_id), inm = s.inmueble_id && S.inmuebles.find(i => i.id === s.inmueble_id), cta = s.cuenta_id && cuentaById(s.cuenta_id);
-  const urg = x.dias !== null && x.dias <= 45;
-  return `<div class="card" style="margin-bottom:0;${s.activo === false ? 'opacity:.6' : ''}">
-    <div class="asset-head"><div class="asset-ico">${(TIPO_SEGURO[s.tipo] || '📄').split(' ')[0]}</div><div style="flex:1"><h3>${esc(s.nombre)}</h3>
-      <div class="small muted">${[s.aseguradora, s.poliza ? 'Póliza ' + s.poliza : '', veh ? veh.nombre : '', inm ? inm.nombre : '', s.asegurado].filter(Boolean).map(esc).join(' · ')}</div></div>
-      <div class="seg-mes"><b>${fmtEUR(x.prima / 12)}</b><span>al mes</span></div>
-      <button class="mini" data-action="seg-edit" data-id="${s.id}" title="Editar">✎</button><button class="mini" data-action="seg-del" data-id="${s.id}" title="Eliminar">🗑</button></div>
-    <div class="metrics">
-      ${metric('Prima anual', fmtEUR(x.prima))}${Math.abs(x.recibo - x.prima) > 0.5 ? metric(`Recibo ${s.forma_pago || 'anual'}`, fmtEUR(x.recibo)) : ''}
-      ${metric('Vencimiento', x.venc ? `${fmtDate(x.venc)}${x.dias !== null && x.dias >= 0 ? ` <span class="small ${urg ? 'warn-t' : 'muted'}">(${x.dias} d)</span>` : ''}` : '—', urg ? 'warn-t' : '')}
-      ${metric('Renovación', s.renovacion_auto === false ? 'Manual' : 'Automática')}
-      ${s.capital_asegurado ? metric(s.tipo === 'hogar' ? 'Continente' : 'Capital asegurado', fmtEUR(s.capital_asegurado, 0)) : ''}${s.tipo === 'hogar' && s.capital_contenido ? metric('Contenido', fmtEUR(s.capital_contenido, 0)) : ''}${s.franquicia ? metric('Franquicia', fmtEUR(s.franquicia, 0)) : ''}
-    </div>
-    ${s.coberturas ? `<div class="small" style="margin-top:10px;white-space:pre-wrap"><b>Coberturas:</b> ${esc(s.coberturas)}</div>` : ''}
-    ${s.telefono_asistencia || cta ? `<div class="small muted" style="margin-top:6px">${s.telefono_asistencia ? `📞 Asistencia: <a href="tel:${esc(s.telefono_asistencia.replace(/\s/g, ''))}">${esc(s.telefono_asistencia)}</a>` : ''}${cta ? ` · Cargo en ${esc(cta.nombre)}` : ''}</div>` : ''}
-    ${s.notas ? `<div class="notes">${esc(s.notas)}</div>` : ''}</div>`;
+  const urg = x.dias !== null && x.dias <= 45, key = 'seg-' + s.id, cob = coberturaSeguro(s), freq = s.forma_pago || 'anual';
+  const vinc = veh ? [{ autocaravana: 'van', moto: 'moto' }[veh.tipo] || 'car', veh.nombre] : inm ? ['home', inm.nombre] : s.asegurado ? ['user', s.asegurado] : null;
+  return `<details class="seg-d asset-d ${s.activo === false ? 'off' : ''}" data-asset="${key}" ${(S.assetOpen || {})[key] ? 'open' : ''}>
+    <summary class="asset-sum"><div class="dl-ico seg-ico">${icono(SEG_ICO[s.tipo] || 'shield')}</div>
+      <div class="inm-hn"><h3>${esc(s.nombre)}${vinc ? `<span class="dl-vinc">${icono(vinc[0])}${esc(vinc[1])}</span>` : ''}${!x.venc && s.activo !== false ? '<span class="asset-al">sin vencimiento</span>' : urg ? `<span class="asset-al">vence en ${x.dias} días</span>` : ''}</h3>
+        <div class="small muted">${[nombreTipoSeg(s.tipo), s.aseguradora, s.poliza ? 'póliza ' + s.poliza : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="asset-mini"><div><span>Al mes</span><b>${fmtEUR(x.prima / 12, 0)}</b></div><div><span>Al año</span><b>${fmtEUR(x.prima, 0)}</b></div><div><span>Vence</span><b class="${urg ? 'warn-t' : ''}">${x.venc ? fmtDate(x.venc) : '—'}</b></div></div>
+      <span class="iv-pd-ch" aria-hidden="true">›</span></summary>
+    <div class="asset-body">
+      <div class="inm-h asset-acts"><div class="inm-acts"><button class="btn sm" data-action="seg-edit" data-id="${s.id}">✎ Editar</button><button class="mini" data-action="seg-del" data-id="${s.id}" title="Eliminar">🗑</button></div></div>
+      <div class="inm-kv">
+        <div><span>Prima anual</span><b>${fmtEUR(x.prima)}</b></div>
+        ${Math.abs(x.recibo - x.prima) > 0.5 ? `<div><span>Recibo ${freq}</span><b>${fmtEUR(x.recibo)}</b></div>` : `<div><span>Forma de pago</span><b>Un recibo al año</b></div>`}
+        <div><span>Vencimiento</span><b class="${urg ? 'warn-t' : ''}">${x.venc ? `${fmtDate(x.venc)}${x.dias !== null && x.dias >= 0 ? `<small> · en ${x.dias} días</small>` : ''}` : '<span class="warn-t">sin fecha</span>'}</b></div>
+        <div><span>Renovación</span><b>${s.renovacion_auto === false ? 'Manual: no se renueva sola' : 'Automática'}</b></div>
+        ${num(s.capital_asegurado) ? `<div><span>${s.tipo === 'hogar' ? 'Continente' : 'Capital asegurado'}</span><b>${fmtEUR(s.capital_asegurado, 0)}</b></div>` : ''}
+        ${s.tipo === 'hogar' && num(s.capital_contenido) ? `<div><span>Contenido</span><b>${fmtEUR(s.capital_contenido, 0)}</b></div>` : ''}
+        ${num(s.franquicia) ? `<div><span>Franquicia</span><b>${fmtEUR(s.franquicia, 0)}</b></div>` : ''}
+        ${cta ? `<div><span>Se cobra en</span><b>${esc(cta.nombre)}</b></div>` : ''}
+      </div>
+      ${cob.length ? `<div class="seg-cob">${cob.map(c => `<div><span>${c[0]}</span><b>${c[1]}</b><small class="${c[3] || ''}">${c[2]}</small></div>`).join('')}</div>` : ''}
+      ${s.coberturas ? `<div class="seg-txt"><span>Coberturas</span>${esc(s.coberturas)}</div>` : ''}
+      ${s.telefono_asistencia ? `<div class="seg-tel">${icono('phone')} Asistencia: <a href="tel:${esc(s.telefono_asistencia.replace(/\s/g, ''))}">${esc(s.telefono_asistencia)}</a></div>` : ''}
+      ${s.notas ? `<div class="notes">${esc(s.notas)}</div>` : ''}
+    </div></details>`;
 }
 
 const FIELDS_SEG = [

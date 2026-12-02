@@ -54,35 +54,35 @@ function renderDeudas() {
   const ahorroYa = sum(amos, a => ahorroDevengado(a, S.deudas.find(x => x.id === a.deuda_id)));
   const fin = A.map(o => o.I.fin).filter(Boolean).sort().pop();
 
+  const finAnios = fin ? monthsDiff(todayISO(), fin + '-01') / 12 : null;
+  const vinc = x => { const i = x.inmueble_id && S.inmuebles.find(z => z.id === x.inmueble_id), vid = typeof vehCfg === 'function' && vehCfg('deuda_veh', x.id), v = vid && S.vehiculos.find(z => z.id === vid);
+    return i ? ['home', i.nombre] : v ? [{ autocaravana: 'van', moto: 'moto' }[v.tipo] || 'car', v.nombre] : null; };
+  const fila = ({ d: x, I }) => { const av = x.activa !== false && (num(x.interes) || num(x.cuota_mensual)) ? avisosCuadreDeuda(x) : [], vi = vinc(x);
+    return `<div class="dl-row ${x.activa === false ? 'off' : ''}" data-action="deu-open" data-id="${x.id}" role="button" tabindex="0">
+      <div class="dl-ico">${icono(vi ? vi[0] : x.tipo === 'hipoteca' ? 'bank' : 'card')}</div>
+      <div class="dl-m"><div class="dl-t">${esc(x.nombre)}${vi ? `<span class="dl-vinc">${icono(vi[0])}${esc(vi[1])}</span>` : ''}${x.activa === false ? '<span class="badge">Cancelado</span>' : ''}</div>
+        <div class="dl-s">${[TIPO_DEUDA[x.tipo], x.entidad, num(x.interes) ? `TIN ${fmtNum(num(x.interes), 2)} % ${x.tipo_interes || 'fijo'}` : '<span class="warn-t">sin TIN</span>'].filter(Boolean).join(' · ')}</div>
+        ${av.length ? `<div class="dl-av">${icono('alert')}${String(av[0]).replace(/<[^>]+>/g, '').split('.')[0]}${av.length > 1 ? ` <b>(+${av.length - 1})</b>` : ''}</div>` : ''}</div>
+      <div class="dl-k"><div><span>Pendiente</span><b class="neg">${fmtEUR(I.pendienteHoy, 0)}</b></div><div><span>Cuota</span><b>${fmtEUR(I.cuota, 0)}<small>/mes</small></b></div>
+        <div><span>Pagado</span><b>${I.pctAmort !== null ? fmtPct(I.pctAmort, 0) : '—'}</b></div><div><span>Termina</span><b>${I.fin ? ymMedio(I.fin) : '—'}</b></div></div>
+      <span class="pz-go">›</span></div>`; };
   el.innerHTML = `
-    <div class="section-head"><div><h2>Deudas</h2></div>
-      <button class="btn" data-action="deu-new">+ Préstamo</button></div>
+    <div class="section-head"><div><h2>Deudas</h2><div class="small muted">${A.length} préstamo${A.length === 1 ? '' : 's'} activo${A.length === 1 ? '' : 's'}</div></div>
+      <button class="btn sm primary" data-action="deu-new">+ Préstamo</button></div>
     ${bannerV4()}
-    <div class="kpis">
-      ${kpi('Deuda pendiente total', fmtEUR(tot), `${act.length} préstamo(s) activo(s)`, 'neg')}
-      ${kpi('Cuotas mensuales', fmtEUR(cuotas), `${fmtEUR(cuotas * 12, 0)} al año`)}
-      ${kpi('Intereses pendientes', fmtEUR(intPend, 0), 'Si no amortizas nada más', 'warn')}
-      ${ahorroPrev > 0 ? kpi('Ahorro por amortizaciones', fmtEUR(ahorroPrev, 0), `Ya conseguido hasta hoy: <b>${fmtEUR(ahorroYa, 0)}</b>`, 'pos') : ''}
-      ${kpi('Libre de deudas', fin ? ymMedio(fin) : '—', fin ? `Dentro de ${fmtNum(monthsDiff(todayISO(), fin + '-01') / 12, 1)} años` : '')}
-    </div>
-    ${A.length ? `<div class="card"><div class="card-head"><h3>Evolución prevista de la deuda</h3><span class="sub">Capital pendiente a final de cada año</span></div><div class="chart-box sm"><canvas id="ch-deu-global"></canvas></div></div>` : ''}
-    <div class="grid-2e">${infos.map(({ d: x, I }) => `
-      <div class="card" style="margin-bottom:0;cursor:pointer" data-action="deu-open" data-id="${x.id}">
-        <div class="asset-head"><div class="asset-ico">🏦</div><div style="flex:1"><h3>${esc(x.nombre)} ${x.activa === false ? '<span class="badge">Cancelada</span>' : ''}${x.activa !== false && (num(x.interes) || num(x.cuota_mensual)) && avisosCuadreDeuda(x).length ? ' <span class="badge amber" title="Hay algo que revisar para que el pendiente sea el real: entra en el préstamo">⚠ revisar</span>' : ''}</h3>
-          <div class="small muted">${TIPO_DEUDA[x.tipo] || ''}${x.entidad ? ' · ' + esc(x.entidad) : ''} · interés ${x.tipo_interes || 'fijo'}</div></div>
-          <span class="btn sm">Ver detalle</span></div>
-        <div class="metrics">
-          ${metric('Pendiente', fmtEUR(I.pendienteHoy, 0), 'neg')}${metric('Cuota', fmtEUR(I.cuota))}
-          ${metric('TIN', num(x.interes) ? `${fmtNum(num(x.interes), 2)} %` : '<span class="warn-t">sin TIN ⚠</span>')}${metric('Cuotas restantes', I.restantes !== null ? fmtNum(I.restantes, 0) : '—')}
-          ${metric('Fin', I.fin ? ymMedio(I.fin) : '—')}
-        </div>
-        ${I.pctAmort !== null ? `<div style="margin-top:10px"><div class="small muted" style="margin-bottom:4px">Amortizado ${fmtPct(I.pctAmort)}</div>${pctBar(I.pctAmort, 'navy')}</div>` : ''}
-      </div>`).join('') || '<div class="card empty">Sin préstamos registrados</div>'}</div>`;
+    ${A.length ? `<div class="iv-stats dl-tot">
+      <div><span>Debéis en total</span><b class="neg">${fmtEUR(tot, 0)}</b><small>${A.length} préstamo${A.length === 1 ? '' : 's'}</small></div>
+      <div><span>Cuotas al mes</span><b>${fmtEUR(cuotas, 0)}</b><small>${fmtEUR(cuotas * 12, 0)} al año</small></div>
+      <div><span>Intereses por pagar</span><b class="warn-t">${fmtEUR(intPend, 0)}</b><small>${ahorroPrev > 0 ? `ya os ahorráis ${fmtEUR(ahorroPrev, 0)} amortizando` : 'si no amortizáis nada'}</small></div>
+      <div><span>Libres de deudas</span><b>${fin ? ymMedio(fin) : '—'}</b><small>${finAnios !== null ? `dentro de ${fmtNum(finAnios, 1)} años` : ''}</small></div></div>` : ''}
+    <div class="card dl-list">${infos.filter(o => o.d.activa !== false).map(fila).join('') || '<div class="empty">Sin préstamos registrados</div>'}</div>
+    ${infos.some(o => o.d.activa === false) ? `<details class="inm-det"><summary><span>Préstamos cancelados</span><small>${infos.filter(o => o.d.activa === false).length}</small><span class="iv-pd-ch">›</span></summary><div class="dl-list">${infos.filter(o => o.d.activa === false).map(fila).join('')}</div></details>` : ''}
+    ${A.length ? `<div class="card iv-card"><div class="card-head"><div><h3>Cómo baja la deuda</h3><span class="sub">Capital pendiente a final de cada año, por préstamo</span></div></div><div class="chart-box sm"><canvas id="ch-deu-global"></canvas></div></div>` : ''}`;
 
   if (A.length) {
     const years = new Set(); const porDeuda = A.map(o => { const Y = yearly(o.I.sched); Y.forEach(y => years.add(y.anio)); return { d: o.d, Y }; });
     const labels = [...years].sort();
-    mkChart('ch-deu-global', { type: 'bar', data: { labels, datasets: porDeuda.map((o, i) => ({ label: o.d.nombre, stack: 's', backgroundColor: PALETTE[i % PALETTE.length], borderRadius: 3,
+    mkChart('ch-deu-global', { type: 'bar', data: { labels, datasets: porDeuda.map((o, i) => ({ label: o.d.nombre, stack: 's', backgroundColor: ['#ef4444', '#f97316', '#f59e0b', '#a855f7'][i % 4], borderRadius: 3,
       data: labels.map(y => { const r = o.Y.find(z => z.anio === y); return r ? round2(r.pendiente) : 0; }) })) },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: { stacked: true, grid: { display: false } }, y: { ...euroAxis, stacked: true } } } });
   }
