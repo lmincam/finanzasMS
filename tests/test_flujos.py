@@ -471,7 +471,10 @@ def test_informe_pdf_directo_sin_vista_previa(app):
     a = app
     a.ir('dashboard')
     a.ev("window.print = () => { window._impreso = true; }")
-    a.page.click('[data-action="informe-pdf"]'); a.page.wait_for_timeout(1200)
+    a.page.click('[data-action="informe-pdf"]'); a.page.wait_for_timeout(300)
+    if a.page.locator('[data-inf="periodo"]').count():                   # con un año de datos, deja elegir periodo o año
+        a.page.click('[data-inf="periodo"]')
+    a.page.wait_for_timeout(1200)
     assert a.page.locator('.modal-full').count() == 0  # sin vista previa
     # Sin las librerías (aquí no hay internet) cae a la impresión, con las 2 páginas en oscuro
     assert a.ev("window._impreso === true") or a.page.locator('.inf-off .ip').count() == 2
@@ -878,3 +881,85 @@ def test_proyeccion_coherente(app):
     assert ok
     a.ir('simuladores')
     assert a.page.locator('.calc-card .calc-i svg').count() == a.page.locator('.calc-card').count()
+
+
+def test_informe_anual(app):
+    a = app
+    assert a.ev("aniosInforme()")[0] == 2026
+    html = a.ev("htmlInformeAnual(2026)")
+    assert html.count('class="ip"') == 3 and 'NaN' not in html and 'undefined' not in html
+    assert 'Vuestro 2026' in html and 'En qué se fue el dinero' in html and 'Lo mejor del año' in html
+    fondo = a.ev("""(() => { const c = document.createElement('div'); c.className = 'inf-root'; c.innerHTML = htmlInformeAnual(2026); document.body.appendChild(c); ajustarPaginasInforme(c);
+      const r = [...c.querySelectorAll('.ip')].map(p => { const f = p.querySelector('.ip-f'); return Math.max(...[...p.querySelector('.ip-in').children].filter(x => x !== f).map(x => x.getBoundingClientRect().bottom)) <= f.getBoundingClientRect().top; }); c.remove(); return r; })()""")
+    assert fondo == [True, True, True]
+    a.ir('dashboard')
+    a.page.click('[data-action="informe-pdf"]'); a.page.wait_for_timeout(200)
+    assert a.page.locator('[data-inf="2026"]').count() == 1
+
+
+def test_os_deben_y_libro_casa(app):
+    a = app
+    neto0 = a.ev("Calc.patrimonio().neto")
+    a.ir('prestados')
+    a.page.click('[data-action="pr-new"]'); a.page.wait_for_timeout(150)
+    a.page.fill('.modal [name="persona"]', 'Mi hermano'); a.page.fill('.modal [name="importe"]', '1500')
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
+    assert abs(a.ev("Calc.patrimonio().neto") - neto0 - 1500) < 0.01
+    a.page.click('[data-action="pr-dev"]'); a.page.wait_for_timeout(150)
+    a.page.fill('.modal [name="importe"]', '500'); a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
+    t = a.texto('#tab-prestados')
+    assert 'Mi hermano' in t and 'Han devuelto' in t and abs(a.ev("totalPrestado()") - 1000) < 0.01
+    a.ir('patrimonio')
+    assert 'Os deben' in a.texto('#tab-patrimonio')
+    # Libro de la casa: anotación con próxima revisión → sale en Vencimientos
+    a.ev("S.assetOpen = new Proxy({}, { get: () => true })")
+    a.ir('inmuebles')
+    a.page.click('[data-action="casa-new"]'); a.page.wait_for_timeout(150)
+    a.page.select_option('.modal [name="tipo"]', 'caldera'); a.page.fill('.modal [name="coste"]', '90')
+    a.ev("(() => { const h = document.querySelector('.modal [name=proxima]'); h.value = addDias(todayISO(), 20); h.dispatchEvent(new Event('change', {bubbles:true})); })()")
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
+    assert 'Libro de la casa' in a.texto('#tab-inmuebles') and 'Caldera y calefacción' in a.texto('#tab-inmuebles')
+    a.ir('vencimientos')
+    assert 'Caldera y calefacción' in a.texto('#tab-vencimientos')
+
+
+def test_conciliar_efectivo_apunta_diferencia(app):
+    a = app
+    c = a.ev("S.cuentas.find(c => c.tipo === 'efectivo').id")
+    antes = a.ev(f"Calc.saldo(cuentaById('{c}'))")
+    a.ev(f"Actions['cuenta-conciliar']({{ dataset: {{ id: '{c}' }} }})"); a.page.wait_for_timeout(150)
+    a.page.fill('.modal [name="saldo"]', str(round(antes - 37, 2)))
+    a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(500)
+    m = a.ev("S.movimientos.filter(m => m.concepto === 'Efectivo sin apuntar').map(m => m.importe)")
+    assert m == [-37]
+    assert abs(a.ev(f"Calc.saldo(cuentaById('{c}'))") - (antes - 37)) < 0.01
+
+
+def test_renta_borrador(app):
+    a = app
+    # Escalas: 40.300 € de base y un hijo menor de 3 (a medias) → cuotas conocidas
+    r = a.ev("liquidarIRPF({ trabajo: { bruto: 45000, cotiz: 2700 }, hijos: 1, hijos3: 1, mitadHijos: true, retenciones: 9000 })")
+    assert abs(r['blg'] - 40300) < 0.01 and abs(r['cgE'] - (5306.25 - 774.25)) < 0.01
+    assert abs(r['cgA'] - (escala := a.ev("escalaIRPF(40300, IRPF.andalucia) - escalaIRPF(8459, IRPF.andalucia)"))) < 0.01
+    assert abs(r['marginal'] - 0.37) < 1e-9 and r['resultado'] < 0
+    assert abs(a.ev("reduccionTrabajo(16000)") - (7302 - 1.75 * 1148)) < 0.01 and a.ev("reduccionTrabajo(25000)") == 0
+    a.ir('renta')
+    assert 'Rellenar datos' in a.texto('#tab-renta')
+    a.ev("anGuardar('renta', {2026: {modo:'nomina', bm:3000, rm:540, cm:190, extra:1600, n_extras:2, hijos:1, hijos3:1, pareja_rn:14000, pareja_pagos:1400, pareja_mat:true}})")
+    a.ev("render()"); a.page.wait_for_timeout(200)
+    t = a.texto('#tab-renta')
+    assert 'Individual o conjunta' in t and 'Tipo marginal' in t and 'plan de pensiones' in t
+    R = a.ev("(() => { const R = calcularRenta(2026); return [R.T.bruto, R.T.ret, R.individualTotal < R.conjunta.resultado]; })()")
+    assert R[0] == 39200 and R[1] == 7056 and R[2] is True
+
+
+def test_resumen_semanal(app):
+    a = app
+    R = a.ev("resumenSemanal('2026-11-12')")          # semana del 2 al 8 de noviembre, con movimientos de prueba
+    assert R['ini'] == '2026-11-02' and R['fin'] == '2026-11-08'
+    assert R['n'] >= 1 and R['gastado'] > 0
+    a.ev("abrirResumenSemanal()"); a.page.wait_for_timeout(200)
+    assert 'Vuestra semana' in a.texto('.modal') and 'próximos 7 días' in a.texto('.modal').lower()
+    # La primera vez solo se apunta la semana; la siguiente semana, sale solo
+    a.ev("localStorage.removeItem('pf_semana_vista'); resumenAlAbrir()")
+    assert a.ev("localStorage.getItem('pf_semana_vista')") == a.ev("lunesDe(todayISO())")

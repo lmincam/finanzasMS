@@ -2494,3 +2494,49 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 @media (max-width:700px){ body:not(.clasico) .fu-tabla th,body:not(.clasico) .fu-tabla td{padding:8px 4px;font-size:12px} }
 .pv-tabla .pv-mb{display:none}
 @media (max-width:700px){ .pv-tabla .pv-dk{display:none} .pv-tabla .pv-mb{display:table-cell} body:not(.clasico) .pv-tabla td,body:not(.clasico) .pv-tabla th{padding:8px 6px} }
+/* Libro de la casa y Os deben (v5.65.0) */
+.casa-prox{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;font-size:13px;color:var(--muted)}
+.casa-prox b{color:var(--txt)}.casa-prox .neg b,.casa-prox .neg{color:var(--red)}.casa-prox .warn-t b{color:#d97706}
+.pr-list{display:flex;flex-direction:column;gap:10px}
+.pr-card{margin:0!important;padding:14px 16px}
+.pr-top{display:flex;align-items:center;gap:12px}
+.pr-av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:750;background:color-mix(in srgb,#14b8a6 18%,var(--card));color:#0f766e}
+.pr-m{flex:1;min-width:0;display:flex;flex-direction:column}.pr-m small{color:var(--muted);font-size:12.5px}
+.pr-v{text-align:right;display:flex;flex-direction:column}.pr-v b{font-size:18px;font-variant-numeric:tabular-nums}.pr-v small{color:var(--muted);font-size:12px}
+.pr-det{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.pr-det b{color:var(--txt)}.pr-det .neg,.pr-det .neg b{color:var(--red)}
+.pr-dev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pr-dev span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.pr-acc{margin-top:10px;justify-content:flex-end}
+.pr-atr{border-left:3px solid var(--red)}
+.pr-ok{opacity:.75}
+.pr-hechos{margin-top:12px}.pr-hechos>summary{cursor:pointer;list-style:none;padding:2px 0}.pr-hechos>summary::-webkit-details-marker{display:none}.pr-hechos[open]>summary{margin-bottom:10px}
+:root[data-theme="dark"] .pr-av{color:#5eead4}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .pr-av{color:#5eead4} }
+.inf-elegir{display:flex;flex-direction:column;gap:8px}
+.inf-elegir .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px 14px;height:auto;gap:2px}
+.inf-elegir .btn small{font-weight:500;color:var(--muted);font-size:12.5px}
+.hg-tabla td small{font-size:11.5px}
+.hg-tabla .hg-tot td{border-top:2px solid var(--line)}
+.hg-nota{margin:12px 0 0;line-height:1.5}
+.hg-tabla .hg-ns{display:none}
+@media (max-width:700px){ .hg-tabla .hg-n,.hg-tabla .hg-nt,.hg-tabla .hg-p{display:none} .hg-tabla .hg-ns{display:inline} body:not(.clasico) .hg-tabla th,body:not(.clasico) .hg-tabla td{padding:8px 5px;font-size:12.5px} }
+/* Renta (v5.65.0) */
+.rt-tabla td{padding:7px 8px}.rt-tabla .rt-sub td{border-top:1px solid var(--line)}
+.rt-tabla .rt-res td{border-top:2px solid var(--line);font-size:16px}
+.rt-consejos{margin:0;padding-left:18px;line-height:1.55;font-size:14px}.rt-consejos li{margin-bottom:8px}
+.rt-nota{margin:12px 0 0;line-height:1.5}
+.rt-opc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rt-opc>div{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.rt-opc>div.mejor{border-color:#16a34a;box-shadow:inset 0 0 0 1px #16a34a}
+.rt-opc span{font-size:12px;color:var(--muted);font-weight:600}.rt-opc b{font-size:18px}.rt-opc small{font-size:12px;color:var(--muted)}
+.rt-veredicto{margin:10px 0 0}
+.rt-det>summary{cursor:pointer;list-style:none}.rt-det>summary::-webkit-details-marker{display:none}.rt-det[open]>summary{margin-bottom:10px}
+@media (max-width:700px){ .rt-opc{grid-template-columns:1fr} }
+/* Resumen semanal (v5.65.0) */
+.sem h3{display:flex;align-items:center;gap:8px;margin:0}
+.sem-stats{grid-template-columns:1fr 1fr!important;margin-top:12px}
+.sem-ver{margin:10px 0 4px;font-size:14.5px}
+.sem-l{display:flex;flex-direction:column}.sem-l>div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sem-l>div:last-child{border-bottom:0}.sem-l b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sem-g{margin-top:6px}
+.sem-rev{margin:0;padding-left:18px;font-size:14px;line-height:1.6}

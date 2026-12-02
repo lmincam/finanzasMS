@@ -364,6 +364,7 @@ Inputs['mf-q'] = el => { S.movFilter.q = el.value; S.movLimit = 150; renderMovLi
 
 Views.cuentas = renderCuentas;
 
+const EFE_SIN = 'Efectivo sin apuntar';
 Object.assign(Actions, {
   'quick-open': el => { closeMenu(); return openQuick(el.dataset.tipo || 'gasto', { destino: el.dataset.destino, importe: el.dataset.importe, concepto: el.dataset.concepto }); },
   'cuenta-new': () => openForm({ title: 'Nueva cuenta', fields: FIELDS_CUENTA, values: { tipo: 'corriente', fecha_saldo_inicial: todayISO(), orden: S.cuentas.length + 1, activa: true, color: PALETTE[S.cuentas.length % PALETTE.length] },
@@ -375,10 +376,27 @@ Object.assign(Actions, {
     await withSaving(null, async () => { await DB.remove('cuentas', c.id); await Promise.all([reloadTable('cuentas'), reloadTable('movimientos')]); }, 'Cuenta eliminada'); render();
   },
   'cuenta-conciliar': el => {
-    const c = cuentaById(el.dataset.id);
-    openForm({ title: `Conciliar saldo · ${c.nombre}`, intro: `<p class="small muted">Saldo calculado ahora: <b>${fmtEUR(Calc.saldo(c))}</b>. Introduce el saldo real que ves en el banco (o el efectivo contado) tras los movimientos de la fecha indicada. Los movimientos posteriores seguirán sumando.</p>`,
-      fields: [{ name: 'saldo', label: 'Saldo real (€)', type: 'number', required: true }, { name: 'fecha', label: 'A cierre del día', type: 'date' }], values: { saldo: Calc.saldo(c), fecha: todayISO() },
-      onSubmit: v => saveEntity('cuentas', c.id, Calc.fijarSaldo(c, v.saldo, v.fecha || todayISO())) });
+    const c = cuentaById(el.dataset.id), efe = c.tipo === 'efectivo';
+    const catDef = (S.categorias.find(x => x.tipo === 'gasto' && /efectivo sin apuntar|sin apuntar|descuadre/.test(normText(x.nombre))) || S.categorias.find(x => x.tipo === 'gasto' && !x.parent_id && /imprevistos|otros/.test(normText(x.nombre))) || {}).id || '';
+    const desde = addMonths(ymOf(todayISO()), -6) + '-01', previos = S.movimientos.filter(m => m.cuenta_id === c.id && m.tipo === 'gasto' && m.concepto === EFE_SIN && m.fecha >= desde);
+    const habitual = previos.length ? -sum(previos, 'importe') / 6 : 0;
+    openForm({ title: `Conciliar saldo · ${c.nombre}`, intro: `<p class="small muted">Saldo calculado ahora: <b>${fmtEUR(Calc.saldo(c))}</b>. Introduce el saldo real que ves en el banco (o el efectivo contado) tras los movimientos de la fecha indicada. Los movimientos posteriores seguirán sumando.</p>${efe ? `<p class="small muted">Si falta dinero, la diferencia se puede apuntar como gasto «${EFE_SIN}»: así cuenta en vuestros gastos del mes y no desaparece sin más.${habitual ? ` Últimos 6 meses: <b>${fmtEUR(habitual, 0)}/mes</b> sin apuntar de media.` : ''}</p>` : ''}`,
+      fields: [{ name: 'saldo', label: 'Saldo real (€)', type: 'number', required: true }, { name: 'fecha', label: 'A cierre del día', type: 'date' },
+        ...(efe ? [{ name: 'apuntar', label: `Si falta dinero, apuntar la diferencia como gasto`, type: 'checkbox', def: true, full: true }, { name: 'categoria_id', label: 'Categoría de la diferencia', type: 'rawselect', html: v => catOpts('gasto', v || catDef, '— Sin categoría —') }] : [])],
+      values: { saldo: Calc.saldo(c), fecha: todayISO(), apuntar: true, categoria_id: catDef },
+      onSubmit: async v => {
+        const fecha = v.fecha || todayISO();
+        if (efe && v.apuntar) {
+          const calc = round2(Calc.saldo(c) - sum(S.movimientos.filter(m => m.cuenta_id === c.id && m.fecha > fecha && !Calc.fueraDeSaldo(m)), 'importe'));
+          const dif = round2(num(v.saldo) - calc);
+          if (dif < -0.004) {
+            await DB.insert('movimientos', [{ id: uuid(), origen: 'manual', cuenta_id: c.id, fecha, mes_imputacion: ymOf(fecha) + '-01', tipo: 'gasto', importe: dif, concepto: EFE_SIN, categoria_id: v.categoria_id || null, notas: 'Diferencia al contar el efectivo' }]);
+            await reloadTable('movimientos');
+            toast(`Apuntados ${fmtEUR(-dif)} como «${EFE_SIN}»`, 'ok');
+          }
+        }
+        return saveEntity('cuentas', c.id, Calc.fijarSaldo(c, v.saldo, fecha));
+      } });
   },
   'mov-menu': el => { const m = S.movimientos.find(x => x.id === el.dataset.id); if (m) abrirMenuMov(m); },
   'mov-edit': el => { const m = S.movimientos.find(x => x.id === el.dataset.id); if (m) openMovEdit(m); },

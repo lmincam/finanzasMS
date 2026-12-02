@@ -1,5 +1,29 @@
 # Historial de versiones
 
+## 5.65.0 — 02/12/2026
+Novedades para un control más completo:
+- **Borrador de la renta** (Futuro › Renta):
+  - Con una nómina normal y la paga extra (o el certificado de retenciones) estima si saldrá a pagar o a devolver.
+  - Usa las reglas de la renta 2025: escalas estatal y andaluza, mínimos de Andalucía, reducción por rendimientos del trabajo y base del ahorro.
+  - Muestra el tipo efectivo y el marginal, y lo que aún se puede hacer antes del 31/12: plan de pensiones, donativos, maternidad y deducciones andaluzas.
+  - Si se apunta el rendimiento de la pareja autónoma, compara la declaración individual con la conjunta.
+- **Os deben** (Patrimonio › Os deben):
+  - Dinero prestado a familia o amigos, con sus devoluciones y la fecha acordada.
+  - Lo pendiente suma en el patrimonio y en la proyección. Si se pasa la fecha, sale en Vencimientos.
+- **Libro de la casa** (Inmuebles): caldera, aire, averías, derramas…
+  - Con coste y próxima revisión, que sale en Vencimientos.
+  - Si no hay movimientos de mantenimiento, el coste de vivir en la casa usa lo apuntado en el libro.
+- **Informe del año** (Inicio › Informe): un PDF de 3 páginas.
+  - Entró, salió, sobró y ahorrado, mes a mes, con el mejor y el peor mes.
+  - Las categorías frente al año anterior, los gastos más grandes y lo que costó la deuda.
+  - El patrimonio al empezar y al acabar el año, con lo mejor y lo mejorable.
+- **Hogares como el vuestro** (Análisis): vuestro gasto mensual frente al de una pareja con hijos en Andalucía, grupo a grupo.
+  - Datos de la Encuesta de Presupuestos Familiares 2025 del INE, sin el alquiler imputado.
+- **Resumen de la semana**:
+  - La primera vez que abres la app cada semana: lo gastado frente a lo normal, en qué, lo que hay que revisar y lo que viene en 7 días.
+  - Si tienes activados los avisos, también llega como notificación. Se puede abrir cuando quieras desde Análisis.
+- **Efectivo:** al conciliar la cuenta de efectivo, si falta dinero, la diferencia se apunta como gasto «Efectivo sin apuntar». Así cuenta en los gastos del mes y no desaparece; se puede desmarcar y elegir la categoría.
+
 ## 5.64.0 — 02/12/2026
 Módulo Futuro, revisado entero:
 - Vencimientos:

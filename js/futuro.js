@@ -43,7 +43,8 @@ function proyectar(rent, sup = supuestos()) {
   const rm = Math.pow(1 + rent / 100, 1 / 12) - 1, inf = sup.inflacion / 100;
   let inv = P.inversiones, inm = P.inmuebles, veh = P.vehiculos;
   const aport0 = sup.aportMes !== null && sup.aportMes !== undefined && sup.aportMes !== '' ? num(sup.aportMes) : aportacionAuto();
-  const out = [{ t: 0, anio: y0, liquidez: P.liquidez, inversiones: inv, inmuebles: inm, vehiculos: veh, deudas: P.deudas, neto: P.neto, real: P.neto, aportMes: aport0 }];
+  const liq0 = P.liquidez + (P.prestado || 0);   // lo que os deben se trata como dinero en cuenta
+  const out = [{ t: 0, anio: y0, liquidez: liq0, inversiones: inv, inmuebles: inm, vehiculos: veh, deudas: P.deudas, neto: P.neto, real: P.neto, aportMes: aport0 }];
   let ym = ym0;
   for (let t = 1; t <= sup.anios; t++) {
     let aportAnio = 0;
@@ -53,8 +54,8 @@ function proyectar(rent, sup = supuestos()) {
       inv = inv * (1 + rm) + a; aportAnio += a;
     }
     inm *= 1 + sup.revVivienda / 100; veh *= 1 - sup.depVeh / 100;
-    const deu = deudaFinAnio(y0 + t), neto = P.liquidez + inv + inm + veh - deu;
-    out.push({ t, anio: y0 + t, liquidez: P.liquidez, inversiones: inv, inmuebles: inm, vehiculos: veh, deudas: deu, neto, real: neto / Math.pow(1 + inf, t), aportMes: aportAnio / 12 });
+    const deu = deudaFinAnio(y0 + t), neto = liq0 + inv + inm + veh - deu;
+    out.push({ t, anio: y0 + t, liquidez: liq0, inversiones: inv, inmuebles: inm, vehiculos: veh, deudas: deu, neto, real: neto / Math.pow(1 + inf, t), aportMes: aportAnio / 12 });
   }
   return out;
 }

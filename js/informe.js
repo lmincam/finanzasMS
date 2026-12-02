@@ -183,15 +183,16 @@ function entregarPDF(blob, nombre) {
 }
 
 let _generandoInf = false;
-Actions['informe-pdf'] = async () => {
+/** Monta un PDF A4 con las páginas .ip del HTML dado (fuera de pantalla) y lo entrega. pintar(cont) dibuja sus gráficas. */
+async function generarPDFInforme(html, nombre, pintar) {
   if (_generandoInf) return; _generandoInf = true;
-  const months = periodMonths(), cont = document.createElement('div');
-  cont.className = 'inf-root inf-off'; cont.innerHTML = htmlInforme(months);
+  const cont = document.createElement('div');
+  cont.className = 'inf-root inf-off'; cont.innerHTML = html;
   document.body.appendChild(cont);
   const aviso = toast('Generando el informe PDF…', 'ok', 20000);
   try {
     ajustarPaginasInforme(cont);
-    pintarGraficasInforme(cont, months);
+    if (pintar) pintar(cont);
     for (const src of LIBS_PDF) await cargarScript(src);
     const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const paginas = [...cont.querySelectorAll('.ip')];
@@ -200,7 +201,6 @@ Actions['informe-pdf'] = async () => {
       if (i) pdf.addPage();
       pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
     }
-    const nombre = `informe-fimisan-${months[0]}${months.length > 1 ? '_' + months[months.length - 1] : ''}.pdf`;
     if (aviso && aviso.remove) aviso.remove();
     entregarPDF(pdf.output('blob'), nombre);
     cont.remove();
@@ -211,4 +211,19 @@ Actions['informe-pdf'] = async () => {
     const fin = () => { document.body.classList.remove('imprimiendo-informe'); cont.remove(); window.removeEventListener('afterprint', fin); };
     window.addEventListener('afterprint', fin); setTimeout(() => window.print(), 300); setTimeout(fin, 120000);
   } finally { _generandoInf = false; }
+}
+/** Informe del periodo de Inicio. Si hay datos de un año, primero deja elegir entre el periodo y el informe anual. */
+function informePeriodo() {
+  const months = periodMonths();
+  return generarPDFInforme(htmlInforme(months), `informe-fimisan-${months[0]}${months.length > 1 ? '_' + months[months.length - 1] : ''}.pdf`, cont => pintarGraficasInforme(cont, months));
+}
+Actions['informe-pdf'] = () => {
+  if (typeof aniosInforme !== 'function' || !aniosInforme().length) return informePeriodo();
+  const anios = aniosInforme().slice(0, 3);
+  const m = modal(`<h3>📄 ¿Qué informe?</h3><p class="small muted" style="margin:4px 0 12px">Un PDF para guardar o compartir.</p>
+    <div class="inf-elegir"><button class="btn" data-inf="periodo"><b>${esc(periodLabel(periodMonths()))}</b><small>el periodo que estás viendo en Inicio</small></button>
+    ${anios.map(y => `<button class="btn" data-inf="${y}"><b>Informe del año ${y}</b><small>${y === +todayISO().slice(0, 4) ? 'lo que llevamos de año' : 'el año completo'}, comparado con el anterior</small></button>`).join('')}</div>
+    <div class="actions"><button class="btn ghost" data-close>Cancelar</button></div>`);
+  m.el.querySelector('[data-close]').onclick = () => m.close();
+  m.el.addEventListener('click', e => { const b = e.target.closest('[data-inf]'); if (!b) return; m.close(); b.dataset.inf === 'periodo' ? informePeriodo() : informeAnual(+b.dataset.inf); });
 };

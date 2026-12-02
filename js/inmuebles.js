@@ -37,6 +37,8 @@ function gastoAnualInm(i, g) {
       return { v: round2(total), fuente: 'movimientos', det: `${catName(c.id)} · ${ms.length} pago${ms.length === 1 ? '' : 's'} en 12 meses` };
     }
   }
+  if (g[0] === 'mant') { const desde = addDias(todayISO(), -365), L = libroCasa(i.id).filter(x => x.fecha > desde && num(x.coste) > 0 && x.tipo !== 'comunidad');
+    if (L.length) return { v: round2(sum(L, x => num(x.coste))), fuente: 'libro', det: `libro de la casa · ${L.length} anotaci${L.length === 1 ? 'ón' : 'ones'} en 12 meses` }; }
   return manual ? { v: manual, fuente: 'a mano', det: 'escrito en el formulario' } : { v: 0, fuente: null, det: c ? `${catName(c.id)} · sin pagos en 12 meses` : 'sin categoría' };
 }
 /** Coste mensual de vivir en la vivienda: intereses de la hipoteca (próximos 12 meses) + gastos. El capital es ahorro: aparte. */
@@ -47,6 +49,47 @@ function costeVivienda(i) {
   const totalAnual = intAnual + sum(gastos, 'v');
   return { ds, intAnual, capAnual, gastos, totalAnual, mes: totalAnual / 12 };
 }
+/* ---------- Libro de la casa: lo que se le hace a la vivienda (como el libro de taller del coche) ----------
+   ajustes 'inm_libro': { [inmuebleId]: [{ fecha, tipo, descripcion, empresa, coste, proxima, notas }] } */
+const CASA_TIPOS = { caldera: 'Caldera y calefacción', clima: 'Aire acondicionado', electro: 'Electrodomésticos', fontaneria: 'Fontanería', electricidad: 'Electricidad',
+  pintura: 'Pintura', reforma: 'Reforma u obra', comunidad: 'Comunidad o derrama', inspeccion: 'Inspección del edificio (ITE)', plagas: 'Plagas o limpieza', otros: 'Otros' };
+const libroCasa = id => { const all = anCfg('inm_libro', {}) || {}; return [...(all[id] || [])].map((x, k) => ({ ...x, k })).sort((a, b) => a.fecha < b.fecha ? 1 : -1); };
+async function guardarLibroCasa(id, lista) { const all = { ...(anCfg('inm_libro', {}) || {}) }; all[id] = lista; await anGuardar('inm_libro', all); }
+/** Próximas revisiones pendientes (la última anotación de cada tipo con fecha de próxima). */
+function proximasCasa(id) {
+  const L = libroCasa(id), vistos = new Set(), out = [];
+  for (const x of L) { if (vistos.has(x.tipo)) continue; vistos.add(x.tipo); if (x.proxima) out.push(x); }
+  return out.sort((a, b) => a.proxima < b.proxima ? -1 : 1);
+}
+function bloqueLibroCasa(i) {
+  const L = libroCasa(i.id), anio = addDias(todayISO(), -365), gasto12 = sum(L.filter(x => x.fecha > anio), x => num(x.coste)), prox = proximasCasa(i.id);
+  const verN = (S.casaVer || {})[i.id] ? L.length : 4;
+  return `<details class="inm-det" data-inm="libro-${i.id}" ${abiertoInm('libro-' + i.id, true) ? 'open' : ''}><summary><span>🔧 Libro de la casa</span><small>${L.length ? `${L.length} anotaci${L.length === 1 ? 'ón' : 'ones'} · ${fmtEUR(gasto12, 0)} en 12 meses${prox[0] ? ` · próxima ${fmtDate(prox[0].proxima)}` : ''}` : 'vacío'}</small><span class="iv-pd-ch">›</span></summary>
+    <div class="inm-det-b"><div class="veh-mh"><button class="btn sm primary" data-action="casa-new" data-id="${i.id}">+ Anotar</button></div>
+    ${prox.length ? `<div class="casa-prox">${prox.map(x => { const d = diasEntre(todayISO(), x.proxima); return `<span class="${d < 0 ? 'neg' : d <= 30 ? 'warn-t' : ''}">${esc(CASA_TIPOS[x.tipo] || x.tipo)}: <b>${fmtDate(x.proxima)}</b>${d < 0 ? ' · pasada' : ''}</span>`; }).join('')}</div>` : ''}
+    ${L.length ? `<div class="mant-list">${L.slice(0, verN).map(x => `
+      <div class="mant-row" data-action="casa-edit" data-id="${i.id}" data-k="${x.k}" role="button" tabindex="0">
+        <div class="mant-f"><b>${fmtDate(x.fecha)}</b></div>
+        <div class="mant-c"><div class="mant-t">${esc(CASA_TIPOS[x.tipo] || 'Otros')}</div><div class="small muted">${[x.descripcion, x.empresa].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div class="mant-e num">${num(x.coste) ? fmtEUR(num(x.coste)) : ''}</div></div>`).join('')}</div>
+      ${L.length > 4 ? `<div style="text-align:center;margin-top:6px"><button class="btn sm ghost" data-action="casa-ver" data-id="${i.id}">${(S.casaVer || {})[i.id] ? 'Ver menos' : `Ver las ${L.length}`}</button></div>` : ''}`
+      : '<div class="small muted">Apunta lo que se le hace a la casa: revisión de la caldera, el aire, averías, pintura, derramas de la comunidad… Tendréis el historial, lo que cuesta mantenerla y un aviso antes de cada revisión.</div>'}</div></details>`;
+}
+const FIELDS_CASA = [
+  { name: 'fecha', label: 'Fecha', type: 'date', required: true },
+  { name: 'tipo', label: 'Qué', type: 'select', options: Object.entries(CASA_TIPOS).map(([v, l]) => ({ v, l })) },
+  { name: 'descripcion', label: 'Descripción', ph: 'p. ej. Revisión anual caldera, cambio de termo…', full: true },
+  { name: 'empresa', label: 'Empresa o técnico' }, { name: 'coste', label: 'Coste (€)', type: 'number', step: '0.01' },
+  { name: 'proxima', label: 'Próxima revisión (opcional)', type: 'date', hint: 'Sale en Vencimientos con aviso un mes antes' },
+  { name: 'notas', label: 'Notas', type: 'textarea', full: true }
+];
+async function guardarCasa(id, k, v) {
+  const all = anCfg('inm_libro', {}) || {}, lista = [...(all[id] || [])];
+  const row = { fecha: v.fecha, tipo: v.tipo || 'otros', descripcion: v.descripcion || '', empresa: v.empresa || '', coste: num(v.coste) || null, proxima: v.proxima || null, notas: v.notas || '' };
+  if (k === null) lista.push(row); else lista[k] = row;
+  await guardarLibroCasa(id, lista); toast('Anotado en el libro de la casa ✓', 'ok'); render();
+}
+
 /** Puntos de la evolución: compra, cada valoración guardada y hoy; con la hipoteca pendiente en cada momento. */
 function evolucionInm(i, x) {
   const ds = S.deudas.filter(d => d.inmueble_id === i.id && d.activa !== false), pts = new Map();
@@ -88,7 +131,7 @@ function tarjetaInmueble(i, x, k) {
   const refs = [['Estimación por €/m² de la zona', x.vm, 'la que usa la app', true], ...(num(R.tasacion) ? [['Tasación del banco', num(R.tasacion), R.fecha_tasacion ? fmtDate(R.fecha_tasacion) : '']] : []),
     ...(num(R.catastral) ? [['Valor catastral', num(R.catastral), R.anio_catastral ? `recibo del IBI ${R.anio_catastral}` : 'recibo del IBI']] : []), ...(num(i.precio_compra) ? [['Precio de compra', num(i.precio_compra), i.fecha_compra ? fmtDate(i.fecha_compra) : '']] : [])];
   const maxRef = Math.max(...refs.map(r => r[1]), 1);
-  const tagF = f => f === 'movimientos' ? '<span class="inm-src mov">tus movimientos</span>' : f === 'póliza' ? '<span class="inm-src pol">póliza</span>' : f === 'a mano' ? '<span class="inm-src man">a mano</span>' : '<span class="inm-src">sin dato</span>';
+  const tagF = f => f === 'movimientos' ? '<span class="inm-src mov">tus movimientos</span>' : f === 'póliza' ? '<span class="inm-src pol">póliza</span>' : f === 'libro' ? '<span class="inm-src lib">libro</span>' : f === 'a mano' ? '<span class="inm-src man">a mano</span>' : '<span class="inm-src">sin dato</span>';
   const key = 'inm-' + i.id;
   return `<details class="card inm-card asset-d" data-asset="${key}" ${((S.assetOpen || {})[key] ?? true) ? 'open' : ''}>
     <summary class="asset-sum"><div class="inm-ico">${icono('home')}</div><div class="inm-hn"><h3>${esc(i.nombre)}</h3><div class="small muted">${[i.descripcion, i.direccion].filter(Boolean).map(esc).join(' · ')}</div></div>
@@ -133,6 +176,7 @@ function tarjetaInmueble(i, x, k) {
         <div><span>Gastos que descuenta</span><b>${fmtEUR(x.gastos, 0)}/año</b></div>
         <div><span>Os quedaría al mes tras la cuota</span><b class="${x.cashflow >= 0 ? 'pos' : 'neg'}">${fmtEUR(x.cashflow)}</b></div></div>`
         : '<div class="small muted">Pon una renta mensual estimada (✎ Editar) para calcular la rentabilidad bruta y neta.</div>'}</div></details>
+    ${bloqueLibroCasa(i)}
     ${segurosDe('inmueble_id', i.id)}
     ${i.notas ? `<div class="notes">${esc(i.notas)}</div>` : ''}
   </div></details>`;
@@ -296,6 +340,16 @@ const camposInm = () => camposV4([...FIELDS_INM.slice(0, 3), ...FIELDS_INM_M2, .
 const stripInm = i => { const o = { ...i }; delete o.id; delete o.created_at; return o; };
 
 Object.assign(Actions, {
+  'casa-new': el => openForm({ title: 'Libro de la casa · anotar', fields: FIELDS_CASA, values: { fecha: todayISO(), tipo: 'caldera' }, onSubmit: v => guardarCasa(el.dataset.id, null, v) }),
+  'casa-edit': el => {
+    const id = el.dataset.id, k = +el.dataset.k, x = ((anCfg('inm_libro', {}) || {})[id] || [])[k]; if (!x) return;
+    const m = openForm({ title: 'Libro de la casa · editar', fields: FIELDS_CASA, values: x, onSubmit: v => guardarCasa(id, k, v) });
+    const pie = m && m.el ? m.el.querySelector('.actions, .form-actions') : null;
+    if (pie) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost danger'; b.textContent = 'Eliminar';
+      b.onclick = async () => { if (!(await confirmDlg('¿Eliminar esta anotación?', 'Eliminar'))) return; const l = [...((anCfg('inm_libro', {}) || {})[id] || [])]; l.splice(k, 1); await guardarLibroCasa(id, l); m.close(); render(); };
+      pie.prepend(b); }
+  },
+  'casa-ver': el => { (S.casaVer = S.casaVer || {})[el.dataset.id] = !(S.casaVer || {})[el.dataset.id]; render(); },
   'inm-gastos': el => {
     const i = S.inmuebles.find(x => x.id === el.dataset.id), cfg = inmCfg('inm_gastos', i.id);
     const fields = INM_GASTOS.flatMap(g => [{ name: 'c_' + g[0], label: `${g[1]}: categoría`, type: 'rawselect', html: v => `<option value="">Detectar por el nombre${(c => c ? ` (${esc(c.nombre)})` : '')(S.categorias.find(c => c.tipo === 'gasto' && g[3].test(normText(c.nombre))))}</option><option value="-" ${v === '-' ? 'selected' : ''}>— Ninguna (a mano) —</option>` + catOptsTipo('gasto', v) },

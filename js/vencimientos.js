@@ -7,9 +7,9 @@
    - Exportables al calendario del iPhone (.ics) con aviso previo.
    ===================================================================== */
 
-const VENC_TIPOS = { seguro: ['shield', 'Seguros'], vehiculo: ['car', 'Vehículos'], garantia: ['receipt', 'Garantías'], pago: ['coin', 'Pagos previstos'], prestamo: ['bank', 'Préstamos'], meta: ['target', 'Metas'], propio: ['pin', 'Propios'] };
+const VENC_TIPOS = { seguro: ['shield', 'Seguros'], vehiculo: ['car', 'Vehículos'], garantia: ['receipt', 'Garantías'], pago: ['coin', 'Pagos previstos'], prestamo: ['bank', 'Préstamos'], meta: ['target', 'Metas'], casa: ['home', 'Casa'], prestado: ['users', 'Os deben'], propio: ['pin', 'Propios'] };
 /** Pestaña donde se gestiona cada tipo automático (al pulsar la fila se va allí). */
-const VENC_TAB = { vehiculo: 'vehiculos', garantia: 'pertenencias', prestamo: 'deudas', meta: 'planificacion', pago: 'planificacion' };
+const VENC_TAB = { vehiculo: 'vehiculos', garantia: 'pertenencias', prestamo: 'deudas', meta: 'planificacion', pago: 'planificacion', casa: 'inmuebles', prestado: 'prestados' };
 const VENC_AVISO_DEF = 30;
 
 const vencPropios = () => { const r = (S.ajustesRows || []).find(x => x.clave === 'vencimientos'); return (r && Array.isArray(r.valor) ? r.valor : []); };
@@ -58,6 +58,10 @@ function listaVencimientos(diasMax = 400) {
     const I = deudaInfo(d); if (!I.fin) continue;
     add({ tipo: 'prestamo', fecha: `${I.fin}-${pad(Math.min(I.dVto || 1, 28))}`, titulo: `Última cuota · ${d.nombre}`, detalle: `Quedan ${I.restantes} cuotas`, aviso: 60 });
   }
+  if (typeof proximasCasa === 'function') for (const i of (S.inmuebles || [])) for (const x of proximasCasa(i.id))
+    add({ tipo: 'casa', fecha: x.proxima, titulo: `${CASA_TIPOS[x.tipo] || 'Revisión'} · ${i.nombre}`, detalle: x.proxima < hoy ? '¿Ya está hecha? Anótala en el libro de la casa' : `la última, el ${fmtDate(x.fecha)}${x.empresa ? ' · ' + x.empresa : ''}`, importe: num(x.coste) || null });
+  if (typeof prestadosInfo === 'function') for (const p of prestadosInfo().filter(x => !x.devueltoOK && x.prevista))
+    add({ tipo: 'prestado', fecha: p.prevista, titulo: `${p.persona} os devuelve`, detalle: [`${fmtEUR(p.pendiente, 0)} pendientes`, p.concepto].filter(Boolean).join(' · '), aviso: 7 });
   for (const m of (S.metas || [])) if (m.fecha_objetivo) add({ tipo: 'meta', fecha: m.fecha_objetivo, titulo: `Meta: ${m.nombre}`, detalle: m.importe_objetivo ? `Objetivo ${fmtEUR(num(m.importe_objetivo))}` : '' });
   vencPropios().forEach((v, i) => {
     const f = proximaFecha(v.fecha, num(v.repetir_meses), v.fecha < desde ? hoy : v.fecha < hoy ? v.fecha : hoy);

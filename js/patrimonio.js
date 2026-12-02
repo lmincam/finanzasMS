@@ -11,7 +11,7 @@
    ===================================================================== */
 
 /* Colores de cada apartado (los mismos en el gráfico y en las filas) */
-const PZ_COL = { liquidez: '#0ea5e9', inversiones: '#8b5cf6', inmuebles: '#1e40af', vehiculos: '#f59e0b', pertenencias: '#94a3b8', hipoteca: '#ef4444', prestamos: '#f97316', seguros: '#10b981', evolucion: '#64748b' };
+const PZ_COL = { liquidez: '#0ea5e9', inversiones: '#8b5cf6', inmuebles: '#1e40af', vehiculos: '#f59e0b', pertenencias: '#94a3b8', hipoteca: '#ef4444', prestamos: '#f97316', prestados: '#14b8a6', seguros: '#10b981', evolucion: '#64748b' };
 /** Donut SVG (sin librerías): un arco por apartado, con un pequeño hueco entre ellos. */
 function donutPatrimonio(parts, size = 168, g = 22) {
   const R = (size - g) / 2, C = 2 * Math.PI * R, tot = sum(parts, p => p[1]) || 1, hueco = parts.length > 1 ? 2 : 0; let off = 0;
@@ -76,7 +76,7 @@ function renderResumenPatrimonio() {
   const varMes = prev ? P.neto - num(prev.patrimonio_neto) : null;
 
   const comp = [
-    ['Liquidez', P.liquidez, PZ_COL.liquidez, 'cuentas'], ['Inversiones', P.inversiones, PZ_COL.inversiones, 'inversiones'], ['Inmuebles', P.inmuebles, PZ_COL.inmuebles, 'inmuebles'], ['Vehículos', P.vehiculos, PZ_COL.vehiculos, 'vehiculos']
+    ['Liquidez', P.liquidez, PZ_COL.liquidez, 'cuentas'], ['Inversiones', P.inversiones, PZ_COL.inversiones, 'inversiones'], ['Inmuebles', P.inmuebles, PZ_COL.inmuebles, 'inmuebles'], ['Vehículos', P.vehiculos, PZ_COL.vehiculos, 'vehiculos'], ['Os deben', P.prestado || 0, PZ_COL.prestados, 'prestados']
   ].filter(c => c[1] > 0);
   const pctA = v => P.activos > 0 ? v / P.activos : 0;
     /** Fila compacta de un apartado: icono, nombre y detalle en una línea, importe y % de lo que tenéis. Toda la fila abre su apartado. */
@@ -124,6 +124,8 @@ function renderResumenPatrimonio() {
           sub: inm.length === 1 ? esc(inm[0].i.nombre) : inm.length ? `${inm.length} inmuebles` : 'Sin inmuebles' })}
         ${fila({ k: 'vehiculos', tab: 'vehiculos', ico: icono('car'), t: 'Vehículos', v: fmtEUR(P.vehiculos, 0), pct: pctA(P.vehiculos), datos: veh.length ? [['Os costaron', fmtEUR(vehCompra, 0)], ['Han perdido', vehDep > 0 ? '−' + fmtEUR(vehDep, 0) : fmtEUR(0, 0), vehDep > 0 ? 'neg' : ''], ['Conservan', vehCompra > 0 ? fmtPct(P.vehiculos / vehCompra, 0) : '—']] : [], det: porValor(veh, v => num(v.valor_actual)).map(v => [v.nombre, fmtEUR(num(v.valor_actual), 0)]),
           sub: veh.length && veh.length <= 3 ? esc(veh.map(v => v.nombre).join(', ').replace(/, ([^,]*)$/, ' y $1')) : veh.length ? `${veh.length} vehículos` : 'Sin vehículos' })}
+        ${P.prestado > 0 ? (L => fila({ k: 'prestados', tab: 'prestados', ico: icono('users'), t: 'Os deben', v: fmtEUR(P.prestado, 0), pct: pctA(P.prestado),
+          sub: L.length <= 2 ? esc(L.map(x => x.persona).join(' y ')) : `${L.length} préstamos a familia o amigos` }))(prestadosInfo().filter(x => !x.devueltoOK)) : ''}
         ${typeof pertOk === 'function' && pertOk() ? (T => fila({ k: 'pertenencias', tab: 'pertenencias', ico: icono('bag'), t: 'Pertenencias', cls: 'pz-aparte', v: T.n ? fmtEUR(T.venta, 0) : '—',
           sub: T.n ? `${T.n} cosa${T.n === 1 ? '' : 's'} · no suman al neto` : 'No suman al neto' }))(pertTotales()) : ''}
       </div></div>

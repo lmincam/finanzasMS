@@ -49,7 +49,8 @@ function destinosIrA() {
   for (const s of SECCIONES) for (const k of [...s.tabs, ...(s.k === 'patrimonio' ? s.extra || [] : [])]) out.push({ t: s.k === 'ajustes' ? 'Ajustes' : `${s.l} › ${nombre(k)}`, k: `${nombre(k)} ${s.l} ${s.q || ''}`, ir: { tab: k } });
   const ex = [
     ['Anualidades: cuánto apartar cada mes', 'anualidades pagos anuales apartar', { action: 'anual-ver' }],
-    ['Informe PDF del periodo', 'informe pdf descargar resumen', { action: 'informe-pdf' }],
+    ['Informe PDF del periodo o del año', 'informe pdf descargar resumen anual año', { action: 'informe-pdf' }],
+    ['Resumen de la semana', 'resumen semanal semana gastado esta semana', { action: 'semana-ver' }],
     ['Exportar datos para Claude / CSV', 'exportar csv claude datos copia', { tab: 'ajustes' }],
     ['Chequeo de datos', 'chequeo errores duplicados revisar', { action: 'chequeo-datos' }],
     ['Importar extracto del banco', 'importar extracto excel csv banco', { action: 'imp-open' }],
