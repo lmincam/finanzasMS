@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 5.69.0 — 02/12/2026
+- Pantalla de editar un movimiento, rediseñada con el estilo del menú «+»:
+  - Arriba, el logo del comercio, el concepto y el importe en grande, con el color del tipo: rojo si es gasto, verde si es ingreso, azul si es transferencia. El botón −/+ cambia entre «sale» y «entra», por ejemplo para una devolución.
+  - Tres botones grandes para el tipo. Al pasar a ingreso o gasto se ajusta el signo y salen sus categorías.
+  - Categoría con botones de color: primero la principal y debajo sus subcategorías, sin desplegables.
+  - El mes en que cuenta se elige entre el anterior, el de la fecha y el siguiente.
+  - Etiquetas, notas y los botones Eliminar, Dividir, Cancelar y Guardar abajo.
+
 ## 5.68.0 — 02/12/2026
 - Libro de mantenimiento de los vehículos, rehecho:
   - En un mismo registro se pueden marcar varias cosas a la vez (p. ej. revisión + neumáticos + frenos), con botones grandes con icono.

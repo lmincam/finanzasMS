@@ -331,33 +331,80 @@ function openQuick(tipo = 'gasto', opts = {}) {
 }
 
 /* ---------- Edición completa de un movimiento ---------- */
+/* ---------- Editar un movimiento (mismo estilo que el menú «+») ---------- */
+const TIPOS_ED = [['gasto', 'Gasto', 'salida', 'g'], ['ingreso', 'Ingreso', 'entrada', 'i'], ['transferencia', 'Transferencia', 'cambio', 't']];
 function openMovEdit(mv) {
-  const fields = [
-    { name: 'tipo', label: 'Tipo', type: 'select', options: Object.entries(TIPO_MOV).map(([v, l]) => ({ v, l })) },
-    { name: 'fecha', label: 'Fecha operación', type: 'date', required: true },
-    { name: 'cuenta_id', label: 'Cuenta', type: 'rawselect', html: v => accOpts(v, { soloActivas: false }) },
-    { name: 'importe', label: 'Importe (€)', type: 'number', required: true, hint: 'Negativo = sale de la cuenta · Positivo = entra' },
-    { name: 'concepto', label: 'Concepto', full: true },
-    { name: 'categoria_id', label: 'Categoría', type: 'rawselect', html: v => catOptsAll(v), cls: 'only-nt' },
-    { name: 'mes', label: 'Mes de imputación', type: 'month', cls: 'only-nt', hint: 'Mes al que computa en presupuestos y KPIs' },
-    { name: 'cuenta_contraria_id', label: 'Cuenta contraria', type: 'rawselect', html: v => accOpts(v, { empty: '— Selecciona —', soloActivas: false }), cls: 'only-t' },
-    { name: 'subtipo_transferencia', label: 'Naturaleza de la transferencia', type: 'select', options: Object.entries(SUBTIPO).map(([v, l]) => ({ v, l })), cls: 'only-t' },
-    ...campoEtiquetas(),
-    { name: 'notas', label: 'Notas / concepto original del banco', type: 'textarea', full: true }
-  ];
-  const puedeDividir = Math.abs(num(mv.importe)) >= 0.02 && mv.origen !== 'auto';
-  const f = openForm({
-    title: 'Editar movimiento', fields, values: { ...mv, mes: ymOf(mv.mes_imputacion), etiquetas: etiquetasDe(mv).join(', ') },
-    intro: puedeDividir ? '<button type="button" class="btn sm ghost mf-dividir" style="margin:-4px 0 10px">✂️ Dividir en varias categorías</button>' : '',
-    onSubmit: vals => guardarMovimiento(vals, mv),
-    onMount: form => {
-      const bd = form.parentElement && form.parentElement.querySelector('.mf-dividir');
-      if (bd) bd.addEventListener('click', () => { f.close(); abrirDividir(mv); });
-      const t = () => { const isT = form.elements.tipo.value === 'transferencia'; $$('.only-t', form).forEach(x => x.style.display = isT ? '' : 'none'); $$('.only-nt', form).forEach(x => x.style.display = isT ? 'none' : ''); };
-      form.elements.tipo.addEventListener('change', t); t();
-      montarCampoEtiquetas(form);
-    }
+  let tipo = mv.tipo, signo = num(mv.importe) < 0 ? -1 : 1, cat = mv.categoria_id || '';
+  const mes0 = ymOf(mv.mes_imputacion || mv.fecha), puedeDividir = Math.abs(num(mv.importe)) >= 0.02 && mv.origen !== 'auto';
+  const origen = mv.hash_import && String(mv.hash_import).startsWith('auto|') ? 'Aportación periódica automática' : mv.origen === 'manual' ? 'Apuntado a mano' : 'Importado del banco';
+  const etqF = (typeof campoEtiquetas === 'function' ? campoEtiquetas() : [])[0];
+  const md = modal(`<form class="me" novalidate><h3 class="me-h">Editar movimiento</h3>
+    <div class="me-hero me-${tipo === 'gasto' ? 'g' : tipo === 'ingreso' ? 'i' : 't'}">
+      <span class="me-logo">${iconoMovimiento(mv)}</span>
+      <input class="me-concepto" name="concepto" value="${esc(mv.concepto || '')}" placeholder="Concepto" autocomplete="off" aria-label="Concepto">
+      <div class="me-imp"><button type="button" class="me-signo" title="Cambiar entre sale y entra">${signo < 0 ? '−' : '+'}</button><input name="importe" inputmode="decimal" autocomplete="off" value="${esc(numInput(Math.abs(num(mv.importe))))}" aria-label="Importe"><span>€</span></div>
+      <div class="me-sub">${esc(origen)} · ${signo < 0 ? 'sale de' : 'entra en'} <b class="me-cta-n">${esc((cuentaById(mv.cuenta_id) || {}).nombre || '')}</b></div>
+    </div>
+    <div class="me-tipos">${TIPOS_ED.map(([k, l, ic, c]) => `<button type="button" class="me-tipo mm-${c}${k === tipo ? ' on' : ''}" data-t="${k}"><span class="mm-ic">${icono(ic)}</span>${l}</button>`).join('')}</div>
+    <div class="me-sec"><div class="me-st">Cuándo y dónde</div>
+      <div class="me-grid">
+        <div><label>Fecha</label>${dateSel('me_fecha', 'fecha', mv.fecha)}</div>
+        <div><label>Cuenta</label><select name="cuenta_id">${accOpts(mv.cuenta_id, { soloActivas: false })}</select></div>
+        <div class="me-only-t full"><label>${signo < 0 ? 'Hacia' : 'Desde'} la cuenta</label><select name="cuenta_contraria_id">${accOpts(mv.cuenta_contraria_id, { empty: '— Elige la cuenta —', soloActivas: false })}</select></div>
+        <div class="me-only-t full"><label>Qué es</label><select name="subtipo_transferencia">${Object.entries(SUBTIPO).map(([v, l]) => `<option value="${v}" ${v === mv.subtipo_transferencia ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+        <div class="me-only-nt full"><label>Cuenta en el mes</label><div class="me-meses">${[-1, 0, 1].map(d => { const ym = addMonths(ymOf(mv.fecha), d); return `<button type="button" class="me-mes${ym === mes0 ? ' on' : ''}" data-ym="${ym}">${ymLabel(ym, true)}</button>`; }).join('')}</div>
+          <input type="hidden" name="mes" value="${mes0}"><div class="me-hint">Para presupuestos e indicadores. Útil con la nómina cobrada a final de mes.</div></div>
+      </div></div>
+    <div class="me-sec me-only-nt"><div class="me-st">Categoría</div><div class="me-cats"></div><input type="hidden" name="categoria_id" value="${esc(cat)}"></div>
+    ${etqF ? `<div class="me-sec"><div class="me-st">Etiquetas</div>${fieldHtml({ ...etqF, label: '' }, etiquetasDe(mv).join(', '))}</div>` : ''}
+    <div class="me-sec"><div class="me-st">Notas</div><textarea name="notas" placeholder="Concepto original del banco o lo que quieras recordar">${esc(mv.notas || '')}</textarea></div>
+    <div class="actions me-acts"><button type="button" class="btn ghost danger me-del">${icono('trash', 'i-s')} Eliminar</button>${puedeDividir ? `<button type="button" class="btn ghost me-div">Dividir</button>` : ''}<span class="me-sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
+  </form>`);
+  md.el.classList.add('me-modal');
+  const form = md.el.querySelector('form'), $f = q => form.querySelector(q), $$f = q => [...form.querySelectorAll(q)];
+  const pintarCats = () => {
+    const t = tipo === 'ingreso' ? 'ingreso' : 'gasto', sel = catById(cat), raiz = sel ? (sel.parent_id ? catById(sel.parent_id) : sel) : null;
+    const roots = S.categorias.filter(c => c.tipo === t && !c.parent_id).sort(byOrden), subs = raiz ? childrenOf(raiz.id) : [];
+    $f('.me-cats').innerHTML = `<div class="me-chips">${roots.map(c => `<button type="button" class="me-cat${raiz && raiz.id === c.id ? ' on' : ''}" data-c="${c.id}" style="--cc:${esc(c.color || '#94a3b8')}"><i></i>${esc(c.nombre)}</button>`).join('')}<button type="button" class="me-cat me-sin${!cat ? ' on' : ''}" data-c="">Sin categoría</button></div>
+      ${subs.length ? `<div class="me-subs"><span>${esc(raiz.nombre)} ›</span>${subs.map(c => `<button type="button" class="me-cat sub${cat === c.id ? ' on' : ''}" data-c="${c.id}" style="--cc:${esc(c.color || raiz.color || '#94a3b8')}">${esc(c.nombre)}</button>`).join('')}</div>` : ''}`;
+    $f('[name=categoria_id]').value = cat;
+  };
+  const pintarTipo = () => {
+    $$f('.me-tipo').forEach(b => b.classList.toggle('on', b.dataset.t === tipo));
+    const h = $f('.me-hero'); h.className = `me-hero me-${tipo === 'gasto' ? 'g' : tipo === 'ingreso' ? 'i' : 't'}`;
+    $$f('.me-only-t').forEach(x => x.style.display = tipo === 'transferencia' ? '' : 'none');
+    $$f('.me-only-nt').forEach(x => x.style.display = tipo === 'transferencia' ? 'none' : '');
+    $f('.me-signo').textContent = signo < 0 ? '−' : '+';
+    $f('.me-sub').innerHTML = `${esc(origen)} · ${signo < 0 ? 'sale de' : 'entra en'} <b>${esc((cuentaById($f('[name=cuenta_id]').value) || {}).nombre || '')}</b>`;
+    const lc = $f('[name=cuenta_contraria_id]').closest('div').querySelector('label'); if (lc) lc.textContent = signo < 0 ? 'Hacia la cuenta' : 'Desde la cuenta';
+    if (tipo !== 'transferencia') { const c = catById(cat); if (c && c.tipo !== tipo) cat = ''; pintarCats(); }
+  };
+  form.addEventListener('click', e => {
+    const tb = e.target.closest('.me-tipo'); if (tb) { tipo = tb.dataset.t; if (tipo === 'gasto') signo = -1; else if (tipo === 'ingreso') signo = 1; pintarTipo(); return; }
+    if (e.target.closest('.me-signo')) { signo = -signo; pintarTipo(); return; }
+    const cb = e.target.closest('.me-cat'); if (cb) { cat = cb.dataset.c; pintarCats(); return; }
+    const mb = e.target.closest('.me-mes'); if (mb) { $$f('.me-mes').forEach(x => x.classList.toggle('on', x === mb)); $f('[name=mes]').value = mb.dataset.ym; return; }
   });
+  $f('[name=cuenta_id]').addEventListener('change', pintarTipo);
+  $f('[data-close]').addEventListener('click', md.close);
+  if ($f('.me-div')) $f('.me-div').addEventListener('click', () => { md.close(); abrirDividir(mv); });
+  $f('.me-del').addEventListener('click', async () => { md.close(); await Actions['mov-del']({ dataset: { id: mv.id } }); });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const imp = parseNum($f('[name=importe]').value);
+    if (imp === null || isNaN(imp) || !imp) { toast('Pon el importe', 'warn'); return; }
+    const vals = { tipo, fecha: $f('[name=fecha]').value, cuenta_id: $f('[name=cuenta_id]').value, importe: round2(signo * Math.abs(imp)), concepto: $f('[name=concepto]').value.trim(),
+      categoria_id: cat || null, mes: $f('[name=mes]').value, cuenta_contraria_id: $f('[name=cuenta_contraria_id]').value || null, subtipo_transferencia: $f('[name=subtipo_transferencia]').value,
+      notas: $f('[name=notas]').value.trim() || null };
+    if (etqF) vals.etiquetas = $f('[name=etiquetas]').value;
+    const r = await withSaving(form.querySelector('[type=submit]'), () => guardarMovimiento(vals, mv));
+    if (r !== FAIL) { md.close(); render(); }
+  });
+  if (etqF) montarCampoEtiquetas(form);
+  const ancho = () => { const i = $f('[name=importe]'); i.style.width = Math.max(3, i.value.length + 0.6) + 'ch'; };
+  $f('[name=importe]').addEventListener('input', ancho); ancho();
+  pintarTipo();
+  return md;
 }
 
 Inputs['mf-q'] = el => { S.movFilter.q = el.value; S.movLimit = 150; renderMovList(); };

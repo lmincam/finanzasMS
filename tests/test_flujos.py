@@ -988,3 +988,21 @@ def test_menu_mas_repetir_gasto(app):
     assert a.page.locator('.mm-p svg').count() == 3 and '📥' not in a.texto('.modal')
     a.page.click('.mm-chip[data-f="0"]'); a.page.wait_for_timeout(150)
     assert a.page.input_value('#q-concepto') == 'Panadería' and a.page.input_value('#q-imp') in ('2,5', '2,50')
+
+
+def test_editar_movimiento_nuevo_diseno(app):
+    a = app
+    mid = a.ev("S.movimientos.find(m => m.tipo === 'gasto' && m.categoria_id && num(m.importe) < 0).id")
+    a.ev(f"openMovEdit(S.movimientos.find(m => m.id === '{mid}'))"); a.page.wait_for_timeout(200)
+    assert a.page.locator('.me-tipo.on[data-t="gasto"]').count() == 1 and a.page.locator('.me-cat.on').count() >= 1
+    # Cambia importe, categoría a «sin categoría» y el mes al siguiente
+    a.page.fill('.me [name="importe"]', '75,5')
+    a.page.click('.me-cat.me-sin'); a.page.locator('.me-mes').nth(2).click()
+    a.page.click('.me [type=submit]'); a.page.wait_for_timeout(400)
+    m = a.ev(f"S.movimientos.find(m => m.id === '{mid}')")
+    assert m['importe'] == -75.5 and not m['categoria_id'] and m['mes_imputacion'] == a.ev(f"addMonths(ymOf(S.movimientos.find(m => m.id === '{mid}').fecha), 1) + '-01'")
+    # Pasarlo a ingreso cambia el signo y muestra las categorías de ingreso
+    a.ev(f"openMovEdit(S.movimientos.find(m => m.id === '{mid}'))"); a.page.wait_for_timeout(200)
+    a.page.click('.me-tipo[data-t="ingreso"]')
+    assert a.page.locator('.me-signo').inner_text() == '+' and a.page.locator('.me-hero.me-i').count() == 1
+    a.page.click('.me [data-close]')

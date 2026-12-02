@@ -161,7 +161,7 @@ def test_modo_ocultar_numeros(app):
     assert a.ev("PRIV.pausa") == 0 and a.ev("fmtEUR(12)") == '••• €'
     # Los campos numéricos de los formularios se tapan, pero guardan su valor
     a.ev("openMovEdit(S.movimientos.find(m => m.id === 'm3'))"); a.page.wait_for_timeout(150)
-    assert a.page.input_value('.modal input[name="importe"]') == '-120,5'
+    assert a.page.input_value('.modal input[name="importe"]') == '120,5' and a.page.locator('.me-signo').inner_text() == '−'
     a.page.click('.modal-x')
     a.page.click('#btn-privado'); a.page.wait_for_timeout(250)
     assert a.ev("fmtEUR(12)") == '12,00 €' and not a.ev("document.body.classList.contains('privado')")
