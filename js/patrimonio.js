@@ -51,13 +51,12 @@ function renderResumenPatrimonio() {
   const pctA = v => P.activos > 0 ? v / P.activos : 0;
     /** Fila compacta de un apartado: icono, nombre y detalle en una línea, importe y % de lo que tenéis. Toda la fila abre su apartado. */
   // Cada apartado es un recuadro independiente. En el ordenador, además, el desglose (cuentas, inmuebles, préstamos…), hasta 4 líneas.
-  const fila = ({ k, tab, ico, t, v, sub = '', pct = null, cls = '', det = [], datos = [], pag = null }) => `
+  // Cada apartado, una fila con su color: icono, nombre y detalle corto, importe y % de lo que tenéis (igual en móvil y ordenador)
+  const fila = ({ k, tab, ico, t, v, sub = '', pct = null, cls = '' }) => `
     <div class="pz-box pz-row ${cls}" data-action="tab" data-tab="${tab}" role="button" tabindex="0" data-k="${k}" style="--pc:${PZ_COL[k] || '#64748b'}">
       <div class="pz-ico">${ico}</div>
       <div class="pz-rm"><div class="pz-rt">${t}</div>${sub ? `<div class="pz-rs">${sub}</div>` : ''}</div>
-      ${datos.length ? `<div class="pz-dat">${datos.map(([l, x, c = '']) => `<div><span>${l}</span><b class="${c}">${x}</b></div>`).join('')}</div>` : ''}
-      <div class="pz-rv"><b>${v}</b>${pct !== null && pct > 0 ? `<small>${fmtPct(pct, 0)}<span class="pz-dt"> de lo que tenéis</span></small><span class="pz-share"><i style="width:${Math.min(100, pct * 100).toFixed(1)}%"></i></span>` : ''}${pag !== null ? `<small>${fmtPct(pag, 0)}<span class="pz-dt"> pagado</span></small><span class="pz-share pag"><i style="width:${Math.min(100, pag * 100).toFixed(1)}%"></i></span>` : ''}</div><span class="pz-go">›</span>
-      ${det.length ? `<div class="pz-det">${det.slice(0, det.length > 4 ? 3 : 4).map(([n, x, c = '']) => `<div><span>${esc(n)}</span><b class="${c}">${x}</b></div>`).join('')}${det.length > 4 ? `<div class="pz-mas">y ${det.length - 3} más</div>` : ''}</div>` : ''}
+      <div class="pz-rv"><b>${v}</b>${pct !== null && pct > 0 ? `<small>${fmtPct(pct, 0)}</small>` : ''}</div><span class="pz-go">›</span>
     </div>`;
   const porValor = (xs, f) => [...xs].sort((a, b) => f(b) - f(a));
   // Cifras clave de cada apartado (solo en el ordenador, donde cada fila ocupa todo el ancho)

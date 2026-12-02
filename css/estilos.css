@@ -2194,3 +2194,11 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .pz2-li{grid-template-columns:10px minmax(0,1fr) 40px 76px;padding:3px 2px;gap:8px}
   .pz2-li i{width:10px;height:10px}.pz2-li .n{font-size:12.5px}.pz2-li b{font-size:12.5px}.pz2-li .v{font-size:12px}
 }
+/* v5.59.1 · Resumen de patrimonio en el ordenador igual que en el móvil: filas sencillas, sin columnas ni recuadritos ni barras */
+@media (min-width:901px){
+  .pz-tiles>.pz-box.pz-row{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:64px}
+  .pz-tiles .pz-rv{align-items:flex-end}
+  .pz-tiles .pz-rv b{font-size:19px}
+  .pz-tiles .pz-rv>small{display:block;font-size:12px}
+  .pz-tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+}

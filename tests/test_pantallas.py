@@ -284,7 +284,7 @@ def test_patrimonio_recuadros_y_colores_ahorro(navegador):
     page, errores = _abrir(navegador, 1440, 900)
     page.evaluate("S.tab = 'patrimonio'; render()"); page.wait_for_timeout(400)
     assert page.locator('#tab-patrimonio .pz-tiles').count() == 3
-    assert page.locator('#tab-patrimonio .pz-tiles .pz-dat').first.is_visible()
+    assert page.locator('#tab-patrimonio .pz-dat, #tab-patrimonio .pz-det, #tab-patrimonio .pz-share').count() == 0   # como en el móvil
     # Una sección debajo de otra, a todo el ancho
     r = page.evaluate("(() => { const l = document.querySelector('#tab-patrimonio .pz-cols > .pz-list').getBoundingClientRect(), s = document.querySelector('#tab-patrimonio .pz-side').getBoundingClientRect(); return [l.bottom <= s.top + 1, Math.abs(l.width - s.width) < 2]; })()")
     assert r == [True, True], r

@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.59.1 — 02/12/2026
+- Patrimonio › Resumen: en el ordenador, las filas son iguales que en el móvil (icono, nombre, detalle corto, importe y %), sin las columnas de cifras, los recuadritos del desglose ni las barras de progreso.
+
 ## 5.59.0 — 02/12/2026
 - Patrimonio › Resumen, más gráfico:
   - Cabecera nueva: el patrimonio neto en grande y dos barras «Tenéis / Debéis» con sus importes y «por cada 100 € que tenéis, debéis X €».
