@@ -201,9 +201,10 @@ function renderInversiones() {
       ${tarjetaDistribucion('ch-inv-dist', dist, dimDist, '¿En qué está invertido?')}
     </div>
 
-    <details class="card inv-more"><summary><b>Precios automáticos y aportaciones</b> <span class="small muted">· ${est && est.ejecutado ? `actualizado ${fmtDateShort(String(est.ejecutado).slice(0, 10))}` : 'pendiente de la primera descarga'}</span></summary>
-      <div style="margin-top:12px">${renderPreciosCard()}</div>
-      <div class="iv-sub-h">🔁 Aportaciones periódicas</div>${S.v4 ? listaAportPeriodicas(S.aportaciones_periodicas.filter(p => inv.some(c => c.id === p.cuenta_id)), true) : bannerV4()}
+    <details class="card iv-prods-d iv-more inv-more"><summary><span class="iv-pd-t">📡 Precios automáticos y aportaciones</span>
+        <span class="iv-pd-r"><span class="iv-more-s">${est && est.ejecutado ? `Precios actualizados el ${fmtDateShort(String(est.ejecutado).slice(0, 10))}` : 'Pendiente de la primera descarga'}</span><span class="iv-pd-ch" aria-hidden="true">›</span></span></summary>
+      <div class="iv-more-b"><div class="iv-more-c">${renderPreciosCard()}</div>
+        <div class="iv-more-c"><div class="iv-more-h"><h3>🔁 Aportaciones periódicas</h3></div>${S.v4 ? listaAportPeriodicas(S.aportaciones_periodicas.filter(p => inv.some(c => c.id === p.cuenta_id)), true) : bannerV4()}</div></div>
     </details>`;
 
   chartDistribucion('ch-inv-dist', dist);
@@ -294,7 +295,7 @@ function renderInversionDetalle(c) {
     ${avisosInversion([c])}
     ${heroInversion({ valor: x.valor, aportado: x.aportado, plus: x.plus, cambio: A ? A.cambio : null, pctCambio: A ? A.pctCambio : null, t: tirInversion([c]), mensual, titulo: 'Valor de la cuenta' })}
 
-    <details class="card iv-prods-d" ${S.invProdAbierto ? 'open' : ''}><summary><span class="iv-pd-t">🧩 Tus productos <small>${P.ps.length}</small></span>
+    <details class="card iv-prods-d" ${S.invProdAbierto !== false ? 'open' : ''}><summary><span class="iv-pd-t">🧩 Tus productos <small>${P.ps.length}</small></span>
         <span class="iv-pd-r">${P.ps.length ? `<span class="iv-pd-chips">${P.ps.map(p => `<span><i style="background:${col(p)}"></i>${esc(p.nombre)} <b>${base ? fmtPct(p.val / base, 0) : ''}</b></span>`).join('')}</span>` : ''}<span class="iv-pd-ch" aria-hidden="true">›</span></span></summary>
       ${P.ps.length ? `<div class="iv-prs"><div class="iv-pr iv-pr-h"><div>Producto</div><div>Participaciones</div><div>Precio</div><div>Aportación</div><div>Peso real</div><div>Valor</div><div></div></div>
         <div data-sort="posiciones">${P.ps.map(filaProducto).join('')}</div></div>

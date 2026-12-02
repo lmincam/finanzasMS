@@ -1854,8 +1854,8 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .pz-dat span{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pz-dat b{font-size:14px;font-variant-numeric:tabular-nums;color:var(--txt);white-space:nowrap}
   .pz-dat b.pos{color:var(--green)}.pz-dat b.neg{color:var(--red)}
-  .pz-tiles .pz-det{grid-area:det;display:flex;flex-wrap:wrap;gap:4px 22px;padding-top:2px}
-  .pz-det>div{display:inline-flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--slate);max-width:100%}
+  .pz-tiles .pz-det{grid-area:det;display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+  .pz-det>div{display:inline-flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--slate);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;max-width:100%}
   .pz-det>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pz-det b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:650;color:var(--txt)}
   .pz-det b.pos{color:var(--green)}.pz-det b.neg{color:var(--red)}
@@ -1922,7 +1922,10 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .iv-cta-p i,.iv-leg i,.iv-tabla i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;flex:none}
 .iv-cta-f{font-size:12.5px;color:var(--slate);padding-top:10px;border-top:1px dashed var(--line2)}
 /* Tarjetas de gráficos */
-.iv-grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:16px;align-items:start}
+.iv-grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:16px;align-items:stretch}
+.iv-grid2>.iv-card{display:flex;flex-direction:column}
+.iv-grid2>.iv-card>.iv-dist,.iv-grid2>.iv-card>.chart-box{flex:1}
+.iv-grid2>.iv-card>.iv-dist{align-content:center}
 .iv-grid2>.card{margin:0}
 .iv-card .card-head h3{margin:0}
 .iv-dist{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:center}
@@ -2074,3 +2077,17 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .iv-pd-f{flex-direction:column-reverse;align-items:stretch}
 }
 @media (max-width:900px){ .pz-dt{display:none} }
+
+/* v5.56.2 · Inversiones: «Precios automáticos y aportaciones» como desplegable limpio, en dos columnas */
+.iv-more{margin-top:16px}
+.iv-more-s{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.iv-more-b{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0;align-items:start}
+.iv-more-c{padding:16px 18px;min-width:0}
+.iv-more-c+.iv-more-c{border-left:1px solid var(--line)}
+.iv-more-c>.card,.iv-more-c>.banner{margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+.iv-more-c h3{margin:0 0 4px;font-size:15px}
+.iv-more-h{margin-bottom:6px}
+.iv-more .iv-planes{margin-top:8px}
+@media (max-width:900px){ .iv-more-b{grid-template-columns:minmax(0,1fr)} .iv-more-c+.iv-more-c{border-left:0;border-top:1px solid var(--line)} .iv-more-s{display:none} }
+.iv-more>summary::before,.iv-more[open]>summary::before{content:none}
+.iv-more>summary .iv-pd-t{flex:1;text-align:left}

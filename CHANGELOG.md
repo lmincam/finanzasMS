@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.56.2 — 02/12/2026
+- Inversiones:
+  - El gráfico de reparto llega a la misma altura que el de evolución.
+  - «Precios automáticos y aportaciones» es un desplegable limpio con dos columnas (precios | aportaciones periódicas), sin recuadros dentro de recuadros y separado del resto.
+- Inversiones › cuenta: «Tus productos» viene desplegado por defecto.
+- Patrimonio › Resumen: vuelven los recuadritos de cada cuenta, vehículo o póliza, pero sin la línea discontinua.
+
 ## 5.56.1 — 02/12/2026
 - Patrimonio › Resumen (ordenador): el desglose de cada apartado (cuentas, vehículos, pólizas…) va sin línea discontinua ni recuadros, solo nombre e importe.
 
