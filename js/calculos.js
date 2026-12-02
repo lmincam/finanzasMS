@@ -91,9 +91,8 @@ const Calc = {
     const inmuebles = sum(S.inmuebles, 'valor_mercado');
     const vehiculos = sum(S.vehiculos, 'valor_actual');
     const deudas = sum(S.deudas.filter(d => d.activa !== false), d => deudaInfo(d).pendienteHoy);
-    const prestado = typeof totalPrestado === 'function' ? totalPrestado() : 0;   // lo que os deben familia o amigos
-    const activos = liquidez + inversiones + inmuebles + vehiculos + prestado;
-    return { liquidez, operativa, reserva, anualidades, inversiones, inmuebles, vehiculos, prestado, deudas, activos, neto: activos - deudas, det };
+    const activos = liquidez + inversiones + inmuebles + vehiculos;   // lo que os deben (Os deben) va aparte: puede cobrarse o no
+    return { liquidez, operativa, reserva, anualidades, inversiones, inmuebles, vehiculos, deudas, activos, neto: activos - deudas, det };
   }
 };
 

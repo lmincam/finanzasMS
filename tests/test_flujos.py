@@ -904,7 +904,7 @@ def test_os_deben_y_libro_casa(app):
     a.page.click('[data-action="pr-new"]'); a.page.wait_for_timeout(150)
     a.page.fill('.modal [name="persona"]', 'Mi hermano'); a.page.fill('.modal [name="importe"]', '1500')
     a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
-    assert abs(a.ev("Calc.patrimonio().neto") - neto0 - 1500) < 0.01
+    assert abs(a.ev("Calc.patrimonio().neto") - neto0) < 0.01           # no suma al patrimonio
     a.page.click('[data-action="pr-dev"]'); a.page.wait_for_timeout(150)
     a.page.fill('.modal [name="importe"]', '500'); a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
     t = a.texto('#tab-prestados')

@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.65.1 — 02/12/2026
+- Os deben: lo que os deben ya no suma al patrimonio ni a la proyección, porque puede cobrarse o no. En el resumen de Patrimonio sale aparte, como las pertenencias («no suman al neto»).
+
 ## 5.65.0 — 02/12/2026
 Novedades para un control más completo:
 - **Borrador de la renta** (Futuro › Renta):
@@ -9,7 +12,7 @@ Novedades para un control más completo:
   - Si se apunta el rendimiento de la pareja autónoma, compara la declaración individual con la conjunta.
 - **Os deben** (Patrimonio › Os deben):
   - Dinero prestado a familia o amigos, con sus devoluciones y la fecha acordada.
-  - Lo pendiente suma en el patrimonio y en la proyección. Si se pasa la fecha, sale en Vencimientos.
+  - Si se pasa la fecha acordada, sale en Vencimientos.
 - **Libro de la casa** (Inmuebles): caldera, aire, averías, derramas…
   - Con coste y próxima revisión, que sale en Vencimientos.
   - Si no hay movimientos de mantenimiento, el coste de vivir en la casa usa lo apuntado en el libro.

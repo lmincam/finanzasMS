@@ -43,7 +43,7 @@ function proyectar(rent, sup = supuestos()) {
   const rm = Math.pow(1 + rent / 100, 1 / 12) - 1, inf = sup.inflacion / 100;
   let inv = P.inversiones, inm = P.inmuebles, veh = P.vehiculos;
   const aport0 = sup.aportMes !== null && sup.aportMes !== undefined && sup.aportMes !== '' ? num(sup.aportMes) : aportacionAuto();
-  const liq0 = P.liquidez + (P.prestado || 0);   // lo que os deben se trata como dinero en cuenta
+  const liq0 = P.liquidez;
   const out = [{ t: 0, anio: y0, liquidez: liq0, inversiones: inv, inmuebles: inm, vehiculos: veh, deudas: P.deudas, neto: P.neto, real: P.neto, aportMes: aport0 }];
   let ym = ym0;
   for (let t = 1; t <= sup.anios; t++) {

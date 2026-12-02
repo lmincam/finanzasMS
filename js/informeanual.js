@@ -59,7 +59,7 @@ function htmlInformeAnual(y) {
   // Patrimonio
   const P = Calc.patrimonio(), ini = fotoPat(`${y - 1}-12`) ?? (S.patrimonio_mensual || []).filter(x => String(x.anio_mes).startsWith(String(y))).map(x => num(x.patrimonio_neto))[0] ?? null;
   const fin = y < +todayISO().slice(0, 4) ? fotoPat(`${y}-12`) : P.neto, difP = ini !== null && fin !== null ? fin - ini : null;
-  const comp = [['En cuentas', P.liquidez, '#0891b2'], ['Inversiones', P.inversiones, '#7c3aed'], ['Inmuebles', P.inmuebles, '#2563eb'], ['Vehículos', P.vehiculos, '#f59e0b'], ...(P.prestado ? [['Os deben', P.prestado, '#14b8a6']] : [])].filter(x => x[1] > 0);
+  const comp = [['En cuentas', P.liquidez, '#0891b2'], ['Inversiones', P.inversiones, '#7c3aed'], ['Inmuebles', P.inmuebles, '#2563eb'], ['Vehículos', P.vehiculos, '#f59e0b']].filter(x => x[1] > 0);
   const totA = sum(comp, x => x[1]) || 1;
   const F = typeof fondoEmergencia === 'function' ? fondoEmergencia() : null;
   // Lo mejor y lo mejorable

@@ -3,8 +3,8 @@
    PESTAÑA · OS DEBEN (Patrimonio › Os deben)
    ---------------------------------------------------------------------
    Dinero prestado a familia o amigos: quién debe qué, desde cuándo y
-   lo que ya han devuelto. Lo pendiente cuenta en el patrimonio (es
-   vuestro aunque no esté en ninguna cuenta).
+   lo que ya han devuelto. Lo pendiente NO suma al patrimonio: puede
+   cobrarse o no.
    Guardado en ajustes 'prestados' (sin tocar el esquema):
      [{ id, persona, concepto, fecha, importe, prevista, notas, devoluciones: [{ fecha, importe }] }]
    Depende de: ui.js, analisis.js (anCfg / anGuardar)
@@ -23,7 +23,7 @@ function prestadosInfo() {
       atrasado: !!(p.prevista && p.prevista < hoy && !devueltoOK) };
   });
 }
-/** Total pendiente de cobro (lo usa el patrimonio). */
+/** Total pendiente de cobro (se muestra aparte, no suma al patrimonio). */
 const totalPrestado = () => round2(sum(prestadosInfo().filter(x => !x.devueltoOK), 'pendiente'));
 const haceTxt = d => d < 31 ? `hace ${d} día${d === 1 ? '' : 's'}` : d < 365 ? `hace ${Math.round(d / 30.4)} mes${Math.round(d / 30.4) === 1 ? '' : 'es'}` : `hace ${fmtNum(d / 365, 1)} años`;
 
@@ -50,12 +50,12 @@ function renderPrestados() {
   el.innerHTML = `<div class="section-head"><div><h2>Os deben</h2><div class="sub">Dinero prestado a familia o amigos: quién, cuánto y desde cuándo</div></div>
       <button class="btn sm primary" data-action="pr-new">+ Préstamo</button></div>
     ${L.length ? `<div class="iv-stats dl-tot">
-      <div><span>Os deben</span><b>${fmtEUR(total, 0)}</b><small>${act.length ? 'cuenta en vuestro patrimonio' : 'todo devuelto'}</small></div>
+      <div><span>Os deben</span><b>${fmtEUR(total, 0)}</b><small>${act.length ? 'aparte: no suma al patrimonio' : 'todo devuelto'}</small></div>
       <div><span>Personas</span><b>${personas}</b><small>${act.length} préstamo${act.length === 1 ? '' : 's'} abierto${act.length === 1 ? '' : 's'}</small></div>
       <div><span>El más antiguo</span><b>${antiguo ? haceTxt(antiguo.dias).replace('hace ', '') : '—'}</b><small>${antiguo ? `${esc(antiguo.persona)} · ${fmtEUR(antiguo.pendiente, 0)}` : 'ninguno abierto'}</small></div>
       <div><span>Devuelto en ${anio}</span><b class="${devAnio ? 'pos' : ''}">${fmtEUR(devAnio, 0)}</b><small>${hechos.length} préstamo${hechos.length === 1 ? '' : 's'} ya cerrado${hechos.length === 1 ? '' : 's'}</small></div>
     </div>` : ''}
-    ${act.length ? `<div class="pr-list">${act.map(fila).join('')}</div>` : `<div class="card"><div class="empty">${L.length ? 'Nadie os debe nada ahora mismo.' : 'Apunta aquí el dinero que prestéis a familia o amigos: tendréis claro quién debe qué, lo que ya han devuelto y si se pasa la fecha que acordasteis.'}<br><br><span class="small">Lo pendiente suma en vuestro patrimonio. Al dejar el dinero, el movimiento del banco apúntalo como gasto en una categoría tipo «Préstamos a familia», o como transferencia a efectivo si fue en mano.</span></div></div>`}
+    ${act.length ? `<div class="pr-list">${act.map(fila).join('')}</div>` : `<div class="card"><div class="empty">${L.length ? 'Nadie os debe nada ahora mismo.' : 'Apunta aquí el dinero que prestéis a familia o amigos: tendréis claro quién debe qué, lo que ya han devuelto y si se pasa la fecha que acordasteis.'}<br><br><span class="small">Lo pendiente no suma a vuestro patrimonio: se ve aparte, porque puede cobrarse o no. Al dejar el dinero, el movimiento del banco apúntalo como gasto en una categoría tipo «Préstamos a familia», o como transferencia a efectivo si fue en mano.</span></div></div>`}
     ${hechos.length ? `<details class="card pr-hechos"><summary><b>Ya devueltos</b> <span class="muted">${hechos.length} · ${fmtEUR(sum(hechos, x => num(x.importe)), 0)}</span></summary><div class="pr-list">${hechos.map(fila).join('')}</div></details>` : ''}`;
 }
 Views.prestados = renderPrestados;
