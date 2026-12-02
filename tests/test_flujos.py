@@ -66,8 +66,8 @@ def test_importar_desde_icono(app):
     a = app
     a.ir('cuentas')
     assert a.ev("document.querySelector('#import-card').hidden") is True
-    assert a.page.locator('.acc-btns .btn').count() == 4
-    a.page.click('[data-action="imp-open"]'); a.page.wait_for_timeout(150)
+    assert a.page.locator('.acc-btns').count() == 0 and a.page.locator('#tab-cuentas .acc-new').count() == 1   # solo «+ Cuenta», discreto
+    a.ev("Actions['imp-open']()"); a.page.wait_for_timeout(150)                # importar sigue en el menú «+»
     assert a.page.locator('.modal #imp-cuenta').count() == 1
     assert a.page.locator('.modal #imp-file').count() == 1
     a.page.click('.modal [data-close]'); a.page.wait_for_timeout(100)

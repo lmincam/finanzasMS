@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.69.2 — 02/12/2026
+- Movimientos: fuera la barra de botones (+ Cuenta, + Movimiento, Transferencia e importar Excel). Queda solo un «+ Cuenta» discreto junto al título. Para apuntar o importar, el «+» verde de la barra de abajo.
+
 ## 5.69.1 — 02/12/2026
 - Editar movimiento:
   - Categoría y subcategoría vuelven a ser desplegables, con el estilo nuevo y el color de la categoría.

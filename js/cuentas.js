@@ -95,7 +95,7 @@ function renderCuentas() {
     const tieneVM = inv && c.valor_mercado !== null && c.valor_mercado !== undefined;
     const plus = val - saldo;
     return `<div class="acc-card clickable ${c.activa === false ? 'off' : ''}" data-sort-id="${c.id}" style="--acc:${esc(c.color || '#1e3a5f')}" data-action="cuenta-menu" data-id="${c.id}" role="button" tabindex="0" title="Conciliar, ver movimientos, editar…">
-      <div class="acc-top">${logoCuenta(c)}<div class="acc-id"><div class="acc-name">${esc(c.nombre)}</div><div class="acc-sub">${esc(nombreEntidad(c)) || `<span class="acc-tipo-m">${TIPO_CUENTA[c.tipo] || c.tipo}</span>`}<span class="acc-tipo">${nombreEntidad(c) ? ' · ' : ''}${TIPO_CUENTA[c.tipo] || c.tipo}</span></div></div>
+      <div class="acc-top">${logoCuenta(c)}<div class="acc-id"><div class="acc-name">${esc(c.nombre)}</div><div class="acc-sub">${nombreEntidad(c) ? `${esc(nombreEntidad(c))}<span class="acc-tipo"> · ${TIPO_CUENTA[c.tipo] || c.tipo}</span>` : esc(TIPO_CUENTA[c.tipo] || c.tipo)}</div></div>
         ${c.activa === false ? '<span class="badge">Inactiva</span>' : ''}</div>
       <div class="acc-val ${val < 0 ? 'neg' : ''}">${fmtEUR(val)}</div>
       ${tieneVM ? `<div class="acc-meta">Aportado neto: ${fmtEUR(saldo)} · <b class="${plus >= 0 ? 'pos' : 'neg'}">${signed(plus)}</b> ${saldo ? `(${fmtPct(plus / saldo)})` : ''}</div><div class="acc-meta">Valor de mercado a ${fmtDate(c.fecha_valor_mercado)} + aportaciones posteriores</div>`
@@ -105,12 +105,7 @@ function renderCuentas() {
 
   el.innerHTML = `
     <div class="section-head"><div><h2>Cuentas</h2><div class="acc-total"><span>Liquidez total</span> <b>${fmtEUR(P.liquidez)}</b>${partidasAnuales().length && !cuentaAnualidades() ? ` · <a href="#" data-action="anual-ver">elige tu cuenta de anualidades</a>` : ''}</div></div>
-      <div class="acc-btns">
-        <button class="btn" data-action="cuenta-new">+ Cuenta</button>
-        <button class="btn" data-action="quick-open" data-tipo="gasto">+ Movimiento</button>
-        <button class="btn" data-action="quick-open" data-tipo="transferencia">⇄ Transferencia</button>
-        <button class="btn btn-ico" data-action="imp-open" title="Importar extracto del banco (Excel o CSV)" aria-label="Importar extracto del banco">${icono('upload')}</button>
-      </div></div>
+      <button class="btn sm ghost acc-new" data-action="cuenta-new" title="Añadir una cuenta">+ Cuenta</button></div>
     <div class="acc-grid acc-liq ${liq.length === 4 ? 'acc-4' : ''}" data-sort="cuentas">${cards || '<div class="card empty">Sin cuentas</div>'}</div>${liq.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden</div>' : ''}
     <div class="card" id="import-card" hidden></div>
     ${ultimosMovs(liq)}
