@@ -9,39 +9,127 @@
    Depende de: datos.js, calculos.js, ui.js
    ===================================================================== */
 
+/* ---------- Vivienda: gastos reales, coste de vivir en ella, evolución y referencias de valor ----------
+   Configuración por inmueble en ajustes (sin tocar el esquema):
+   · inm_gastos: { [id]: { ibi, comunidad, seguro, mant } } → categoría de gasto de cada concepto (vacío = detectar por nombre)
+   · inm_refs:   { [id]: { tasacion, fecha_tasacion, catastral, anio_catastral } } */
+const INM_GASTOS = [['ibi', 'IBI', 'gastos_ibi', /\bibi\b|bienes inmuebles/], ['comunidad', 'Comunidad', 'gastos_comunidad', /comunidad/],
+  ['seguro', 'Seguro de hogar', 'gastos_seguro', /seguro.*(hogar|casa|vivienda)|(hogar|casa|vivienda).*seguro/], ['mant', 'Mantenimiento y reparaciones', 'gastos_mantenimiento', /manten|repara|reforma|bricolaje|ferreter/]];
+const inmCfg = (k, id) => ((((S.ajustesRows || []).find(r => r.clave === k) || {}).valor) || {})[id] || {};
+async function guardarInmCfg(k, id, val) { const all = { ...((((S.ajustesRows || []).find(r => r.clave === k) || {}).valor) || {}) }; all[id] = val; await anGuardar(k, all); }
+/** Categoría usada para un concepto: la elegida o, si no, la primera de gasto cuyo nombre encaja. */
+function catGastoInm(i, g) {
+  const elegida = inmCfg('inm_gastos', i.id)[g[0]]; if (elegida === '-') return null; if (elegida && catById(elegida)) return catById(elegida);
+  return S.categorias.find(c => c.tipo === 'gasto' && g[3].test(normText(c.nombre))) || null;
+}
+/** Gasto anual real de un concepto: lo pagado en los últimos 12 meses (categoría y sus subcategorías). Si la app tiene menos
+    de un año de datos y el gasto se repite, se anualiza; si no hay nada, el importe escrito a mano. */
+function gastoAnualInm(i, g) {
+  if (g[0] === 'seguro') { const ss = S.seguros.filter(s => s.inmueble_id === i.id && s.activo !== false); if (ss.length) return { v: sum(ss, s => num(s.prima_anual)), fuente: 'póliza', det: ss.map(s => s.aseguradora || s.nombre).join(', ') }; }
+  const c = catGastoInm(i, g), manual = num(i[g[2]]);
+  if (c) {
+    const ids = new Set([c.id, ...childrenOf(c.id).map(x => x.id)]), desde = addDias(todayISO(), -365);
+    const ms = S.movimientos.filter(m => m.tipo === 'gasto' && ids.has(m.categoria_id) && m.fecha > desde && num(m.importe) < 0);
+    if (ms.length) {
+      const total = -sum(ms, 'importe'), primero = S.movimientos.reduce((a, m) => !a || m.fecha < a ? m.fecha : a, null);
+      const mesesApp = primero ? Math.max(1, Math.min(12, Math.round(diasEntre(primero, todayISO()) / 30.4))) : 12;
+      if (ms.length >= 2 && mesesApp < 12) return { v: round2(total / mesesApp * 12), fuente: 'movimientos', det: `${catName(c.id)} · ${ms.length} pagos en ${mesesApp} meses, anualizado` };
+      return { v: round2(total), fuente: 'movimientos', det: `${catName(c.id)} · ${ms.length} pago${ms.length === 1 ? '' : 's'} en 12 meses` };
+    }
+  }
+  return manual ? { v: manual, fuente: 'a mano', det: 'escrito en el formulario' } : { v: 0, fuente: null, det: c ? `${catName(c.id)} · sin pagos en 12 meses` : 'sin categoría' };
+}
+/** Coste mensual de vivir en la vivienda: intereses de la hipoteca (próximos 12 meses) + gastos. El capital es ahorro: aparte. */
+function costeVivienda(i) {
+  const ds = S.deudas.filter(d => d.inmueble_id === i.id && d.activa !== false), sch = ds.map(d => (deudaInfo(d).sched || []).slice(0, 12));
+  const intAnual = sum(sch, s => sum(s, 'interes')), capAnual = sum(sch, s => sum(s, 'capital'));
+  const gastos = INM_GASTOS.map(g => ({ g, ...gastoAnualInm(i, g) }));
+  const totalAnual = intAnual + sum(gastos, 'v');
+  return { ds, intAnual, capAnual, gastos, totalAnual, mes: totalAnual / 12 };
+}
+/** Puntos de la evolución: compra, cada valoración guardada y hoy; con la hipoteca pendiente en cada momento. */
+function evolucionInm(i, x) {
+  const ds = S.deudas.filter(d => d.inmueble_id === i.id && d.activa !== false), pts = new Map();
+  if (i.fecha_compra && num(i.precio_compra)) pts.set(i.fecha_compra, num(i.precio_compra));
+  for (const p of S.precios_m2.filter(p => p.inmueble_id === i.id && num(p.valor_venta) > 0)) pts.set(p.fecha, num(p.valor_venta));
+  pts.set(todayISO(), x.vm);
+  return [...pts.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([f, v]) => { const deuda = sum(ds, d => d.fecha_inicio && f < d.fecha_inicio ? 0 : pendienteEnMes(d, ymOf(f)));
+    return { f, v, deuda: round2(Math.min(v, deuda)), vuestro: round2(v - deuda) }; });
+}
+function chartEvolInm(id, pts) {
+  if (pts.length < 2 || !document.getElementById(id)) return;
+  mkChart(id, { type: 'line', data: { labels: pts.map(p => fmtDate(p.f)), datasets: [
+    { label: 'Valor de la vivienda', data: pts.map(p => p.v), borderColor: '#1e40af', backgroundColor: '#1e40af', borderWidth: 2.5, tension: .25, pointRadius: 3 },
+    { label: 'Vuestro de verdad', data: pts.map(p => p.vuestro), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.14)', fill: true, borderWidth: 2, tension: .25, pointRadius: 3 },
+    { label: 'Hipoteca pendiente', data: pts.map(p => p.deuda), borderColor: '#ef4444', backgroundColor: '#ef4444', borderDash: [6, 4], borderWidth: 2, tension: .25, pointRadius: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8 } }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmtEUR(c.parsed.y, 0)}` } } },
+      scales: { y: euroAxis, x: { grid: { display: false } } } } });
+}
+
 function renderInmuebles() {
   const el = $('#tab-inmuebles');
   const infos = S.inmuebles.map(i => ({ i, x: inmuebleInfo(i) }));
   const totVM = sum(infos, o => o.x.vm), totPlus = sum(infos, o => o.x.plusvalia), totNeto = sum(infos, o => o.x.neto);
   el.innerHTML = `
-    <div class="section-head"><div><h2>Inmuebles</h2><div class="small muted">${S.inmuebles.length} inmueble(s)${ipvInfo() ? ` · precios de la zona actualizados a ${ipvInfo().ultimo}` : ''}</div></div>
-      <button class="btn" data-action="inm-new">+ Inmueble</button></div>
-    ${S.inmuebles.length ? `<div class="kpis">
-      ${kpi('Valor de los inmuebles', fmtEUR(totVM, 0), '', 'navy', true)}
-      ${kpi('Plusvalía latente', `<span class="${totPlus >= 0 ? 'pos' : 'neg'}">${signed(totPlus)}</span>`, '', totPlus >= 0 ? 'pos' : 'neg')}
-      ${kpi('Valor neto (sin hipoteca)', fmtEUR(totNeto, 0), '')}
-    </div>` : ''}
-    ${infos.map(({ i, x }) => `<div class="card">
-      <div class="asset-head"><div class="asset-ico">🏠</div><div style="flex:1"><h3>${esc(i.nombre)}</h3><div class="small muted">${esc(i.descripcion || '')}${i.direccion ? ' · ' + esc(i.direccion) : ''}${i.fecha_valoracion ? ` · Valorado a ${fmtDate(i.fecha_valoracion)}` : ''}</div></div>
-        <button class="mini" data-action="inm-edit" data-id="${i.id}">✎</button><button class="mini" data-action="inm-del" data-id="${i.id}">🗑</button></div>
-      ${bloqueM2(i, x)}
-      <div class="sub-title">Valoración patrimonial</div>
-      <div class="metrics">
-        ${metric('Coste de adquisición', fmtEUR(x.coste, 0))}${metric('Valor de mercado', fmtEUR(x.vm, 0))}
-        ${metric('Plusvalía latente', `${signed(x.plusvalia)} <span class="small">${fmtPct(x.plusPct)}</span>`, x.plusvalia >= 0 ? 'pos' : 'neg')}
-        ${metric('Hipoteca pendiente', fmtEUR(x.deuda, 0), 'neg')}${metric('Valor neto', fmtEUR(x.neto, 0))}${metric('LTV (deuda/valor)', fmtPct(x.ltv))}
-      </div>
-      <div class="sub-title">Rentabilidad potencial si se alquilase</div>
-      ${x.renta ? `<div class="metrics">
-        ${metric('Renta mensual estimada', fmtEUR(x.renta))}${metric('Rent. bruta s/ valor', fmtPct(x.brutaVM, 2))}${metric('Rent. bruta s/ coste', fmtPct(x.brutaCoste, 2))}
-        ${metric('Rent. neta s/ valor', fmtPct(x.netaVM, 2), 'pos')}${metric('Rent. neta s/ coste', fmtPct(x.netaCoste, 2), 'pos')}
-        ${metric('Cash-flow mensual tras cuota', fmtEUR(x.cashflow), x.cashflow >= 0 ? 'pos' : 'neg')}
-      </div>`
-      : '<div class="small muted">Introduce una renta mensual estimada (✎) para calcular la rentabilidad bruta y neta.</div>'}
-      ${segurosDe('inmueble_id', i.id)}
-      ${i.notas ? `<div class="notes">${esc(i.notas)}</div>` : ''}
-    </div>`).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún inmueble.<br><br><button class="btn primary" data-action="inm-new">+ Añadir el primero</button></div></div>`}`;
-  infos.forEach(({ i }, k) => chartM2(`ch-m2-${k}`, i));
+    <div class="section-head"><div><h2>Inmuebles</h2><div class="small muted">${S.inmuebles.length} inmueble${S.inmuebles.length === 1 ? '' : 's'}${ipvInfo() ? ` · precios de la zona actualizados a ${ipvInfo().ultimo}` : ''}</div></div>
+      <button class="btn sm primary" data-action="inm-new">+ Inmueble</button></div>
+    ${infos.length > 1 ? `<div class="inv-res iv-stats inm-tot"><div><span>Valor de los inmuebles</span><b>${fmtEUR(totVM, 0)}</b></div><div><span>Plusvalía</span><b class="${totPlus >= 0 ? 'pos' : 'neg'}">${signed(totPlus, 0)}</b></div><div><span>Vuestro de verdad</span><b>${fmtEUR(totNeto, 0)}</b></div></div>` : ''}
+    ${infos.map(({ i, x }, k) => tarjetaInmueble(i, x, k)).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún inmueble.<br><br><button class="btn primary" data-action="inm-new">+ Añadir el primero</button></div></div>`}`;
+  infos.forEach(({ i, x }, k) => { chartEvolInm(`ch-inm-${k}`, evolucionInm(i, x)); chartM2(`ch-m2-${k}`, i); });
+  el.querySelectorAll('details[data-inm]').forEach(d => d.addEventListener('toggle', () => { (S.inmAbierto = S.inmAbierto || {})[d.dataset.inm] = d.open; }));
+}
+const abiertoInm = (k, def = false) => (S.inmAbierto || {})[k] ?? def;
+
+function tarjetaInmueble(i, x, k) {
+  const C = costeVivienda(i), pts = evolucionInm(i, x), R = inmCfg('inm_refs', i.id);
+  const pctVuestro = x.vm > 0 ? Math.max(0, Math.min(1, x.neto / x.vm)) : 0;
+  const ultAnio = (() => { const h = S.precios_m2.filter(p => p.inmueble_id === i.id && num(p.valor_venta) > 0).sort((a, b) => a.fecha < b.fecha ? -1 : 1), hace = addDias(todayISO(), -365), b = [...h].reverse().find(p => p.fecha <= hace); return b ? x.vm / num(b.valor_venta) - 1 : null; })();
+  const refs = [['Estimación por €/m² de la zona', x.vm, 'la que usa la app', true], ...(num(R.tasacion) ? [['Tasación del banco', num(R.tasacion), R.fecha_tasacion ? fmtDate(R.fecha_tasacion) : '']] : []),
+    ...(num(R.catastral) ? [['Valor catastral', num(R.catastral), R.anio_catastral ? `recibo del IBI ${R.anio_catastral}` : 'recibo del IBI']] : []), ...(num(i.precio_compra) ? [['Precio de compra', num(i.precio_compra), i.fecha_compra ? fmtDate(i.fecha_compra) : '']] : [])];
+  const maxRef = Math.max(...refs.map(r => r[1]), 1);
+  const tagF = f => f === 'movimientos' ? '<span class="inm-src mov">tus movimientos</span>' : f === 'póliza' ? '<span class="inm-src pol">póliza</span>' : f === 'a mano' ? '<span class="inm-src man">a mano</span>' : '<span class="inm-src">sin dato</span>';
+  return `<div class="card inm-card">
+    <div class="inm-h"><div class="inm-ico">${icono('home')}</div><div class="inm-hn"><h3>${esc(i.nombre)}</h3><div class="small muted">${[i.descripcion, i.direccion].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="inm-acts"><button class="btn sm" data-action="inm-gastos" data-id="${i.id}">Gastos</button><button class="btn sm" data-action="inm-refs" data-id="${i.id}">Referencias de valor</button><button class="mini" data-action="inm-edit" data-id="${i.id}" title="Editar">✎</button><button class="mini" data-action="inm-del" data-id="${i.id}" title="Eliminar">🗑</button></div></div>
+
+    <div class="inm-top">
+      <div class="inm-t"><span>Valor estimado</span><b>${fmtEUR(x.vm, 0)}</b><small>${ultAnio !== null ? `<b class="${ultAnio >= 0 ? 'pos' : 'neg'}">${ultAnio >= 0 ? '+' : ''}${fmtPct(ultAnio, 1)}</b> en el último año · ` : ''}${x.coste ? `<b class="${x.plusvalia >= 0 ? 'pos' : 'neg'}">${signed(x.plusvalia, 0)}</b> desde la compra` : ''}</small></div>
+      <div class="inm-t"><span>Vuestro de verdad</span><b>${fmtEUR(x.neto, 0)}</b>
+        <div class="inm-eq"><i style="width:${(pctVuestro * 100).toFixed(1)}%"></i></div><small><b>${fmtPct(pctVuestro, 0)}</b> vuestro · ${x.deuda ? `${fmtEUR(x.deuda, 0)} de hipoteca` : 'sin hipoteca'}</small></div>
+      <div class="inm-t"><span>Os cuesta vivir en ella</span><b>${fmtEUR(C.mes, 0)}<small>/mes</small></b><small>intereses y gastos, sin contar el capital${C.capAnual ? ` (aparte amortizáis ${fmtEUR(C.capAnual / 12, 0)}/mes, que es ahorro)` : ''}</small></div>
+    </div>
+
+    <div class="inm-sec"><span>Evolución</span><small>valor, hipoteca y lo que ya es vuestro</small></div>
+    ${pts.length >= 2 ? `<div class="chart-box inm-chart"><canvas id="ch-inm-${k}"></canvas></div>` : '<div class="empty">Pon la fecha y el precio de compra (✎) para ver la evolución.</div>'}
+
+    <div class="inm-grid">
+      <div class="inm-box"><div class="inm-sec"><span>Coste real al mes</span><b>${fmtEUR(C.mes, 0)}</b></div>
+        <div class="inm-lines">
+          ${C.ds.length ? `<div><span>Intereses de la hipoteca<small>próximos 12 meses · ${fmtEUR(C.intAnual, 0)}/año</small></span><b>${fmtEUR(C.intAnual / 12, 0)}</b><span class="inm-src mov">préstamo</span></div>` : ''}
+          ${C.gastos.map(o => `<div><span>${o.g[1]}<small>${esc(o.det)}${o.v ? ` · ${fmtEUR(o.v, 0)}/año` : ''}</small></span><b>${o.v ? fmtEUR(o.v / 12, 0) : '—'}</b>${tagF(o.fuente)}</div>`).join('')}
+          <div class="inm-tot"><span>Total al año</span><b>${fmtEUR(C.totalAnual, 0)}</b><span></span></div>
+        </div></div>
+      <div class="inm-box"><div class="inm-sec"><span>Referencias de valor</span><button class="mini" data-action="inm-refs" data-id="${i.id}" title="Añadir tasación o valor catastral">✎</button></div>
+        <div class="inm-refs">${refs.map(r => `<div class="${r[3] ? 'act' : ''}"><div class="inm-rl"><span>${r[0]}${r[2] ? `<small>${esc(r[2])}</small>` : ''}</span><b>${fmtEUR(r[1], 0)}</b></div>
+          <div class="inm-rb"><i style="width:${(r[1] / maxRef * 100).toFixed(1)}%"></i></div>${!r[3] && x.vm ? `<small class="inm-rd">${r[1] >= x.vm ? '+' : ''}${fmtPct(r[1] / x.vm - 1, 0)} frente a la estimación</small>` : ''}</div>`).join('')}
+          ${refs.length < 3 ? '<div class="small muted">Añade la tasación del banco o el valor catastral (sale en el recibo del IBI) para contrastar la estimación.</div>' : ''}</div></div>
+    </div>
+
+    <details class="inm-det" data-inm="m2-${i.id}" ${abiertoInm('m2-' + i.id) ? 'open' : ''}><summary><span>📐 Cómo se calcula el valor</span><small>${x.m2 ? `${fmtNum(x.m2, 0)} m² × ${i.precio_m2_venta ? fmtEUR(i.precio_m2_venta, 0) : '—'}/m²` : 'faltan datos'}</small><span class="iv-pd-ch">›</span></summary>
+      <div class="inm-det-b">${bloqueM2(i, x)}
+        <div class="inm-kv"><div><span>Coste de adquisición</span><b>${fmtEUR(x.coste, 0)}</b></div><div><span>Plusvalía</span><b class="${x.plusvalia >= 0 ? 'pos' : 'neg'}">${signed(x.plusvalia, 0)}${x.plusPct !== null ? ` · ${fmtPct(x.plusPct, 1)}` : ''}</b></div><div><span>LTV (hipoteca / valor)</span><b>${x.ltv !== null ? fmtPct(x.ltv, 1) : '—'}</b></div></div></div></details>
+
+    <details class="inm-det" data-inm="alq-${i.id}" ${abiertoInm('alq-' + i.id) ? 'open' : ''}><summary><span>🔑 Si la alquilaseis</span><small>${x.renta ? `${fmtEUR(x.renta, 0)}/mes · neta ${fmtPct(x.netaVM, 1)}` : 'sin renta estimada'}</small><span class="iv-pd-ch">›</span></summary>
+      <div class="inm-det-b">${x.renta ? `<div class="inm-kv">
+        <div><span>Renta mensual estimada</span><b>${fmtEUR(x.renta)}</b></div><div><span>Meses vacía al año</span><b>${fmtNum(num(i.meses_vacio), 1)}</b></div>
+        <div><span>Rentabilidad bruta</span><b>${fmtPct(x.brutaVM, 2)}<small> s/ valor · ${fmtPct(x.brutaCoste, 2)} s/ coste</small></b></div>
+        <div><span>Rentabilidad neta</span><b class="pos">${fmtPct(x.netaVM, 2)}<small> s/ valor · ${fmtPct(x.netaCoste, 2)} s/ coste</small></b></div>
+        <div><span>Gastos que descuenta</span><b>${fmtEUR(x.gastos, 0)}/año</b></div>
+        <div><span>Os quedaría al mes tras la cuota</span><b class="${x.cashflow >= 0 ? 'pos' : 'neg'}">${fmtEUR(x.cashflow)}</b></div></div>`
+        : '<div class="small muted">Pon una renta mensual estimada (✎ Editar) para calcular la rentabilidad bruta y neta.</div>'}</div></details>
+    ${segurosDe('inmueble_id', i.id)}
+    ${i.notas ? `<div class="notes">${esc(i.notas)}</div>` : ''}
+  </div>`;
 }
 
 /* ---------- Valoración automática por €/m² ---------- */
@@ -202,6 +290,21 @@ const camposInm = () => camposV4([...FIELDS_INM.slice(0, 3), ...FIELDS_INM_M2, .
 const stripInm = i => { const o = { ...i }; delete o.id; delete o.created_at; return o; };
 
 Object.assign(Actions, {
+  'inm-gastos': el => {
+    const i = S.inmuebles.find(x => x.id === el.dataset.id), cfg = inmCfg('inm_gastos', i.id);
+    const fields = INM_GASTOS.flatMap(g => [{ name: 'c_' + g[0], label: `${g[1]}: categoría`, type: 'rawselect', html: v => `<option value="">Detectar por el nombre${(c => c ? ` (${esc(c.nombre)})` : '')(S.categorias.find(c => c.tipo === 'gasto' && g[3].test(normText(c.nombre))))}</option><option value="-" ${v === '-' ? 'selected' : ''}>— Ninguna (a mano) —</option>` + catOptsTipo('gasto', v) },
+      { name: g[2], label: `${g[1]}: importe anual a mano (€)`, type: 'number', hint: 'Solo se usa si no hay pagos en esa categoría' }]);
+    openForm({ title: `Gastos · ${i.nombre}`, fields,
+      intro: '<p class="small muted">La app suma lo que de verdad has pagado en los últimos 12 meses en cada categoría (y sus subcategorías). El seguro sale de la póliza vinculada en Seguros, si la hay. El importe a mano solo se usa cuando no hay pagos.</p>',
+      values: { ...Object.fromEntries(INM_GASTOS.map(g => ['c_' + g[0], cfg[g[0]] || ''])), ...Object.fromEntries(INM_GASTOS.map(g => [g[2], i[g[2]]])) },
+      onSubmit: async v => { await guardarInmCfg('inm_gastos', i.id, Object.fromEntries(INM_GASTOS.map(g => [g[0], v['c_' + g[0]] || '']))); await DB.update('inmuebles', i.id, Object.fromEntries(INM_GASTOS.map(g => [g[2], v[g[2]] || 0]))); await reloadTable('inmuebles'); } });
+  },
+  'inm-refs': el => {
+    const i = S.inmuebles.find(x => x.id === el.dataset.id), R = inmCfg('inm_refs', i.id);
+    openForm({ title: `Referencias de valor · ${i.nombre}`, intro: '<p class="small muted">Para contrastar la estimación por €/m². El valor catastral viene en el recibo del IBI; la tasación, en la del banco (hipoteca o subrogación).</p>',
+      fields: [{ name: 'tasacion', label: 'Valor de tasación (€)', type: 'number' }, { name: 'fecha_tasacion', label: 'Fecha de la tasación', type: 'date' }, { name: 'catastral', label: 'Valor catastral (€)', type: 'number' }, { name: 'anio_catastral', label: 'Año del recibo', type: 'int' }],
+      values: R, onSubmit: v => guardarInmCfg('inm_refs', i.id, v) });
+  },
   'inm-new': () => openForm({ title: 'Nuevo inmueble', fields: camposInm(), values: { valor_automatico: true }, onSubmit: v => guardarInmueble(null, v) }),
   'inm-edit': el => { const i = S.inmuebles.find(x => x.id === el.dataset.id); openForm({ title: 'Editar inmueble', fields: camposInm(), values: { ...i, ...(i.precio_m2_base ? { precio_m2_venta: i.precio_m2_base, fecha_precio_m2: i.fecha_m2_base } : {}) }, onSubmit: v => guardarInmueble(i.id, v) }); },
   'inm-car': el => {

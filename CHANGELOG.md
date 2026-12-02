@@ -1,5 +1,19 @@
 # Historial de versiones
 
+## 5.60.0 — 02/12/2026
+- Inmuebles rediseñados:
+  - Tres cifras grandes por inmueble:
+    - Valor estimado, con la variación del último año y la plusvalía desde la compra.
+    - Vuestro de verdad: valor − hipoteca, con una barra del % que ya es vuestro.
+    - Os cuesta vivir en ella: €/mes en intereses de la hipoteca + gastos, sin contar el capital (que es ahorro).
+  - Gráfico de evolución: valor de la vivienda, hipoteca pendiente y lo que ya es vuestro, desde la compra.
+  - Coste real al mes, concepto a concepto: intereses de la hipoteca (próximos 12 meses), IBI, comunidad, seguro de hogar y mantenimiento.
+    - Los gastos salen de lo que de verdad has pagado en los últimos 12 meses en su categoría (se detecta por el nombre o la eliges en «Gastos»).
+    - El seguro sale de la póliza vinculada. Lo escrito a mano solo se usa si no hay pagos.
+    - Cada línea indica de dónde sale el dato.
+  - Referencias de valor: la estimación por €/m² frente a la tasación del banco, el valor catastral y el precio de compra, con la diferencia en %.
+  - «Cómo se calcula el valor» (€/m², índice oficial, características) y «Si la alquilaseis» (rentabilidad bruta y neta, cash-flow) pasan a desplegables.
+
 ## 5.59.1 — 02/12/2026
 - Patrimonio › Resumen: en el ordenador, las filas son iguales que en el móvil (icono, nombre, detalle corto, importe y %), sin las columnas de cifras, los recuadritos del desglose ni las barras de progreso.
 

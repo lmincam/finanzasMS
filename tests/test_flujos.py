@@ -796,3 +796,21 @@ def test_simulador_amortizaciones_y_calculadora(app):
     # Mismo alto en todas las casillas del formulario
     altos = a.ev("[...document.querySelectorAll('.sa-form input:not([hidden]), .sa-form select')].filter(e => e.offsetParent).map(e => e.offsetHeight)")
     assert len(set(altos)) == 1, altos
+
+
+def test_inmueble_coste_real_y_referencias(app):
+    """Inmuebles: los gastos salen de tus movimientos (comunidad), el seguro de la póliza y, si no hay pagos, lo escrito a mano."""
+    a = app
+    a.ev("""(async () => { await DB.insert('categorias', [{ id: 'gC', nombre: 'Comunidad', tipo: 'gasto', parent_id: 'g1', presupuesto_mensual: 0 }]); await reloadTable('categorias');
+      const f = addDias(todayISO(), -20), f2 = addDias(todayISO(), -50);
+      await DB.insert('movimientos', [{ id: 'cm1', cuenta_id: 'a', fecha: f, mes_imputacion: ymOf(f) + '-01', concepto: 'Comunidad', importe: -55, tipo: 'gasto', categoria_id: 'gC' },
+        { id: 'cm2', cuenta_id: 'a', fecha: f2, mes_imputacion: ymOf(f2) + '-01', concepto: 'Comunidad', importe: -55, tipo: 'gasto', categoria_id: 'gC' }]); await reloadTable('movimientos'); })()""")
+    a.page.wait_for_timeout(300)
+    r = a.ev("(() => { const i = S.inmuebles[0], C = costeVivienda(i); return Object.fromEntries(C.gastos.map(o => [o.g[0], [o.fuente, o.v]])); })()")
+    assert r['comunidad'][0] == 'movimientos' and r['comunidad'][1] >= 110
+    assert r['seguro'][0] == 'póliza' and r['ibi'][0] == 'a mano'
+    a.ir('inmuebles')
+    assert 'Os cuesta vivir en ella' in a.texto('#tab-inmuebles') and 'tus movimientos' in a.texto('.inm-lines')
+    a.page.click('.inm-acts [data-action="inm-refs"]'); a.page.wait_for_timeout(150)
+    a.page.fill('.modal [name="tasacion"]', '260000'); a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
+    assert 'Tasación del banco' in a.texto('.inm-refs')
