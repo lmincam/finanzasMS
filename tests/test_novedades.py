@@ -134,9 +134,9 @@ def test_cargos_raros(app):
     ids = a.ev("filteredMovs().map(m => m.id)")
     assert {'r1', 'r2', 'r3', 'x1'} <= set(ids) and 'm3' not in ids
     assert a.page.locator('#mov-list .badge.raro').count() >= 4
-    # Menú ⋯ → explicación → «Es normal» lo quita para siempre
-    a.ev("abrirMenuMov(S.movimientos.find(m => m.id === 'r1'))"); a.page.wait_for_timeout(100)
-    a.page.click('.mv-op[data-action="mov-raro"]'); a.page.wait_for_timeout(150)
+    # Editar → cargo raro → explicación → «Es normal» lo quita para siempre
+    a.ev("openMovEdit(S.movimientos.find(m => m.id === 'r1'))"); a.page.wait_for_timeout(100)
+    a.page.click('.me [data-me-act="mov-raro"]'); a.page.wait_for_timeout(150)
     assert 'Posible cargo duplicado' in a.texto('.modal')
     a.page.click('.modal [data-r="ok"]'); a.page.wait_for_timeout(300)
     assert k('r1') == [] and 'r1' in a.ev("anCfg('raros_ok', [])")

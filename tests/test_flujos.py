@@ -31,11 +31,11 @@ def test_menu_de_movimiento(movil):
     a = movil
     a.ir('cuentas')
     a.ev("S.movFilter.mes=''; renderMovList()")
-    a.page.click('.mv .mv-more >> nth=0'); a.page.wait_for_timeout(150)
-    ops = a.ev("[...document.querySelectorAll('.mv-op')].map(b=>b.dataset.action)")
-    assert 'mov-edit' in ops and 'mov-del' in ops and 'mov-hist' in ops
-    a.page.click('.mv-op[data-action="mov-edit"]'); a.page.wait_for_timeout(200)
+    assert a.page.locator('.mv .mv-more').count() == 0                     # sin «⋯»: se toca la fila
+    a.page.click('.mv >> nth=0'); a.page.wait_for_timeout(200)
     assert 'Editar movimiento' in a.texto('.modal h3')
+    acts = a.ev("[...document.querySelectorAll('.me [data-me-act]')].map(b => b.dataset.meAct)")
+    assert 'mov-icono' in acts and 'mov-hist' in acts and a.page.locator('.me-del').count() == 1
 
 
 def test_historial(app):
@@ -147,8 +147,8 @@ def test_iconos_de_comercio(app):
     assert a.ev("claveComercio('COMPRA TARJ. 4512XXXX MERCADONA GRANADA 12/11')") == 'mercadona granada'
     assert a.ev("iconoCategoria(S.movimientos.find(m => /Tasca/.test(m.concepto)).categoria_id)") == 'fork'
     # Elegir icono propio para "Lavadora nueva"
-    a.page.click(f'.mv[data-id="{ids["Lavadora nueva"]}"] .mv-more'); a.page.wait_for_timeout(150)
-    a.page.click('.mv-op[data-action="mov-icono"]'); a.page.wait_for_timeout(150)
+    a.page.click(f'.mv[data-id="{ids["Lavadora nueva"]}"]'); a.page.wait_for_timeout(150)
+    a.page.click('.me [data-me-act="mov-icono"]'); a.page.wait_for_timeout(150)
     a.page.fill('#ico-letras', 'LV'); a.page.click('.modal [data-guardar]'); a.page.wait_for_timeout(300)
     assert a.page.inner_text(f'.mv[data-id="{ids["Lavadora nueva"]}"] .mv-ico').strip() == 'LV'
 
@@ -992,17 +992,26 @@ def test_menu_mas_repetir_gasto(app):
 
 def test_editar_movimiento_nuevo_diseno(app):
     a = app
-    mid = a.ev("S.movimientos.find(m => m.tipo === 'gasto' && m.categoria_id && num(m.importe) < 0).id")
+    mid = a.ev("S.movimientos.find(m => m.tipo === 'gasto' && m.categoria_id && num(m.importe) < 0 && !S.movimientos.some(x => x.reembolso_de === m.id)).id")
     a.ev(f"openMovEdit(S.movimientos.find(m => m.id === '{mid}'))"); a.page.wait_for_timeout(200)
-    assert a.page.locator('.me-tipo.on[data-t="gasto"]').count() == 1 and a.page.locator('.me-cat.on').count() >= 1
-    # Cambia importe, categoría a «sin categoría» y el mes al siguiente
+    assert a.page.locator('.me-tipo.on[data-t="gasto"]').count() == 1 and a.page.locator('.me-c1').input_value()
+    assert a.page.locator('.me-mes').count() == 0 and 'mes de nómina' in a.texto('.me-mesinfo')   # el mes no se elige: sale de la fecha
+    # Desplegables de categoría con su estilo, sin el selector automático duplicado
+    assert a.page.locator('.me .catpick').count() == 0
     a.page.fill('.me [name="importe"]', '75,5')
-    a.page.click('.me-cat.me-sin'); a.page.locator('.me-mes').nth(2).click()
+    a.page.select_option('.me-c1', '')
     a.page.click('.me [type=submit]'); a.page.wait_for_timeout(400)
     m = a.ev(f"S.movimientos.find(m => m.id === '{mid}')")
-    assert m['importe'] == -75.5 and not m['categoria_id'] and m['mes_imputacion'] == a.ev(f"addMonths(ymOf(S.movimientos.find(m => m.id === '{mid}').fecha), 1) + '-01'")
-    # Pasarlo a ingreso cambia el signo y muestra las categorías de ingreso
+    assert m['importe'] == -75.5 and not m['categoria_id'] and m['mes_imputacion'] == a.ev(f"ymOf(S.movimientos.find(m => m.id === '{mid}').fecha) + '-01'")
+    # Compartido: el gasto puede marcarse para que os devuelvan parte (y luego asignarle los Bizum)
     a.ev(f"openMovEdit(S.movimientos.find(m => m.id === '{mid}'))"); a.page.wait_for_timeout(200)
-    a.page.click('.me-tipo[data-t="ingreso"]')
-    assert a.page.locator('.me-signo').inner_text() == '+' and a.page.locator('.me-hero.me-i').count() == 1
+    a.page.click('.me [data-me-act="mov-compartir"]'); a.page.wait_for_timeout(200)
+    assert 'Gasto compartido' in a.texto('.modal h3')
+    a.page.click('.modal-x'); a.page.wait_for_timeout(100)
+    # Un ingreso positivo ofrece marcarlo como devolución (Bizum) de un gasto
+    iid = a.ev("S.movimientos.find(m => m.tipo === 'ingreso' && num(m.importe) > 0 && !m.reembolso_de).id")
+    a.ev(f"openMovEdit(S.movimientos.find(m => m.id === '{iid}'))"); a.page.wait_for_timeout(200)
+    assert a.page.locator('.me [data-me-act="mov-reembolso"]').count() == 1
+    a.page.click('.me-tipo[data-t="gasto"]')
+    assert a.page.locator('.me-signo').inner_text() == '−' and a.page.locator('.me-hero.me-g').count() == 1
     a.page.click('.me [data-close]')

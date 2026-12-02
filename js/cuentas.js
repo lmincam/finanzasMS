@@ -197,7 +197,6 @@ function movRow(m) {
     ${iconoMovimiento(m)}
     <div class="mv-main"><div class="mv-con">${esc(m.concepto || '—')}</div>
       <div class="mv-sub">${sub} · ${esc(cta ? cta.nombre : '?')}${tags.length ? ' ' + tags.join(' ') : ''}</div></div>
-    <button class="mv-more" data-action="mov-menu" data-id="${m.id}" aria-label="Más acciones">⋯</button>
     <div class="mv-amt ${isT ? 'muted' : imp >= 0 ? 'pos' : 'neg'}">${signed(imp)}</div>
   </div>`;
 }
@@ -332,6 +331,20 @@ function openQuick(tipo = 'gasto', opts = {}) {
 
 /* ---------- Edición completa de un movimiento ---------- */
 /* ---------- Editar un movimiento (mismo estilo que el menú «+») ---------- */
+/** Compartido, devoluciones (Bizum), cargos raros, icono e historial: lo que antes estaba en el menú «⋯». */
+function seccionCompartir(m) {
+  const imp = num(m.importe), b = (act, ic, t) => `<button type="button" class="me-act" data-me-act="${act}">${icono(ic, 'i-s')}<span>${t}</span></button>`;
+  let comp = '';
+  if (S.v6 && m.reembolso_de) { const g = S.movimientos.find(x => x.id === m.reembolso_de);
+    comp = `<div class="me-comp">${icono('users', 'i-s')}<span>Es la devolución de <b>${esc(g ? g.concepto || 'un gasto' : 'un gasto')}</b>${g ? ` (${fmtDate(g.fecha)})` : ''}: resta de ese gasto en vez de contar como ingreso.</span>${b('mov-desvincular', 'link', 'Quitar vínculo')}</div>`; }
+  else if (S.v6 && m.tipo === 'gasto' && imp < 0) { const i = infoCompartido(m);
+    comp = i.aCobrar > 0 ? `<div class="me-comp">${icono('users', 'i-s')}<span>Compartido${i.personas ? ` entre ${i.personas}` : ''}: os tienen que devolver <b>${fmtEUR(i.aCobrar)}</b> · cobrado ${fmtEUR(i.cobrado)}${i.pendiente > 0.01 ? ` · <b class="neg">faltan ${fmtEUR(i.pendiente)}</b>` : ' · <b class="pos">todo cobrado</b>'}</span>${b('mov-compartir', 'edit', 'Cambiar')}</div>`
+      : b('mov-compartir', 'users', 'Es un gasto compartido: os tienen que devolver parte'); }
+  else if (S.v6 && imp > 0 && m.tipo !== 'transferencia') comp = b('mov-reembolso', 'users', 'Es la devolución de un gasto (Bizum de alguien)');
+  const raro = typeof esRaro === 'function' && esRaro(m) ? `<div class="me-raro">${icono('alert', 'i-s')}<span>Cargo raro: ${motivosRaro(m).map(x => RARO_TXT[x.k][0]).join(', ')}</span>${b('mov-raro', 'eye', 'Revisar')}</div>` : '';
+  return `${raro}${comp ? `<div class="me-sec"><div class="me-st">Compartido</div>${comp}</div>` : ''}
+    <div class="me-mas">${b('mov-icono', 'tag', 'Icono del comercio')}${b('mov-hist', 'clock', 'Historial de cambios')}</div>`;
+}
 const TIPOS_ED = [['gasto', 'Gasto', 'salida', 'g'], ['ingreso', 'Ingreso', 'entrada', 'i'], ['transferencia', 'Transferencia', 'cambio', 't']];
 function openMovEdit(mv) {
   let tipo = mv.tipo, signo = num(mv.importe) < 0 ? -1 : 1, cat = mv.categoria_id || '';
@@ -352,10 +365,10 @@ function openMovEdit(mv) {
         <div><label>Cuenta</label><select name="cuenta_id">${accOpts(mv.cuenta_id, { soloActivas: false })}</select></div>
         <div class="me-only-t full"><label>${signo < 0 ? 'Hacia' : 'Desde'} la cuenta</label><select name="cuenta_contraria_id">${accOpts(mv.cuenta_contraria_id, { empty: '— Elige la cuenta —', soloActivas: false })}</select></div>
         <div class="me-only-t full"><label>Qué es</label><select name="subtipo_transferencia">${Object.entries(SUBTIPO).map(([v, l]) => `<option value="${v}" ${v === mv.subtipo_transferencia ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
-        <div class="me-only-nt full"><label>Cuenta en el mes</label><div class="me-meses">${[-1, 0, 1].map(d => { const ym = addMonths(ymOf(mv.fecha), d); return `<button type="button" class="me-mes${ym === mes0 ? ' on' : ''}" data-ym="${ym}">${ymLabel(ym, true)}</button>`; }).join('')}</div>
-          <input type="hidden" name="mes" value="${mes0}"><div class="me-hint">Para presupuestos e indicadores. Útil con la nómina cobrada a final de mes.</div></div>
+        <div class="full me-mesinfo"></div>
       </div></div>
-    <div class="me-sec me-only-nt"><div class="me-st">Categoría</div><div class="me-cats"></div><input type="hidden" name="categoria_id" value="${esc(cat)}"></div>
+    <div class="me-sec me-only-nt"><div class="me-st">Categoría</div><div class="me-cats"></div></div>
+    ${seccionCompartir(mv)}
     ${etqF ? `<div class="me-sec"><div class="me-st">Etiquetas</div>${fieldHtml({ ...etqF, label: '' }, etiquetasDe(mv).join(', '))}</div>` : ''}
     <div class="me-sec"><div class="me-st">Notas</div><textarea name="notas" placeholder="Concepto original del banco o lo que quieras recordar">${esc(mv.notas || '')}</textarea></div>
     <div class="actions me-acts"><button type="button" class="btn ghost danger me-del">${icono('trash', 'i-s')} Eliminar</button>${puedeDividir ? `<button type="button" class="btn ghost me-div">Dividir</button>` : ''}<span class="me-sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
@@ -365,10 +378,18 @@ function openMovEdit(mv) {
   const pintarCats = () => {
     const t = tipo === 'ingreso' ? 'ingreso' : 'gasto', sel = catById(cat), raiz = sel ? (sel.parent_id ? catById(sel.parent_id) : sel) : null;
     const roots = S.categorias.filter(c => c.tipo === t && !c.parent_id).sort(byOrden), subs = raiz ? childrenOf(raiz.id) : [];
-    $f('.me-cats').innerHTML = `<div class="me-chips">${roots.map(c => `<button type="button" class="me-cat${raiz && raiz.id === c.id ? ' on' : ''}" data-c="${c.id}" style="--cc:${esc(c.color || '#94a3b8')}"><i></i>${esc(c.nombre)}</button>`).join('')}<button type="button" class="me-cat me-sin${!cat ? ' on' : ''}" data-c="">Sin categoría</button></div>
-      ${subs.length ? `<div class="me-subs"><span>${esc(raiz.nombre)} ›</span>${subs.map(c => `<button type="button" class="me-cat sub${cat === c.id ? ' on' : ''}" data-c="${c.id}" style="--cc:${esc(c.color || raiz.color || '#94a3b8')}">${esc(c.nombre)}</button>`).join('')}</div>` : ''}`;
-    $f('[name=categoria_id]').value = cat;
+    $f('.me-cats').innerHTML = `<label class="me-sel" style="--cc:${esc(raiz ? raiz.color || '#94a3b8' : 'transparent')}"><span>Categoría</span><i></i><select class="me-c1" data-catpick="x">
+        <option value="">— Sin categoría —</option>${roots.map(c => `<option value="${c.id}" ${raiz && raiz.id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
+      <label class="me-sel${subs.length ? '' : ' off'}" style="--cc:${esc(sel && sel.parent_id ? sel.color || raiz.color || '#94a3b8' : 'transparent')}"><span>Subcategoría</span><i></i><select class="me-c2" data-catpick="x" ${subs.length ? '' : 'disabled'}>
+        <option value="">${subs.length ? 'Sin subcategoría' : 'No tiene subcategorías'}</option>${subs.map(c => `<option value="${c.id}" ${cat === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`;
+    $f('.me-c1').onchange = e => { cat = e.target.value; pintarCats(); };
+    $f('.me-c2').onchange = e => { cat = e.target.value || (raiz ? raiz.id : ''); pintarCats(); };
   };
+  const mesDeFecha = () => { const f = $f('[name=fecha]').value || mv.fecha, imp = signo * Math.abs(parseNum($f('[name=importe]').value) || 0);
+    if (mesNominaActivo()) return { mes: ymOf(f), cuenta: cicloDe(f) };
+    const m = tipo === 'ingreso' && reglaNominaAplica(f, imp) ? addMonths(ymOf(f), 1) : ymOf(f); return { mes: m, cuenta: m }; };
+  const pintarMes = () => { const x = mesDeFecha(), el = $f('.me-mesinfo'); if (!el) return;
+    el.innerHTML = tipo === 'transferencia' ? '' : `${icono('calendar', 'i-s')}<span>Cuenta en <b>${ymLabel(x.cuenta)}</b>${mesNominaActivo() ? ' (mes de nómina, según la fecha)' : x.cuenta !== ymOf($f('[name=fecha]').value || mv.fecha) ? ' (nómina cobrada a final de mes)' : ''}</span>`; };
   const pintarTipo = () => {
     $$f('.me-tipo').forEach(b => b.classList.toggle('on', b.dataset.t === tipo));
     const h = $f('.me-hero'); h.className = `me-hero me-${tipo === 'gasto' ? 'g' : tipo === 'ingreso' ? 'i' : 't'}`;
@@ -378,14 +399,16 @@ function openMovEdit(mv) {
     $f('.me-sub').innerHTML = `${esc(origen)} · ${signo < 0 ? 'sale de' : 'entra en'} <b>${esc((cuentaById($f('[name=cuenta_id]').value) || {}).nombre || '')}</b>`;
     const lc = $f('[name=cuenta_contraria_id]').closest('div').querySelector('label'); if (lc) lc.textContent = signo < 0 ? 'Hacia la cuenta' : 'Desde la cuenta';
     if (tipo !== 'transferencia') { const c = catById(cat); if (c && c.tipo !== tipo) cat = ''; pintarCats(); }
+    pintarMes();
   };
   form.addEventListener('click', e => {
     const tb = e.target.closest('.me-tipo'); if (tb) { tipo = tb.dataset.t; if (tipo === 'gasto') signo = -1; else if (tipo === 'ingreso') signo = 1; pintarTipo(); return; }
     if (e.target.closest('.me-signo')) { signo = -signo; pintarTipo(); return; }
-    const cb = e.target.closest('.me-cat'); if (cb) { cat = cb.dataset.c; pintarCats(); return; }
-    const mb = e.target.closest('.me-mes'); if (mb) { $$f('.me-mes').forEach(x => x.classList.toggle('on', x === mb)); $f('[name=mes]').value = mb.dataset.ym; return; }
+    const ab = e.target.closest('[data-me-act]'); if (ab) { const act = ab.dataset.meAct; md.close(); Actions[act]({ dataset: { id: mv.id } }); return; }
   });
   $f('[name=cuenta_id]').addEventListener('change', pintarTipo);
+  $f('[name=fecha]').closest('.dsel').addEventListener('change', () => setTimeout(pintarMes, 0));
+  $f('[name=importe]').addEventListener('change', pintarMes);
   $f('[data-close]').addEventListener('click', md.close);
   if ($f('.me-div')) $f('.me-div').addEventListener('click', () => { md.close(); abrirDividir(mv); });
   $f('.me-del').addEventListener('click', async () => { md.close(); await Actions['mov-del']({ dataset: { id: mv.id } }); });
@@ -394,7 +417,7 @@ function openMovEdit(mv) {
     const imp = parseNum($f('[name=importe]').value);
     if (imp === null || isNaN(imp) || !imp) { toast('Pon el importe', 'warn'); return; }
     const vals = { tipo, fecha: $f('[name=fecha]').value, cuenta_id: $f('[name=cuenta_id]').value, importe: round2(signo * Math.abs(imp)), concepto: $f('[name=concepto]').value.trim(),
-      categoria_id: cat || null, mes: $f('[name=mes]').value, cuenta_contraria_id: $f('[name=cuenta_contraria_id]').value || null, subtipo_transferencia: $f('[name=subtipo_transferencia]').value,
+      categoria_id: cat || null, mes: mesDeFecha().mes, cuenta_contraria_id: $f('[name=cuenta_contraria_id]').value || null, subtipo_transferencia: $f('[name=subtipo_transferencia]').value,
       notas: $f('[name=notas]').value.trim() || null };
     if (etqF) vals.etiquetas = $f('[name=etiquetas]').value;
     const r = await withSaving(form.querySelector('[type=submit]'), () => guardarMovimiento(vals, mv));

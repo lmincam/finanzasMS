@@ -1,5 +1,15 @@
 # Historial de versiones
 
+## 5.69.1 — 02/12/2026
+- Editar movimiento:
+  - Categoría y subcategoría vuelven a ser desplegables, con el estilo nuevo y el color de la categoría.
+  - El mes ya no se elige: se calcula por la fecha según el mes de nómina, y se muestra en qué mes cuenta.
+  - Vuelve lo de «compartido»:
+    - En un gasto, «Es un gasto compartido: os tienen que devolver parte». Si ya lo es, se ve cuánto os deben, lo cobrado y lo que falta.
+    - En un ingreso o Bizum, «Es la devolución de un gasto». Si ya está vinculado, se ve de qué gasto es y se puede quitar el vínculo.
+  - También están aquí el aviso de cargo raro, el icono del comercio y el historial de cambios.
+- Lista de movimientos: fuera el botón «⋯». Se toca el movimiento y todo se hace desde la pantalla de editar.
+
 ## 5.69.0 — 02/12/2026
 - Pantalla de editar un movimiento, rediseñada con el estilo del menú «+»:
   - Arriba, el logo del comercio, el concepto y el importe en grande, con el color del tipo: rojo si es gasto, verde si es ingreso, azul si es transferencia. El botón −/+ cambia entre «sale» y «entra», por ejemplo para una devolución.
