@@ -243,8 +243,9 @@ function renderDeudaDetalle(d) {
       ${kpi('Cuota mensual', fmtEUR(I.cuota), (() => { const int = Math.min(I.cuota, pendienteEnMes(d, ymHoy) * I.r);
         return `Este mes: <b class="neg">${fmtEUR(int)}</b> intereses · <b class="pos">${fmtEUR(I.cuota - int)}</b> capital<br>${fmtNum(I.pagadas || 0, 0)} pagadas · ${I.restantes !== null ? fmtNum(I.restantes, 0) : '—'} restantes`; })())}
       ${kpi('Fin previsto', I.fin ? ymMedio(I.fin) : '—', d.plazo_meses ? `Plazo contractual ${fmtNum(d.plazo_meses, 0)} meses` : '')}
-      ${(t => kpi('Total interés', t !== null ? fmtEUR(t) : '—', t !== null ? `Toda la vida del préstamo sin amortizar nada · quedan ${fmtEUR(I.interesesPendientes, 0)}` : 'Pon capital inicial, plazo y fecha de inicio (✎ Editar)', 'warn'))(interesTotalContrato(d))}
-      ${kpi('Intereses ahorrados', fmtEUR(ahorroPrev), amos.length ? `Por ${amos.length} amortización${amos.length === 1 ? '' : 'es'} anticipada${amos.length === 1 ? '' : 's'} · ya conseguido <b>${fmtEUR(ahorroYa)}</b>` : 'Aún no has amortizado anticipadamente', 'pos')}
+      ${(t => { const coste = t !== null ? num(d.capital_inicial) + t : null;
+        return kpi('Total interés', t !== null ? fmtEUR(t) : '—', coste !== null ? `Coste total: <b>${fmtEUR(coste, 0)}</b> <span class="muted">(capital + interés)</span>` : 'Pon capital inicial, plazo y fecha de inicio (✎ Editar)', 'warn', true)
+          + kpi('Intereses ahorrados', fmtEUR(ahorroPrev), coste !== null ? `Coste total: <b>${fmtEUR(coste - ahorroPrev, 0)}</b> <span class="muted">${ahorroPrev > 0 ? 'con tus amortizaciones' : '(sin amortizar aún)'}</span>` : amos.length ? `Ya conseguido ${fmtEUR(ahorroYa)}` : 'Aún no has amortizado anticipadamente', 'pos', true); })(interesTotalContrato(d))}
     </div>
     ${I.pctAmort !== null ? `<div class="card" style="padding:14px 18px"><div class="small muted" style="margin-bottom:6px">Amortizado <b>${fmtPct(I.pctAmort)}</b> del capital inicial</div>${pctBar(I.pctAmort, 'navy')}</div>` : ''}
 

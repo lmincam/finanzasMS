@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.57.1 — 02/12/2026
+- Préstamos: debajo de «Total interés» se ve el coste total del préstamo (capital + interés), y debajo de «Intereses ahorrados» ese mismo coste descontando lo que te ahorras con tus amortizaciones.
+
 ## 5.57.0 — 02/12/2026
 - Préstamos (detalle):
   - Arriba, «Total interés»: lo que pagarías en intereses en toda la vida del préstamo si no amortizas nada, calculado desde la firma con capital, plazo y TIN del contrato. Se añade «Intereses ahorrados» por las amortizaciones anticipadas.
