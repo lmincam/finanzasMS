@@ -130,9 +130,14 @@ function renderCuentas() {
 }
 /** Cuentas del día a día (corriente y efectivo): lo que se ve en Movimientos por defecto. Una transferencia a otra cuenta
     (fondo de emergencia, anualidades, inversión…) sale solo una vez, «→ Fondo de emergencia», sin su pata de entrada en la otra cuenta. */
-const cuentasDiario = () => new Set(S.cuentas.filter(c => c.tipo === 'corriente' || c.tipo === 'efectivo').map(c => c.id));
+const cuentaPrincipal = () => S.cuentas.filter(c => c.tipo === 'corriente' && c.activa !== false).sort(byOrden)[0] || null;
+const esCuentaDiario = c => (c.tipo === 'corriente' || c.tipo === 'efectivo')
+  // La que solo alimenta una aportación periódica (el «efectivo» del bróker) no es del día a día: esos 100 € ya salieron
+  // de la Principal al pasarlos allí. La Principal sí lo es aunque el plan salga directamente de ella.
+  && (c === cuentaPrincipal() || !(S.aportaciones_periodicas || []).some(p => p.cuenta_origen_id === c.id && cuentaById(p.cuenta_id) && cuentaById(p.cuenta_id).tipo === 'inversion'));
+const cuentasDiario = () => new Set(S.cuentas.filter(esCuentaDiario).map(c => c.id));
 function opcionesCuentaMov(sel) {
-  const dd = S.cuentas.filter(c => c.tipo === 'corriente' || c.tipo === 'efectivo').sort(byOrden).map(c => c.nombre);
+  const dd = S.cuentas.filter(esCuentaDiario).sort(byOrden).map(c => c.nombre);
   return `<option value="" ${!sel ? 'selected' : ''}>${dd.length ? `Día a día: ${esc(dd.join(' + '))}` : 'Todas las cuentas'}</option>` +
     (dd.length ? `<option value="_todas" ${sel === '_todas' ? 'selected' : ''}>Todas las cuentas</option>` : '') + accOpts(sel, { soloActivas: false });
 }

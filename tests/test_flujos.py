@@ -704,3 +704,28 @@ def test_movimientos_solo_cuentas_dia_a_dia(app):
     assert len(a.ev("filteredMovs().filter(m => m.concepto === 'Al fondo')")) == 2
     a.page.select_option('#mf-cuenta', 'b'); a.page.wait_for_timeout(150)
     assert a.ev("filteredMovs().filter(m => m.concepto === 'Al fondo').map(m => m.importe)") == [100]
+
+
+def test_movimientos_sin_el_efectivo_del_broker(app):
+    """«Inversión niños (efectivo)» solo alimenta el plan automático: su −100 → Inversión niños no sale en el día a día."""
+    a = app
+    a.ev("""(async () => {
+      await DB.insert('cuentas', [{ id: 'e2', nombre: 'Inversión niños (efectivo)', tipo: 'efectivo', saldo_inicial: 0, fecha_saldo_inicial: '2026-10-01', orden: 5, activa: true }]); await reloadTable('cuentas');
+      S.aportaciones_periodicas[0].cuenta_origen_id = 'e2';
+      const ym = periodMonths()[0], f = rangoCiclo(ym).ini;
+      await guardarMovimiento({ tipo: 'transferencia', fecha: f, concepto: 'Plan niños', importe: -100, cuenta_id: 'e2', cuenta_contraria_id: 'd', subtipo_transferencia: 'inversion' });
+    })()""")
+    a.page.wait_for_timeout(400)
+    a.ir('cuentas')
+    assert a.ev("filteredMovs().filter(m => m.concepto === 'Plan niños').length") == 0
+    assert a.ev("[...cuentasDiario()].sort()") == ['a', 'c']
+    assert 'Inversión niños (efectivo)' not in a.page.locator('#mf-cuenta option').first.inner_text()
+
+
+def test_transferencia_importada_al_fondo_cuenta_como_ahorro(app):
+    """Una transferencia de la Principal al fondo que llegó del banco como «reajuste de liquidez» cuenta en la tasa de ahorro."""
+    a = app
+    r = a.ev("""(async () => { const ms = periodMonths(), antes = periodStats(ms).aport.ahorro, f = rangoCiclo(ms[0]).ini;
+      await guardarMovimiento({ tipo: 'transferencia', fecha: f, concepto: 'Traspaso banco', importe: -250, cuenta_id: 'a', cuenta_contraria_id: 'b', subtipo_transferencia: 'liquidez' });
+      const st = periodStats(ms); return [round2(st.aport.ahorro - antes), st.aport.liquidez]; })()""")
+    assert r[0] == 250, r

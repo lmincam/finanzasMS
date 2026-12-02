@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.52.2 — 02/12/2026
+- Movimientos (día a día): la cuenta que solo alimenta una aportación periódica (p. ej. «Inversión niños (efectivo)») ya no cuenta como del día a día. El plan automático que pasa de ahí a la inversión no sale, porque el dinero ya salió de la Principal al pasarlo a esa cuenta.
+- Tasa de ahorro e inversión: una transferencia cuenta como ahorro o inversión según el tipo de las cuentas (de la Principal al fondo de emergencia = ahorro), aunque llegara del banco marcada como «reajuste de liquidez». Antes las importadas del banco no contaban.
+
 ## 5.52.1 — 02/12/2026
 - Movimientos: por defecto solo se ven las cuentas del día a día (Principal y Efectivo). Una transferencia de la Principal al fondo de emergencia, anualidades o inversión sale una sola vez («−100 € → Fondo de emergencia»), sin la entrada de +100 € en la otra cuenta. En el selector de cuentas puedes elegir «Todas las cuentas» o una concreta para verlas. Los cargos raros se siguen buscando en todas.
 

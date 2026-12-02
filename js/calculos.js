@@ -362,12 +362,17 @@ function periodStats(months) {
   const aport = { liquidez: 0, ahorro: 0, inversion: 0, anualidades: 0 }, ca = cuentaAnualidades();
   for (const m of movs) {
     if (m.tipo !== 'transferencia' || num(m.importe) <= 0) continue;
-    const st = m.subtipo_transferencia || 'liquidez';
-    const c = cuentaById(m.cuenta_id);
-    if (ca && m.cuenta_id === ca.id) aport.anualidades += num(m.importe);
-    else if (ca && m.cuenta_contraria_id === ca.id) aport.anualidades -= num(m.importe);
-    else if (st === 'liquidez') aport.liquidez += num(m.importe);
-    else aport[st] += (c && (c.tipo === 'inversion' || c.tipo === 'ahorro')) ? num(m.importe) : -num(m.importe);
+    const st = m.subtipo_transferencia || 'liquidez', imp = num(m.importe);
+    const c = cuentaById(m.cuenta_id), o = cuentaById(m.cuenta_contraria_id);
+    // Manda el tipo de las cuentas: de la Principal al fondo de emergencia es ahorro aunque la transferencia viniera del banco
+    // marcada como «reajuste de liquidez» (las importadas llegan así)
+    const grupo = x => x && (x.tipo === 'inversion' || x.tipo === 'ahorro') ? x.tipo : 'liquidez';
+    const gD = grupo(c), gO = grupo(o);
+    if (ca && m.cuenta_id === ca.id) aport.anualidades += imp;
+    else if (ca && m.cuenta_contraria_id === ca.id) aport.anualidades -= imp;
+    else if (o && gD !== gO) { if (gD !== 'liquidez') aport[gD] += imp; if (gO !== 'liquidez') aport[gO] -= imp; else if (gD === 'liquidez') aport.liquidez += imp; }
+    else if (st === 'liquidez') aport.liquidez += imp;
+    else aport[st] += gD !== 'liquidez' ? imp : -imp;
   }
   // ahorro = capacidad de ahorro LÍQUIDA: lo que entra menos todo lo que sale de las cuentas (la parte de capital de la cuota
   // ya no está en la cuenta: se ha convertido en vivienda). ahorroPatrimonial = ingresos − gastos operativos (incluye ese capital).
