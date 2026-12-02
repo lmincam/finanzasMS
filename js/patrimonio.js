@@ -42,12 +42,15 @@ function renderResumenPatrimonio() {
   ].filter(c => c[1] > 0);
   const pctA = v => P.activos > 0 ? v / P.activos : 0;
     /** Fila compacta de un apartado: icono, nombre y detalle en una línea, importe y % de lo que tenéis. Toda la fila abre su apartado. */
-  const fila = ({ k, tab, ico, t, v, sub = '', pct = null, cls = '' }) => `
+  // Cada apartado es un recuadro independiente. En el ordenador, además, el desglose (cuentas, inmuebles, préstamos…), hasta 4 líneas.
+  const fila = ({ k, tab, ico, t, v, sub = '', pct = null, cls = '', det = [] }) => `
     <div class="pz-box pz-row ${cls}" data-action="tab" data-tab="${tab}" role="button" tabindex="0" data-k="${k}">
       <div class="pz-ico">${ico}</div>
       <div class="pz-rm"><div class="pz-rt">${t}</div>${sub ? `<div class="pz-rs">${sub}</div>` : ''}</div>
       <div class="pz-rv"><b>${v}</b>${pct !== null && pct > 0 ? `<small>${fmtPct(pct, 0)}</small>` : ''}</div><span class="pz-go">›</span>
+      ${det.length ? `<div class="pz-det">${det.slice(0, det.length > 4 ? 3 : 4).map(([n, x, c = '']) => `<div><span>${esc(n)}</span><b class="${c}">${x}</b></div>`).join('')}${det.length > 4 ? `<div class="pz-mas">y ${det.length - 3} más</div>` : ''}</div>` : ''}
     </div>`;
+  const porValor = (xs, f) => [...xs].sort((a, b) => f(b) - f(a));
 
   el.innerHTML = `
     <div class="pz-hero card" data-activos="${round2(P.activos)}">
@@ -62,30 +65,30 @@ function renderResumenPatrimonio() {
     </div>
 
     <div class="pz-cols">
-      <div class="card pz-list"><div class="pz-lh"><span>Lo que tenéis</span><b>${fmtEUR(P.activos, 0)}</b></div>
-        ${fila({ k: 'liquidez', tab: 'cuentas', ico: icono('wallet'), t: 'Liquidez', v: fmtEUR(P.liquidez, 0), pct: pctA(P.liquidez), sub: `${nLiq} cuenta${nLiq === 1 ? '' : 's'}${ahorro ? ` · ${fmtEUR(ahorro, 0)} de colchón` : ''}` })}
-        ${fila({ k: 'inversiones', tab: 'inversiones', ico: icono('trend'), t: 'Inversiones', v: fmtEUR(P.inversiones, 0), pct: pctA(P.inversiones),
+      <div class="card pz-list"><div class="pz-lh"><span>Lo que tenéis</span><b>${fmtEUR(P.activos, 0)}</b></div><div class="pz-tiles">
+        ${fila({ k: 'liquidez', tab: 'cuentas', ico: icono('wallet'), t: 'Liquidez', v: fmtEUR(P.liquidez, 0), pct: pctA(P.liquidez), det: porValor(det, d => d.valor).map(d => [d.nombre, fmtEUR(d.valor, 0), d.valor < 0 ? 'neg' : '']), sub: `${nLiq} cuenta${nLiq === 1 ? '' : 's'}${ahorro ? ` · ${fmtEUR(ahorro, 0)} de colchón` : ''}` })}
+        ${fila({ k: 'inversiones', tab: 'inversiones', ico: icono('trend'), t: 'Inversiones', v: fmtEUR(P.inversiones, 0), pct: pctA(P.inversiones), det: porValor(inv, o => o.x.valor).map(o => [o.c.nombre, fmtEUR(o.x.valor, 0)]),
           sub: inv.length ? `<b class="${invPlus >= 0 ? 'pos' : 'neg'}">${signed(round2(invPlus), 0)}${invAp > 0 ? ` (${invPlus >= 0 ? '+' : ''}${fmtPct(invPlus / invAp, 1)})` : ''}</b> de rentabilidad` : 'Sin inversiones' })}
-        ${fila({ k: 'inmuebles', tab: 'inmuebles', ico: icono('home'), t: 'Inmuebles', v: fmtEUR(P.inmuebles, 0), pct: pctA(P.inmuebles),
+        ${fila({ k: 'inmuebles', tab: 'inmuebles', ico: icono('home'), t: 'Inmuebles', v: fmtEUR(P.inmuebles, 0), pct: pctA(P.inmuebles), det: inm.length > 1 || inmCoste > 0 ? [...porValor(inm, o => num(o.i.valor_mercado)).map(o => [o.i.nombre, fmtEUR(num(o.i.valor_mercado), 0)]), ...(inmCoste > 0 ? [['Revalorización', signed(round2(inmPlus), 0), inmPlus >= 0 ? 'pos' : 'neg']] : [])] : [],
           sub: inm.length === 1 ? esc(inm[0].i.nombre) : inm.length ? `${inm.length} inmuebles` : 'Sin inmuebles' })}
-        ${fila({ k: 'vehiculos', tab: 'vehiculos', ico: icono('car'), t: 'Vehículos', v: fmtEUR(P.vehiculos, 0), pct: pctA(P.vehiculos),
+        ${fila({ k: 'vehiculos', tab: 'vehiculos', ico: icono('car'), t: 'Vehículos', v: fmtEUR(P.vehiculos, 0), pct: pctA(P.vehiculos), det: porValor(veh, v => num(v.valor_actual)).map(v => [v.nombre, fmtEUR(num(v.valor_actual), 0)]),
           sub: veh.length && veh.length <= 3 ? esc(veh.map(v => v.nombre).join(', ').replace(/, ([^,]*)$/, ' y $1')) : veh.length ? `${veh.length} vehículos` : 'Sin vehículos' })}
         ${typeof pertOk === 'function' && pertOk() ? (T => fila({ k: 'pertenencias', tab: 'pertenencias', ico: icono('bag'), t: 'Pertenencias', cls: 'pz-aparte', v: T.n ? fmtEUR(T.venta, 0) : '—',
           sub: T.n ? `${T.n} cosa${T.n === 1 ? '' : 's'} · no suman al neto` : 'No suman al neto' }))(pertTotales()) : ''}
-      </div>
+      </div></div>
       <div class="pz-side">
-        <div class="card pz-list"><div class="pz-lh"><span>Lo que debéis</span><b class="neg">${P.deudas ? '−' + fmtEUR(P.deudas, 0) : fmtEUR(0, 0)}</b></div>
-          ${fila({ k: 'hipoteca', tab: 'deudas', ico: icono('bank'), t: 'Hipoteca', cls: 'pz-debt' + (hip.length ? '' : ' pz-cero'), v: hip.length ? '−' + fmtEUR(sum(hip, o => o.x.pendienteHoy), 0) : fmtEUR(0, 0),
+        <div class="card pz-list"><div class="pz-lh"><span>Lo que debéis</span><b class="neg">${P.deudas ? '−' + fmtEUR(P.deudas, 0) : fmtEUR(0, 0)}</b></div><div class="pz-tiles">
+          ${fila({ k: 'hipoteca', tab: 'deudas', ico: icono('bank'), t: 'Hipoteca', cls: 'pz-debt' + (hip.length ? '' : ' pz-cero'), v: hip.length ? '−' + fmtEUR(sum(hip, o => o.x.pendienteHoy), 0) : fmtEUR(0, 0), det: hip.length ? [...(hip.length > 1 ? hip.map(o => [o.d.nombre, '−' + fmtEUR(o.x.pendienteHoy, 0)]) : []), ['Cuota', fmtEUR(sum(hip, o => o.x.cuota), 0) + '/mes'], ...(hip.length === 1 && hip[0].x.fin ? [['Termina', ymLabel(String(hip[0].x.fin).slice(0, 7))]] : [])] : [],
             sub: hip.length ? `${fmtEUR(sum(hip, o => o.x.cuota), 0)}/mes${hip.length === 1 && hip[0].x.fin ? ` hasta ${hip[0].x.fin.slice(0, 4)}` : ''}` : 'Sin hipoteca' })}
-          ${fila({ k: 'prestamos', tab: 'deudas', ico: icono('card'), t: 'Préstamos y otros', cls: 'pz-debt' + (prest.length ? '' : ' pz-cero'), v: prest.length ? '−' + fmtEUR(sum(prest, o => o.x.pendienteHoy), 0) : fmtEUR(0, 0),
+          ${fila({ k: 'prestamos', tab: 'deudas', ico: icono('card'), t: 'Préstamos y otros', cls: 'pz-debt' + (prest.length ? '' : ' pz-cero'), v: prest.length ? '−' + fmtEUR(sum(prest, o => o.x.pendienteHoy), 0) : fmtEUR(0, 0), det: prest.map(o => [o.d.nombre, '−' + fmtEUR(o.x.pendienteHoy, 0)]),
             sub: prest.length ? `${prest.length === 1 ? esc(prest[0].d.nombre) : `${prest.length} préstamos`} · ${fmtEUR(sum(prest, o => o.x.cuota), 0)}/mes` : 'Sin préstamos' })}
-        </div>
-        <div class="card pz-list"><div class="pz-lh"><span>Protección y seguimiento</span></div>
-          ${S.v4 ? (act => fila({ k: 'seguros', tab: 'seguros', ico: icono('shield'), t: 'Seguros', v: act.length ? fmtEUR(sum(act, x => num(x.prima_anual)), 0) + '<small>/año</small>' : '—',
+        </div></div>
+        <div class="card pz-list"><div class="pz-lh"><span>Protección y seguimiento</span></div><div class="pz-tiles">
+          ${S.v4 ? (act => fila({ k: 'seguros', tab: 'seguros', ico: icono('shield'), t: 'Seguros', v: act.length ? fmtEUR(sum(act, x => num(x.prima_anual)), 0) + '<small>/año</small>' : '—', det: porValor(act, x => num(x.prima_anual)).map(x => [x.nombre || x.tipo || 'Póliza', fmtEUR(num(x.prima_anual), 0) + '/año']),
             sub: act.length ? `${act.length} póliza${act.length === 1 ? '' : 's'}` : 'Sin seguros apuntados' }))(S.seguros.filter(x => x.activo !== false)) : ''}
-          ${fila({ k: 'evolucion', tab: 'auditoria', ico: icono('chart'), t: 'Evolución del patrimonio', cls: varMes === null ? '' : varMes >= 0 ? 'pz-sube' : 'pz-baja', v: varMes !== null ? signed(round2(varMes), 0) : '—',
+          ${fila({ k: 'evolucion', tab: 'auditoria', ico: icono('chart'), t: 'Evolución del patrimonio', cls: varMes === null ? '' : varMes >= 0 ? 'pz-sube' : 'pz-baja', v: varMes !== null ? signed(round2(varMes), 0) : '—', det: prev ? [[`Cierre de ${ymLabel(prev.anio_mes)}`, fmtEUR(num(prev.patrimonio_neto), 0)], ['Hoy', fmtEUR(P.neto, 0)]] : [],
             sub: prev ? `desde ${ymLabel(prev.anio_mes)}` : 'Histórico y fotos trimestrales' })}
-        </div>
+        </div></div>
       </div>
     </div>`;
 }
@@ -96,8 +99,15 @@ Views.patrimonio = renderResumenPatrimonio;
    con un pequeño margen, igual que Liquidez y Patrimonio en Inicio. */
 const PZ_MARGEN = 10, PZ_MAX_FILA = 80;
 function ajustarPatrimonioMovil() {
-  const lista = document.querySelector('#tab-patrimonio .pz-cols > .pz-list'), bn = $('#bottomnav');
+  const lista = document.querySelector('#tab-patrimonio .pz-cols > .pz-list'), bn = $('#bottomnav'), cols = lista && lista.parentNode;
   if (!lista) return;
+  // Ordenador: los recuadros crecen hasta el final de la ventana (sin dejar media pantalla en blanco)
+  cols.style.minHeight = '';
+  if (S.tab === 'patrimonio' && window.innerWidth > 900 && (!bn || !bn.offsetHeight)) {
+    const alto = window.innerHeight - PZ_MARGEN * 2 - (cols.getBoundingClientRect().top + window.scrollY);
+    if (alto > cols.offsetHeight) cols.style.minHeight = Math.min(alto, cols.offsetHeight * 2.2) + 'px';
+    return;
+  }
   const filas = [...lista.querySelectorAll('.pz-row')];
   lista.classList.remove('pz-grande'); filas.forEach(f => { f.style.minHeight = ''; });
   if (S.tab !== 'patrimonio' || !bn || !bn.offsetHeight || !filas.length) return;

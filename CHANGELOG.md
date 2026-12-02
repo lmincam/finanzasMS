@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.53.0 — 02/12/2026
+- Inicio: en «¿Dónde va vuestro dinero?» y en el flujo de caja, el ahorro y la inversión van en una gama de verdes, cada cuenta con un tono distinto (antes salían en rojo, con el color de la cuenta).
+- Patrimonio › Resumen: cada apartado (Liquidez, Inversiones, Inmuebles, Vehículos, Hipoteca, Préstamos, Seguros, Evolución) es ahora un recuadro independiente dentro de su bloque. En el ordenador los recuadros van de dos en dos, ocupan la pantalla hasta abajo y muestran su desglose: cuentas con su saldo, inmuebles y revalorización, vehículos, cuota y fin de la hipoteca, pólizas, cierre anterior frente a hoy.
+
 ## 5.52.2 — 02/12/2026
 - Movimientos (día a día): la cuenta que solo alimenta una aportación periódica (p. ej. «Inversión niños (efectivo)») ya no cuenta como del día a día. El plan automático que pasa de ahí a la inversión no sale, porque el dinero ya salió de la Principal al pasarlo a esa cuenta.
 - Tasa de ahorro e inversión: una transferencia cuenta como ahorro o inversión según el tipo de las cuentas (de la Principal al fondo de emergencia = ahorro), aunque llegara del banco marcada como «reajuste de liquidez». Antes las importadas del banco no contaban.

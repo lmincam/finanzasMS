@@ -276,3 +276,17 @@ def test_inicio_movil_compacta_si_no_cabe(navegador):
       return [!!document.querySelector('.kg-bar'), document.querySelector('#tab-dashboard').className, bn.getBoundingClientRect().top - u.getBoundingClientRect().bottom]; })()""")
     assert r[0] and 'ini-c1' in r[1] and 6 <= r[2] <= 14, r
     page.close(); assert not errores
+
+
+def test_patrimonio_recuadros_y_colores_ahorro(navegador):
+    """Resumen de patrimonio: cada apartado es un recuadro aparte; en el ordenador llenan la pantalla sin pasarse. Ahorro e inversión en verdes distintos."""
+    from conftest import _abrir
+    page, errores = _abrir(navegador, 1440, 900)
+    page.evaluate("S.tab = 'patrimonio'; render()"); page.wait_for_timeout(400)
+    assert page.locator('#tab-patrimonio .pz-tiles').count() == 3
+    assert page.locator('#tab-patrimonio .pz-tiles .pz-det').first.is_visible()
+    fondo = page.evaluate("document.querySelector('#tab-patrimonio .pz-cols').getBoundingClientRect().bottom")
+    assert 820 <= fondo <= 900, fondo
+    cols = page.evaluate("COLORES_DESTINO.slice(0, 3)")
+    assert len(set(cols)) == 3
+    page.close(); assert not errores

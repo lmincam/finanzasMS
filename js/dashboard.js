@@ -440,7 +440,8 @@ Actions['dv-zoom'] = () => {
 /* ---------- «¿Dónde va vuestro dinero?» ---------- */
 const nombreDonut = d => d.k === '_none' ? 'Sin categoría' : d.c ? d.c.nombre : '—';
 const colorDonut = (d, i) => (d.c && d.c.color) || PALETTE[i % PALETTE.length];
-const COLORES_DESTINO = ['#7c3aed', '#0ea5e9', '#4f46e5', '#db2777', '#0369a1', '#a855f7', '#1d4ed8', '#c026d3'];
+// Ahorro e inversión: gama de verdes (esmeralda), cada cuenta con un tono distinto, alternando oscuro / claro para que se distingan
+const COLORES_DESTINO = ['#047857', '#34d399', '#065f46', '#6ee7b7', '#10b981', '#0f766e', '#a7f3d0', '#14b8a6'];
 /** Destino del dinero no gastado en el periodo: neto aportado a cada cuenta de ahorro / inversión, anualidades y lo que queda en cuenta. */
 function destinosAhorro(st) {
   const ca = cuentaAnualidades(), por = new Map(), esAh = c => c && (c.tipo === 'ahorro' || c.tipo === 'inversion') && !(ca && c.id === ca.id);
@@ -451,7 +452,7 @@ function destinosAhorro(st) {
     if (esAh(org)) por.set(org.id, (por.get(org.id) || 0) - v);
   }
   const out = [...por.entries()].map(([id, v]) => ({ c: cuentaById(id), v })).filter(x => x.v > 0.5).sort((a, b) => b.v - a.v)
-    .map((x, i) => ({ n: x.c.nombre, v: x.v, c: x.c.color && !/^#(16a34a|22c55e|15803d)$/i.test(x.c.color) ? x.c.color : COLORES_DESTINO[i % COLORES_DESTINO.length] }));
+    .map((x, i) => ({ n: x.c.nombre, v: x.v, c: COLORES_DESTINO[i % COLORES_DESTINO.length] }));
   if (st.aport.anualidades > 0.5) out.push({ n: 'Apartado para anualidades', v: st.aport.anualidades, c: '#f59e0b' });
   const resto = st.ingresos - st.gastosCaja - sum(out, 'v');
   if (resto > 0.5) out.push({ n: 'Queda en cuenta', v: resto, c: '#94a3b8', resto: true });

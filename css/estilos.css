@@ -1827,3 +1827,29 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   #tab-dashboard.ini-c2 .kpi-grid .kpi .v{margin-top:6px}
   #tab-dashboard.ini-c3 .kpi-grid .bal-calc{display:none}
 }
+
+/* ===== v5.53.0 · Patrimonio › Resumen: cada apartado en su propio recuadro; en el ordenador, recuadros grandes con su desglose ===== */
+.pz-tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:2px 4px 4px}
+.pz-tiles>.pz-box.pz-row,.pz-tiles>.pz-box.pz-row+.pz-box.pz-row{border:1px solid var(--line);border-radius:14px;background:var(--card2);min-width:0}
+.pz-tiles>.pz-box.pz-row:hover{border-color:var(--line2);background:var(--card2);box-shadow:0 4px 14px rgba(15,31,58,.10);border-radius:14px}
+.pz-det{display:none}
+@media (min-width:901px){
+  .pz-cols{align-items:stretch}
+  .pz-side{justify-content:stretch}
+  .pz-side>.pz-list{flex:1}
+  .pz-list{display:flex;flex-direction:column}
+  .pz-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 8px 8px;flex:1;grid-auto-rows:auto}
+  .pz-tiles>.pz-box.pz-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ico rm go" "rv rv rv" "det det det";
+    grid-template-rows:auto auto 1fr;align-items:center;align-content:start;gap:4px 12px;padding:14px 16px 12px}
+  .pz-tiles .pz-ico{grid-area:ico}.pz-tiles .pz-rm{grid-area:rm}.pz-tiles .pz-go{grid-area:go;align-self:start}
+  .pz-tiles .pz-rv{grid-area:rv;text-align:left;margin-top:6px;display:flex;flex-direction:row;align-items:baseline;gap:8px}
+  .pz-tiles .pz-rv b{font-size:24px;letter-spacing:-.01em}
+  .pz-tiles .pz-rv small{display:inline;font-size:12.5px;color:var(--muted);margin:0}
+  .pz-tiles .pz-det{grid-area:det;align-self:start;display:flex;flex-direction:column;gap:3px;margin-top:6px;padding-top:8px;border-top:1px dashed var(--line2)}
+  .pz-det>div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--slate);min-width:0}
+  .pz-det>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pz-det b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;color:var(--txt)}
+  .pz-det b.pos{color:var(--green)}.pz-det b.neg{color:var(--red)}
+  .pz-mas{font-size:12px;color:var(--muted)}
+  .pz-tiles>.pz-aparte:last-child:nth-child(odd){grid-column:1/-1}
+}
