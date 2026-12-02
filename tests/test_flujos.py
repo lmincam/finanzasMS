@@ -782,3 +782,17 @@ def test_tabla_amortizacion_por_anios_y_amortizacion(app):
     assert desp['interes'] < antes['interes'] and abs((desp['interes'] + desp['capital']) - (antes['interes'] + antes['capital'])) < 0.05   # misma cuota
     a.ev("S.deudaAnio = {}; render()"); a.page.wait_for_timeout(200)
     assert 'Amortización' in a.texto('.ta-tbl tbody')
+
+
+def test_simulador_amortizaciones_y_calculadora(app):
+    """«Simulador de amortizaciones» en el préstamo con enlace a la calculadora completa (resumen, gráfico y año a año)."""
+    a = app
+    a.ir('deudas'); a.ev("S.deudaSel = S.deudas[0].id; render()"); a.page.wait_for_timeout(200)
+    assert 'Simulador de amortizaciones' in a.texto('#tab-deudas') and '¿amortizo' not in a.texto('#tab-deudas')
+    a.page.click('[data-action="deu-calc"]'); a.page.wait_for_timeout(300)
+    assert a.ev("S.tab") == 'simuladores' and a.ev("S.calc") == 'prestamo'
+    a.page.fill('#sim-imp', '3000'); a.page.click('[data-action="deu-sim"]'); a.page.wait_for_timeout(300)
+    assert a.page.locator('.sa-res').count() == 1 and a.page.locator('#ch-sa').count() == 1 and a.page.locator('.sa-anual tbody tr').count() > 5
+    # Mismo alto en todas las casillas del formulario
+    altos = a.ev("[...document.querySelectorAll('.sa-form input:not([hidden]), .sa-form select')].filter(e => e.offsetParent).map(e => e.offsetHeight)")
+    assert len(set(altos)) == 1, altos

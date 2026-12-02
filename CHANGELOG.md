@@ -1,5 +1,15 @@
 # Historial de versiones
 
+## 5.58.0 — 02/12/2026
+- «Simulador de amortizaciones» (antes «¿amortizo o no?»):
+  - Formulario rehecho: todas las casillas con el mismo tamaño y alineadas, la frecuencia incluida; «Calcular» a todo el ancho en el móvil.
+  - En el móvil, la comparativa sale como una tarjeta por opción (sin amortizar / reducir plazo / reducir cuota), con la mejor marcada. En el ordenador, tabla con la mejor columna resaltada.
+  - En cada préstamo, botón «Más detalle en Calculadoras ›».
+- Calculadoras › Amortizar uno de mis préstamos (más completa):
+  - Resumen con el ahorro neto reduciendo plazo y reduciendo cuota, la rentabilidad de amortizar y el coste total del préstamo.
+  - Gráfico del capital pendiente año a año en los tres escenarios.
+  - Tabla año a año con lo amortizado, los intereses y el pendiente de cada escenario.
+
 ## 5.57.1 — 02/12/2026
 - Préstamos: debajo de «Total interés» se ve el coste total del préstamo (capital + interés), y debajo de «Intereses ahorrados» ese mismo coste descontando lo que te ahorras con tus amortizaciones.
 

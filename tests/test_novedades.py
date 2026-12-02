@@ -215,7 +215,7 @@ def test_calculadoras(app):
     a.page.click('[data-action="calc-volver"]'); a.page.wait_for_timeout(100)
     a.page.click('.calc-card[data-k="prestamo"]'); a.page.wait_for_timeout(150)
     a.page.fill('#sim-imp', '5000'); a.page.click('[data-action="deu-sim"]'); a.page.wait_for_timeout(200)
-    assert 'Ahorro en intereses' in a.texto('#tab-simuladores')
+    assert 'Ahorro neto en intereses' in a.texto('#tab-simuladores')
     # Interés compuesto con su pantalla de siempre y «volver» a Calculadoras
     a.ev("S.calc = 'interes'; render()"); a.page.wait_for_timeout(150)
     assert a.page.locator('#tab-simuladores [data-action="calc-volver"]').count() == 1 and a.page.locator('#sic-res').count() == 1

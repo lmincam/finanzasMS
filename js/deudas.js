@@ -275,8 +275,10 @@ function renderDeudaDetalle(d) {
   void cmpPlan;
 }
 
-/* ---------- Simulador: compara sin amortizar / reducir plazo / reducir cuota / invertir ---------- */
-function renderSimulador(d, I, sim) {
+/* ---------- Simulador de amortizaciones ----------
+   Compacto en el préstamo (comparativa y mejor opción) y completo en Calculadoras (además: resumen, gráfico del
+   pendiente y tabla año a año sin amortizar / reduciendo plazo / reduciendo cuota). */
+function renderSimulador(d, I, sim, completo = false) {
   let res = '';
   if (num(sim.importe) > 0) {
     const dd = { ...d, comision_amortizacion: sim.comision };
@@ -284,39 +286,64 @@ function renderSimulador(d, I, sim) {
     const C = compararAmortizacion(dd, extrasSim(sim, 'cuota'), 'cuota');
     const mejorAmort = P.neto >= C.neto ? P : C, mejorNombre = P.neto >= C.neto ? 'reducir plazo' : 'reducir cuota';
     const unaVez = !num(sim.cada);
-    const row = (l, a, b, c, cls = '') => `<tr><td>${l}</td><td class="right num">${a}</td><td class="right num ${cls}">${b}</td><td class="right num ${cls}">${c}</td></tr>`;
-    res = `
-      <div class="tbl-wrap" style="margin-top:14px"><table class="tbl"><thead><tr><th></th><th class="right">Sin amortizar</th><th class="right">Reducir plazo</th><th class="right">Reducir cuota</th></tr></thead><tbody>
-        ${row('Importe amortizado', '—', fmtEUR(P.totalExtra), fmtEUR(C.totalExtra))}
-        ${row('Cuotas restantes', fmtNum(P.base.length, 0), `${fmtNum(P.con.length, 0)} <span class="small pos">(−${P.mesesAhorro})</span>`, fmtNum(C.con.length, 0))}
-        ${row('Fecha de fin', P.finBase ? ymMedio(P.finBase) : '—', P.finCon ? ymMedio(P.finCon) : '—', C.finCon ? ymMedio(C.finCon) : '—')}
-        ${row('Cuota mensual', fmtEUR(I.cuota), fmtEUR(P.cuotaFinal), `${fmtEUR(C.cuotaFinal)} <span class="small pos">(−${fmtEUR(I.cuota - C.cuotaFinal)})</span>`)}
-        ${row('Intereses que pagarás', fmtEUR(P.intBase), fmtEUR(P.intCon), fmtEUR(C.intCon))}
-        ${row('Total que pagarás (cuotas + amortizaciones)', fmtEUR(P.pagadoBase), fmtEUR(P.pagadoCon), fmtEUR(C.pagadoCon))}
-        ${row(`Comisión (${fmtNum(num(sim.comision), 2)} %)`, '—', fmtEUR(P.comision), fmtEUR(C.comision))}
-        ${row('<b>Ahorro en intereses</b>', '—', `<b>${fmtEUR(P.ahorro)}</b>`, `<b>${fmtEUR(C.ahorro)}</b>`, 'pos')}
-        ${row('<b>Ahorro neto (− comisión)</b>', '—', `<b>${fmtEUR(P.neto)}</b>`, `<b>${fmtEUR(C.neto)}</b>`, 'pos')}
-        ${row('Ahorro por cada 1.000 € amortizados', '—', P.totalExtra ? fmtEUR(P.neto / P.totalExtra * 1000) : '—', C.totalExtra ? fmtEUR(C.neto / C.totalExtra * 1000) : '—')}
-      </tbody></table></div>
-      <div class="alerts" style="margin-top:12px">
-        <div class="alert green"><div class="ic">✅</div><div><b class="t">Mejor opción de amortización: ${mejorNombre}</b>
-          Te ahorras <b>${fmtEUR(mejorAmort.neto)}</b> netos en intereses${mejorNombre === 'reducir plazo' ? ` y terminas ${P.mesesAhorro} meses antes` : ` y tu cuota baja ${fmtEUR(I.cuota - C.cuotaFinal)}/mes`}.
-          Reducir plazo siempre ahorra más intereses; reducir cuota da más margen cada mes.</div></div>
-      </div>
+    const FILAS = [
+      ['Importe amortizado', '—', fmtEUR(P.totalExtra), fmtEUR(C.totalExtra)],
+      ['Cuotas restantes', fmtNum(P.base.length, 0), `${fmtNum(P.con.length, 0)} <small class="pos">(−${P.mesesAhorro})</small>`, fmtNum(C.con.length, 0)],
+      ['Fecha de fin', P.finBase ? ymMedio(P.finBase) : '—', P.finCon ? ymMedio(P.finCon) : '—', C.finCon ? ymMedio(C.finCon) : '—'],
+      ['Cuota mensual', fmtEUR(I.cuota), fmtEUR(P.cuotaFinal), `${fmtEUR(C.cuotaFinal)} <small class="pos">(−${fmtEUR(I.cuota - C.cuotaFinal)})</small>`],
+      ['Intereses que pagarás', fmtEUR(P.intBase), fmtEUR(P.intCon), fmtEUR(C.intCon)],
+      ['Total que pagarás', fmtEUR(P.pagadoBase), fmtEUR(P.pagadoCon), fmtEUR(C.pagadoCon)],
+      [`Comisión (${fmtNum(num(sim.comision), 2)} %)`, '—', fmtEUR(P.comision), fmtEUR(C.comision)],
+      ['<b>Ahorro neto en intereses</b>', '—', `<b class="pos">${fmtEUR(P.neto)}</b>`, `<b class="pos">${fmtEUR(C.neto)}</b>`],
+      ['Ahorro por cada 1.000 €', '—', P.totalExtra ? fmtEUR(P.neto / P.totalExtra * 1000) : '—', C.totalExtra ? fmtEUR(C.neto / C.totalExtra * 1000) : '—']];
+    const COLS = ['Sin amortizar', 'Reducir plazo', 'Reducir cuota'], mejorI = mejorNombre === 'reducir plazo' ? 1 : 2;
+    // Ordenador: tabla de tres columnas · móvil: una tarjeta por opción
+    const tabla = `<div class="sa-tabla"><table class="tbl sa-tbl"><thead><tr><th></th>${COLS.map((c, i) => `<th class="right ${i === mejorI ? 'sa-best' : ''}">${c}</th>`).join('')}</tr></thead>
+      <tbody>${FILAS.map(f => `<tr><td>${f[0]}</td>${f.slice(1).map((v, i) => `<td class="right num ${i === mejorI ? 'sa-best' : ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="sa-cards">${COLS.map((c, i) => `<div class="sa-card ${i === mejorI ? 'sa-best' : ''}"><b class="sa-card-t">${c}${i === mejorI ? ' <span class="badge green">mejor</span>' : ''}</b>${FILAS.map(f => `<div><span>${f[0].replace(/<[^>]+>/g, '')}</span><span class="num">${f[i + 1]}</span></div>`).join('')}</div>`).join('')}</div>`;
+    let resumen = '', detalle = '';
+    if (completo) {
+      const Y = arr => { const m = new Map(); for (const x of arr) { const y = x.ym.slice(0, 4), o = m.get(y) || { int: 0, pend: 0, ext: 0 }; o.int += x.interes; o.pend = x.pendiente; o.ext += x.extra || 0; m.set(y, o); } return m; };
+      const yb = Y(P.base), yp = Y(P.con), yc = Y(C.con), anios = [...yb.keys()];
+      resumen = `<div class="sa-res">
+          <div><span>Ahorro neto (reducir plazo)</span><b class="pos">${fmtEUR(P.neto, 0)}</b><small>terminas ${P.mesesAhorro} meses antes</small></div>
+          <div><span>Ahorro neto (reducir cuota)</span><b class="pos">${fmtEUR(C.neto, 0)}</b><small>pagas ${fmtEUR(I.cuota - C.cuotaFinal)} menos al mes</small></div>
+          <div><span>Rentabilidad de amortizar</span><b>${fmtNum(num(d.interes), 2)} %</b><small>lo que te cuesta el préstamo: segura y sin impuestos</small></div>
+          <div><span>Coste total del préstamo</span><b>${fmtEUR(P.pagadoCon, 0)}</b><small>antes ${fmtEUR(P.pagadoBase, 0)} (reduciendo plazo)</small></div></div>`;
+      detalle = `<div class="sub-title" style="margin-top:18px">Capital pendiente año a año</div><div class="chart-box"><canvas id="ch-sa"></canvas></div>
+        <div class="sub-title" style="margin-top:18px">Año a año</div>
+        <div class="tbl-wrap sa-anual"><table class="tbl tbl-nowrap"><thead><tr><th>Año</th><th class="right">Amortizas</th><th class="right">Intereses sin amortizar</th><th class="right">Intereses reduciendo plazo</th><th class="right">Intereses reduciendo cuota</th><th class="right">Pendiente sin amortizar</th><th class="right">Pendiente reduciendo plazo</th><th class="right">Pendiente reduciendo cuota</th></tr></thead>
+          <tbody>${anios.map(a => { const b = yb.get(a), pp = yp.get(a), cc = yc.get(a); return `<tr><td><b>${a}</b></td><td class="right num pos">${pp && pp.ext ? fmtEUR(pp.ext, 0) : ''}</td><td class="right num warn-t">${fmtEUR(b.int, 0)}</td><td class="right num">${pp ? fmtEUR(pp.int, 0) : '—'}</td><td class="right num">${cc ? fmtEUR(cc.int, 0) : '—'}</td><td class="right num">${fmtEUR(b.pend, 0)}</td><td class="right num">${pp ? fmtEUR(pp.pend, 0) : '<span class="pos">pagado</span>'}</td><td class="right num">${cc ? fmtEUR(cc.pend, 0) : '<span class="pos">pagado</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+      S._saChart = { anios, b: anios.map(a => round2(yb.get(a).pend)), p: anios.map(a => yp.get(a) ? round2(yp.get(a).pend) : 0), c: anios.map(a => yc.get(a) ? round2(yc.get(a).pend) : 0) };
+    }
+    res = `${resumen}${tabla}
+      <div class="alert green" style="margin-top:12px"><div class="ic">✅</div><div><b class="t">Mejor opción: ${mejorNombre}</b>
+        Te ahorras <b>${fmtEUR(mejorAmort.neto)}</b> netos en intereses${mejorNombre === 'reducir plazo' ? ` y terminas ${P.mesesAhorro} meses antes` : ` y tu cuota baja ${fmtEUR(I.cuota - C.cuotaFinal)}/mes`}. Reducir plazo siempre ahorra más intereses; reducir cuota da más margen cada mes.</div></div>
+      ${detalle}
       <div class="btn-row" style="margin-top:12px">
         ${S.v4 && !unaVez ? `<button class="btn sm primary" data-action="sim-plan" data-id="${d.id}">Guardar como plan periódico</button>` : ''}
         ${S.v4 && unaVez ? `<button class="btn sm primary" data-action="amo-new" data-id="${d.id}" data-imp="${sim.importe}" data-fecha="${esc(sim.desdeF || '')}">Ya la he hecho: registrar amortización</button>` : ''}
       </div>`;
   }
-  return `<div class="card"><div class="card-head"><h3>🧮 Simulador: ¿amortizo o no?</h3><span class="sub">Cálculo exacto mes a mes con tus datos</span></div>
-    <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-      <div><label>Importe (€)</label><input id="sim-imp" inputmode="decimal" placeholder="Ej: 3.000" value="${esc(numInput(sim.importe))}"></div>
-      <div><label>Frecuencia</label><select id="sim-cada">${FRECUENCIAS.map(f => `<option value="${f.v}" ${num(sim.cada) === f.v ? 'selected' : ''}>${f.l}</option>`).join('')}</select></div>
-      <div><label>${num(sim.cada) ? 'Primera amortización' : 'Fecha'}</label><input type="date" id="sim-desde" value="${esc(sim.desdeF || sim.desde + '-01')}"></div>
-      <div class="sim-hasta"${num(sim.cada) ? '' : ' hidden'}><label>Última (opcional)</label><input type="date" id="sim-hasta" value="${esc(sim.hastaF || (sim.hasta ? sim.hasta + '-01' : ''))}"></div>
-      <div><label>Comisión (%)</label><input id="sim-com" inputmode="decimal" value="${esc(numInput(sim.comision))}"></div>
-      <div style="display:flex;align-items:flex-end"><button class="btn primary" data-action="deu-sim" data-id="${d.id}" style="width:100%">Calcular</button></div>
+  return `<div class="card sa-card-w"><div class="card-head"><div><h3>🧮 Simulador de amortizaciones</h3><span class="sub">Cálculo exacto mes a mes con los datos de tu préstamo</span></div>
+      ${completo ? '' : `<button class="btn sm ghost" data-action="deu-calc" data-id="${d.id}" title="Gráfico, tabla año a año y más detalle">Más detalle en Calculadoras ›</button>`}</div>
+    <div class="sa-form">
+      <label><span>Importe (€)</span><input id="sim-imp" inputmode="decimal" placeholder="Ej: 3.000" value="${esc(numInput(sim.importe))}"></label>
+      <label><span>Frecuencia</span><select id="sim-cada">${FRECUENCIAS.map(f => `<option value="${f.v}" ${num(sim.cada) === f.v ? 'selected' : ''}>${f.l}</option>`).join('')}</select></label>
+      <label><span>${num(sim.cada) ? 'Primera amortización' : 'Fecha'}</span><input type="date" id="sim-desde" value="${esc(sim.desdeF || sim.desde + '-01')}"></label>
+      <label class="sim-hasta"${num(sim.cada) ? '' : ' hidden'}><span>Última (opcional)</span><input type="date" id="sim-hasta" value="${esc(sim.hastaF || (sim.hasta ? sim.hasta + '-01' : ''))}"></label>
+      <label><span>Comisión (%)</span><input id="sim-com" inputmode="decimal" value="${esc(numInput(sim.comision))}"></label>
+      <div class="sa-go"><button class="btn primary" data-action="deu-sim" data-id="${d.id}">Calcular</button></div>
     </div>${res}</div>`;
+}
+/** Gráfico del simulador completo (Calculadoras). */
+function chartSimulador() {
+  const G = S._saChart; if (!G || !document.getElementById('ch-sa')) return;
+  mkChart('ch-sa', { type: 'line', data: { labels: G.anios, datasets: [
+    { label: 'Sin amortizar', data: G.b, borderColor: '#94a3b8', borderDash: [6, 4], pointRadius: 0, tension: .25 },
+    { label: 'Reduciendo plazo', data: G.p, borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.10)', fill: true, pointRadius: 0, tension: .25 },
+    { label: 'Reduciendo cuota', data: G.c, borderColor: '#4f46e5', pointRadius: 0, tension: .25 }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: euroAxis, x: { grid: { display: false } } } } });
 }
 
 function tablaCuadro(rows, anual) {
@@ -450,9 +477,10 @@ AfterLoad.push(async () => {
   (S.ajustesRows = S.ajustesRows || []).push({ clave: CLAVE, valor });
   if (d) { toast('Préstamo de la autocaravana ajustado a los recibos: TIN 8,50 % · días reales/365', 'ok', 5000); if (typeof render === 'function') render(); }
 });
+Actions['deu-calc'] = el => { S.calc = 'prestamo'; S.calcDeuda = el.dataset.id; Actions.tab({ dataset: { tab: 'simuladores' } }); window.scrollTo({ top: 0 }); };
 // Simulador: «Última» solo tiene sentido si se repite
 document.addEventListener('change', e => {
   const s = e.target.closest && e.target.closest('#sim-cada'); if (!s) return;
-  const h = document.querySelector('.sim-hasta'), lab = document.querySelector('#sim-desde') && document.querySelector('#sim-desde').closest('div').querySelector('label');
+  const h = document.querySelector('.sim-hasta'), lab = document.querySelector('#sim-desde') && document.querySelector('#sim-desde').closest('label').querySelector('span');
   if (h) h.hidden = !+s.value; if (lab) lab.textContent = +s.value ? 'Primera amortización' : 'Fecha';
 });

@@ -57,7 +57,7 @@ function fPrestamo() {
   const ds = S.deudas.filter(d => d.activa !== false); if (!ds.length) return '<div class="empty">No hay préstamos activos.</div>';
   const sel = ds.find(d => d.id === S.calcDeuda) || ds[0]; S.calcDeuda = sel.id;
   const I = deudaInfo(sel);
-  const html = I.sched && I.sched.length ? renderSimulador(sel, I, simDefault(sel)).replace(/<button class="btn sm ghost" data-action="dv-esc"[^]*?<\/button>/, '') : '<div class="empty">Este préstamo no tiene cuotas pendientes.</div>';
+  const html = I.sched && I.sched.length ? renderSimulador(sel, I, simDefault(sel), true) : '<div class="empty">Este préstamo no tiene cuotas pendientes.</div>';
   return `<label class="sm-f" style="max-width:420px;margin-bottom:10px"><span>Préstamo</span><select id="c-deuda">${ds.map(d => `<option value="${d.id}" ${d.id === sel.id ? 'selected' : ''}>${esc(d.nombre)} · TIN ${fmtNum(num(d.interes), 2)} %</option>`).join('')}</select></label>${html}`;
 }
 function fAlquiler() { return cf('al-precio', 'Precio de la vivienda (€)', 200000) + cf('al-entrada', 'Entrada + gastos de compra (%)', 30) + cf('al-tin', 'TIN hipoteca (%)', 2.5) + cf('al-anios', 'Plazo hipoteca (años)', 25)
@@ -178,7 +178,7 @@ function cHoras() {
 const CALCS = [
   { k: 'hipoteca', g: 'prestamos', i: '🏠', t: 'Hipoteca o préstamo', d: 'Cuota, intereses totales y año a año', f: fHipoteca, c: cHipoteca },
   { k: 'capacidad', g: 'prestamos', i: '🔑', t: '¿Cuánto me pueden prestar?', d: 'Vivienda máxima según ingresos y ahorro', f: fCapacidad, c: cCapacidad },
-  { k: 'prestamo', g: 'prestamos', i: '🏦', t: 'Amortizar uno de mis préstamos', d: 'Reducir plazo, cuota o invertir, con vuestro préstamo', f: fPrestamo, solo: true },
+  { k: 'prestamo', g: 'prestamos', i: '🏦', t: 'Amortizar uno de mis préstamos', d: 'Reducir plazo o cuota con vuestro préstamo: ahorro, gráfico y año a año', f: fPrestamo, solo: true },
   { k: 'amort', g: 'prestamos', i: '⚖️', t: 'Amortizar o invertir', d: 'Qué rinde más con un dinero extra', sim: 'amort' },
   { k: 'bola', g: 'prestamos', i: '❄️', t: 'Orden para pagar deudas', d: 'Avalancha frente a bola de nieve', f: fBola, c: cBola },
   { k: 'alquiler', g: 'prestamos', i: '🏘️', t: '¿Alquilar o comprar?', d: 'Patrimonio de cada opción a largo plazo', f: fAlquiler, c: cAlquiler },
@@ -217,6 +217,7 @@ function renderCalculadoras() {
   el.innerHTML = `<div class="section-head"><div>${volver}<h2 style="margin-top:8px">${C.i} ${esc(C.t)}</h2><div class="small muted">${esc(C.d)}</div></div>${C.f && !C.solo ? '<button class="btn sm ghost" data-action="calc-reset" title="Volver a los valores iniciales (vuestros datos)">↺ Valores iniciales</button>' : ''}</div>${cuerpo}
     <div class="small muted" style="margin-top:6px">Son estimaciones para decidir, no ofertas reales.</div>`;
   if (C.sim) recalcSim(); else if (!C.solo) recalcCalc();
+  if (C.k === 'prestamo' && typeof chartSimulador === 'function') chartSimulador();
 }
 function recalcCalc() {
   const C = calcDe(S.calc), box = document.getElementById('calc-res'); if (!C || !C.c || !box) return;
