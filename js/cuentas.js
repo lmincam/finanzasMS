@@ -119,7 +119,7 @@ function renderCuentas() {
         <button class="btn sm mf-orden" data-action="mf-orden" title="${S.movOrden === 'asc' ? 'Más antiguos primero · pulsa para ver los más recientes primero' : 'Más recientes primero · pulsa para ver los más antiguos primero'}" aria-label="${S.movOrden === 'asc' ? 'Orden: más antiguos primero' : 'Orden: más recientes primero'}">${S.movOrden === 'asc' ? '↑' : '↓'}</button></div></div>
       <div class="mov-filters">
         <div class="mf-mes"><button class="btn ghost" data-action="mf-mes-shift" data-d="-1" aria-label="Mes anterior" ${S.movFilter.mes ? '' : 'disabled'}>‹</button><button type="button" class="mpick" data-action="mf-mes-pick">${S.movFilter.mes ? ymLabel(S.movFilter.mes) + (mesNominaActivo() ? (r => `<small class="mf-rango">${r[1] ? `${fmtDate(r[0]).slice(0, 5)} – ${fmtDate(r[1]).slice(0, 5)}` : `desde el ${fmtDate(r[0]).slice(0, 5)}`}</small>`)(rangoMesMov(S.movFilter.mes)) : '') : 'Todos los meses'}</button><button class="btn ghost" data-action="mf-mes-shift" data-d="1" aria-label="Mes siguiente" ${S.movFilter.mes ? '' : 'disabled'}>›</button></div>
-        <select id="mf-cuenta">${accOpts(S.movFilter.cuenta, { empty: 'Todas las cuentas', soloActivas: false })}</select>
+        <select id="mf-cuenta">${opcionesCuentaMov(S.movFilter.cuenta)}</select>
         <select id="mf-tipo"><option value="">Todos los tipos</option>${Object.entries(TIPO_MOV).map(([k, l]) => `<option value="${k}" ${S.movFilter.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}<option value="raro" ${S.movFilter.tipo === 'raro' ? 'selected' : ''}>⚠ Cargos raros</option></select>
         <input class="q" id="mf-q" type="search" placeholder="Buscar concepto o #etiqueta…" value="${esc(S.movFilter.q)}">
       </div>
@@ -128,11 +128,22 @@ function renderCuentas() {
   renderImport();
   renderMovList();
 }
+/** Cuentas del día a día (corriente y efectivo): lo que se ve en Movimientos por defecto. Una transferencia a otra cuenta
+    (fondo de emergencia, anualidades, inversión…) sale solo una vez, «→ Fondo de emergencia», sin su pata de entrada en la otra cuenta. */
+const cuentasDiario = () => new Set(S.cuentas.filter(c => c.tipo === 'corriente' || c.tipo === 'efectivo').map(c => c.id));
+function opcionesCuentaMov(sel) {
+  const dd = S.cuentas.filter(c => c.tipo === 'corriente' || c.tipo === 'efectivo').sort(byOrden).map(c => c.nombre);
+  return `<option value="" ${!sel ? 'selected' : ''}>${dd.length ? `Día a día: ${esc(dd.join(' + '))}` : 'Todas las cuentas'}</option>` +
+    (dd.length ? `<option value="_todas" ${sel === '_todas' ? 'selected' : ''}>Todas las cuentas</option>` : '') + accOpts(sel, { soloActivas: false });
+}
 function filteredMovs() {
   const f = S.movFilter, q = normText(f.q);
   // Con un mes elegido se muestra su mes de nómina (de la nómina al día antes de la siguiente). Orden: lo más reciente arriba (o al revés con el botón ⇅)
   const asc = S.movOrden === 'asc', rango = f.mes ? rangoMesMov(f.mes) : null;
-  return S.movimientos.filter(m => (!rango || (m.fecha >= rango[0] && (!rango[1] || m.fecha <= rango[1]))) && (!f.cuenta || m.cuenta_id === f.cuenta) && (!f.tipo || (f.tipo === 'raro' ? esRaro(m) : m.tipo === f.tipo)) &&
+  // Sin cuenta elegida: solo las del día a día (los cargos raros se buscan en todas, para no esconder un duplicado)
+  const dd = !f.cuenta && f.tipo !== 'raro' ? cuentasDiario() : null;
+  const enCuentaMov = m => f.cuenta && f.cuenta !== '_todas' ? m.cuenta_id === f.cuenta : !dd || !dd.size || dd.has(m.cuenta_id);
+  return S.movimientos.filter(m => (!rango || (m.fecha >= rango[0] && (!rango[1] || m.fecha <= rango[1]))) && enCuentaMov(m) && (!f.tipo || (f.tipo === 'raro' ? esRaro(m) : m.tipo === f.tipo)) &&
     (!q || normText(`${m.concepto} ${m.notas || ''} ${etiquetasDe(m).map(t => '#' + t).join(' ')}${esRaro(m) ? ' raro' : ''}`).includes(q)))
     .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.tipo === 'ingreso') !== (b.tipo === 'ingreso') ? (a.tipo === 'ingreso' ? -1 : 1) : String(a.created_at).localeCompare(String(b.created_at))) * (asc ? 1 : -1));
 }

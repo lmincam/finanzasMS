@@ -440,7 +440,7 @@ def test_vencimientos_y_calendario_ics(app):
     a.page.click('.modal button[type="submit"]'); a.page.wait_for_timeout(400)
     assert 'Fin permanencia fibra' in a.texto('#tab-vencimientos')
     ics = a.ev("vencimientosICS()")
-    assert ics.startswith('BEGIN:VCALENDAR') and 'Fin permanencia fibra' in ics and 'TRIGGER:-P30D' in ics and ics.count('BEGIN:VEVENT') >= 3
+    assert ics.startswith('BEGIN:VCALENDAR') and 'Fin permanencia fibra' in ics and 'TRIGGER:-P30D' in ics and ics.count('BEGIN:VEVENT') >= 2   # la ITV de prueba (30/11/2026) ya ha pasado
 
 
 def test_fondo_de_emergencia_en_inicio(app):
@@ -686,3 +686,21 @@ def test_presupuesto_bimensual(app):
     r = a.ev("""(() => { const ms = periodMonths(), st = periodStats(ms), rows = budgetRows(st.movs.filter(m => m.tipo === 'gasto'), 1, ms);
       return buildAlertas(ms, st, Calc.patrimonio(), rows).map(x => x.t).filter(t => t.includes('Pienso')); })()""")
     assert len(r) == 1 and 'bimensual' in r[0], r
+
+
+def test_movimientos_solo_cuentas_dia_a_dia(app):
+    """Movimientos, por defecto: solo Principal y Efectivo. 100 € de la Principal al Fondo de emergencia sale una vez (−100 → Fondo)."""
+    a = app
+    a.ev("""(async () => { const ym = periodMonths()[0], f = rangoCiclo(ym).ini;
+      await guardarMovimiento({ tipo: 'transferencia', fecha: f, concepto: 'Al fondo', importe: -100, cuenta_id: 'a', cuenta_contraria_id: 'b', subtipo_transferencia: 'ahorro' }); })()""")
+    a.page.wait_for_timeout(400)
+    assert a.ev("S.movimientos.filter(m => m.concepto === 'Al fondo').length") == 2      # en la base siguen las dos patas
+    a.ir('cuentas')
+    assert a.page.input_value('#mf-cuenta') == '' and 'Día a día' in a.page.locator('#mf-cuenta option').first.inner_text()
+    filas = a.ev("filteredMovs().filter(m => m.concepto === 'Al fondo').map(m => [m.cuenta_id, m.importe])")
+    assert filas == [['a', -100]], filas
+    assert a.ev("filteredMovs().every(m => m.cuenta_id === 'a' || m.cuenta_id === 'c')")
+    a.page.select_option('#mf-cuenta', '_todas'); a.page.wait_for_timeout(150)
+    assert len(a.ev("filteredMovs().filter(m => m.concepto === 'Al fondo')")) == 2
+    a.page.select_option('#mf-cuenta', 'b'); a.page.wait_for_timeout(150)
+    assert a.ev("filteredMovs().filter(m => m.concepto === 'Al fondo').map(m => m.importe)") == [100]

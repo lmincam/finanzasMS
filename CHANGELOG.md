@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.52.1 — 02/12/2026
+- Movimientos: por defecto solo se ven las cuentas del día a día (Principal y Efectivo). Una transferencia de la Principal al fondo de emergencia, anualidades o inversión sale una sola vez («−100 € → Fondo de emergencia»), sin la entrada de +100 € en la otra cuenta. En el selector de cuentas puedes elegir «Todas las cuentas» o una concreta para verlas. Los cargos raros se siguen buscando en todas.
+
 ## 5.52.0 — 01/12/2026
 - Presupuestos cada N meses: en 🏷️ Categorías, «El pago es…» admite ahora Bimensual, Trimestral y Semestral además de Mensual y Anual. Pones lo que cuesta cada vez (p. ej. pienso, 60 € cada 2 meses) y la app compara lo gastado en los últimos 2 meses con esos 60 €: el mes que compras el saco ya no salta «presupuesto superado» ni el aviso de gasto disparado. Solo avisa si en esos meses te pasas. En Presupuesto vs. gastado sale con la etiqueta «bimensual» y los meses que abarca.
 
