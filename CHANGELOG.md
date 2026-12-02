@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.55.0 — 02/12/2026
+- Aportaciones actualizadas con el IPC. En cada aportación periódica que elijas se activa con «Actualizar con el IPC», en la tarjeta Aportación mensual de la cuenta o con la casilla del formulario del plan.
+  - Cada enero, en cuanto el INE publica la inflación de diciembre, sale un aviso en Inicio y en la cuenta con el nuevo importe, por ejemplo «100,00 € → 102,90 €/mes». Eliges «Aplicar» o «Este año no».
+  - El primer año se aplica en proporción a los meses que lleva el plan: uno que empezó en octubre sube 3/12 del IPC.
+  - Al aplicarlo solo cambia el importe de las próximas aportaciones; las ya registradas no se tocan.
+  - Queda un registro de cambios por año: IPC, importe antes, importe después y fecha.
+
 ## 5.54.0 — 02/12/2026
 - Inversiones rediseñadas.
   - Cabecera: el valor total y la variación del último día, una barra con qué parte es lo invertido y qué parte la ganancia, y cuatro cifras alineadas en recuadros (invertido, ganancia, TIR y aportación mensual).

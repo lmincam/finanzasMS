@@ -1997,3 +1997,20 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .iv-lg{display:none}
   .iv-back{min-width:36px;font-size:18px;padding:4px 10px}
 }
+
+/* ===== v5.55.0 · Aportaciones actualizadas con el IPC ===== */
+.ipa{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);display:flex;flex-direction:column;gap:6px}
+.ipa-off{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--slate)}
+.ipa-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ipa-s{font-size:12.5px;color:var(--muted);line-height:1.4}
+.ipa-p{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--amber,#f59e0b);font-size:13px}
+.ipa-n{font-size:15px;font-variant-numeric:tabular-nums}.ipa-n .pos{color:var(--green)}.ipa-n .neg{color:var(--red)}
+.ipa-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.ipa-hist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin-top:4px}
+.ipa-tr{display:grid;grid-template-columns:48px minmax(0,1fr) 78px 82px 78px;gap:6px;padding:6px 10px;font-size:12.5px;font-variant-numeric:tabular-nums;align-items:center}
+.ipa-tr+.ipa-tr{border-top:1px solid var(--line)}
+.ipa-tr>span:nth-child(n+3){text-align:right}
+.ipa-tr small{color:var(--muted)}.ipa-tr.no{color:var(--muted)}
+.ipa-th{background:var(--card2);font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.ipa-tag{font-weight:600}.ipa-tag.pend{color:var(--amber-ink,#b45309)}
+@media (max-width:640px){ .ipa-tr{grid-template-columns:40px minmax(0,1fr) 70px 74px;font-size:12px} .ipa-tr>span:nth-child(5){display:none} }

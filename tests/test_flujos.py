@@ -729,3 +729,27 @@ def test_transferencia_importada_al_fondo_cuenta_como_ahorro(app):
       await guardarMovimiento({ tipo: 'transferencia', fecha: f, concepto: 'Traspaso banco', importe: -250, cuenta_id: 'a', cuenta_contraria_id: 'b', subtipo_transferencia: 'liquidez' });
       const st = periodStats(ms); return [round2(st.aport.ahorro - antes), st.aport.liquidez]; })()""")
     assert r[0] == 250, r
+
+
+def test_aportacion_actualizada_con_ipc(app):
+    """Plan de 100 €/mes desde octubre de 2026 con «subir con el IPC»: al publicarse el IPC de diciembre (2,9 %)
+    se propone 3/12 de esa subida el primer año; al aplicarla cambia el plan y queda en el registro."""
+    a = app
+    a.ev("S.ajustesRows = (S.ajustesRows || []).filter(r => r.clave !== 'ipc').concat([{ clave: 'ipc', valor: { series: { general: { '2026-11': 3.1 } } } }])")
+    a.ir('inversiones'); a.ev("Actions['inv-open']({dataset:{id:'d'}})"); a.page.wait_for_timeout(200)
+    a.page.click('[data-action="ipa-on"]'); a.page.wait_for_timeout(300)
+    t = a.texto('#tab-inversiones')
+    assert 'Actualizada con el IPC' in t and 'enero de 2027' in t and '3/12' in t
+    assert a.ev("planesIpcPendientes().length") == 0                      # el IPC de diciembre aún no está
+    a.ev("S.ajustesRows.find(r => r.clave === 'ipc').valor.series.general['2026-12'] = 2.9; render()"); a.page.wait_for_timeout(200)
+    r = a.ev("revisionIpc(S.aportaciones_periodicas[0])")
+    assert r['pendiente'] and r['despues'] == 100.73, r
+    al = a.ev("buildAlertas(periodMonths(), periodStats(periodMonths()), Calc.patrimonio(), []).filter(x => x.ic === '📈').map(x => x.t)")
+    assert len(al) == 1
+    a.page.click('#tab-inversiones [data-action="ipa-aplicar"]'); a.page.wait_for_timeout(400)
+    assert a.ev("S.aportaciones_periodicas[0].importe") == 100.73
+    assert a.ev("ipcAportDe('ap1').hist.length") == 1 and a.ev("planesIpcPendientes().length") == 0
+    assert '100,73' in a.texto('.ipa-hist')
+    # El formulario del plan muestra la casilla marcada
+    a.ev("Actions['ap-edit']({dataset:{id:'ap1'}})"); a.page.wait_for_timeout(200)
+    assert a.page.is_checked('.modal [name="ipc"]')

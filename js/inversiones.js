@@ -192,7 +192,7 @@ function renderInversiones() {
           <div><span>Rentabilidad</span><b class="${x.plus >= 0 ? 'pos' : 'neg'}">${x.aportado > 0 ? pctSig(x.plus / x.aportado) : '—'}</b></div>
         </div>
         ${P.ps.length ? `<div class="iv-cta-p">${P.ps.map(p => `<span><i style="background:${col(p)}"></i>${esc(p.nombre)}</span>`).join('')}</div>` : ''}
-        ${am ? `<div class="iv-cta-f">🔁 <b>${fmtEUR(am, 0)}/mes</b>${plan ? ` · próxima ${fmtDate(proximaAportacion(plan))}` : ''}</div>` : ''}
+        ${am ? `<div class="iv-cta-f">🔁 <b>${fmtEUR(am, 0)}/mes</b>${plan ? ` · próxima ${fmtDate(proximaAportacion(plan))}` : ''}${plan && typeof ipcAportDe === 'function' && (ipcAportDe(plan.id) || {}).on ? ` · <span class="ipa-tag${revisionIpc(plan) && revisionIpc(plan).pendiente ? ' pend' : ''}">📈 IPC${revisionIpc(plan) && revisionIpc(plan).pendiente ? ': revisar' : ''}</span>` : ''}</div>` : ''}
       </div>`; }).join('') || '<div class="card empty">No tienes cuentas de inversión.</div>'}</div>
 
     <div class="iv-grid2">
@@ -309,6 +309,7 @@ function renderInversionDetalle(c) {
           ${A && P.ps.some(p => p.auto) ? `<div class="iv-tabla"><div class="iv-tr iv-th"><span class="n">Producto</span><span>Reparto</span><span>Importe</span><span>Compra ≈</span></div>
             ${P.ps.filter(p => p.auto && p.auto.peso > 0).map(p => `<div class="iv-tr"><span class="n"><i style="background:${col(p)}"></i>${esc(p.nombre)}</span><span>${fmtPct(p.auto.peso, 1)}</span><span>${fmtEUR(num(plan.importe) * p.auto.peso)}</span><span><b>${fmtNum(num(plan.importe) * p.auto.peso / p.auto.precio, 4)}</b> part.</span></div>`).join('')}</div>
             <div class="iv-nota">Cada mes se registra sola la transferencia y se compran participaciones con este reparto, al precio del día en que entra el dinero.</div>` : ''}
+          ${typeof bloqueIpcAport === 'function' ? bloqueIpcAport(plan) : ''}
           ${listaAportPeriodicas(planes, false)}`
         : (S.v4 ? '<div class="empty">Programa tu aportación mensual: se registrará sola cada mes y comprará participaciones según el reparto de cada producto.</div>' : bannerV4())}
       </div>
@@ -444,7 +445,7 @@ Object.assign(Actions, {
   'pos-del': async el => { const p = S.posiciones.find(x => x.id === el.dataset.id); if (!(await confirmDlg(`¿Quitar <b>${esc(p.nombre)}</b> de la cuenta?`, 'Quitar'))) return; await withSaving(null, async () => { await DB.remove('posiciones', p.id); await reloadTable('posiciones'); }, 'Producto quitado'); render(); },
   'ap-new': el => { const def = S.cuentas.find(c => c.tipo === 'corriente' && c.activa !== false);
     openForm({ title: `Programar aportación periódica · ${cuentaById(el.dataset.id).nombre}`, fields: FIELDS_AP, values: { dia_mes: 1, desde: todayISO(), activo: true, cuenta_origen_id: def && def.id }, onSubmit: v => guardarAportPeriodica(el.dataset.id, null, v) }); },
-  'ap-edit': el => { const p = S.aportaciones_periodicas.find(x => x.id === el.dataset.id); openForm({ title: 'Editar aportación periódica', fields: FIELDS_AP, values: p,
+  'ap-edit': el => { const p = S.aportaciones_periodicas.find(x => x.id === el.dataset.id); openForm({ title: 'Editar aportación periódica', fields: FIELDS_AP, values: { ...p, ipc: typeof ipcAportDe === 'function' && !!(ipcAportDe(p.id) || {}).on },
     intro: '<p class="small muted">Los cambios se aplican a las aportaciones futuras; las ya registradas no se modifican.</p>', onSubmit: v => guardarAportPeriodica(p.cuenta_id, p.id, v) }); },
   'ap-del': async el => {
     if (!(await confirmDlg('¿Eliminar esta aportación periódica?<br><span class="small">Las aportaciones ya registradas se conservan como movimientos.</span>', 'Eliminar'))) return;
