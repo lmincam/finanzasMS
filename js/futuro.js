@@ -80,7 +80,7 @@ function calcularFIRE(sup = supuestos()) {
   const esc = { P: anios(sup.rentP), M: anios(sup.rentM), O: anios(sup.rentO) };
   return { gasto, objetivo, objetivoPension, pensionAnual, capital, aport0, edadHoy, esc, progreso: objetivo ? capital / objetivo : 0,
     mas100: anios(sup.rentM, aport0 + 100), mas1: anios(sup.rentM + 1), menos1: anios(sup.rentM - 1),
-    conPension: pensionAnual ? anios(sup.rentM, aport0, objetivoPension) : null };
+    conPension: pensionAnual ? anios(sup.rentM, aport0, objetivoPension) : null, conAporte: extra => anios(sup.rentM, aport0 + extra) };
 }
 
 /* =====================================================================
@@ -94,50 +94,57 @@ function renderFuturo() {
   const anioTxt = a => a === null ? 'más de 60 años' : a === 0 ? '¡ya!' : `${fmtNum(a, 1)} años (${+todayISO().slice(0, 4) + Math.ceil(a)}${edad(a)})`;
   const hitos = [];
   const finDeuda = S.deudas.filter(d => d.activa !== false).map(d => deudaInfo(d).fin).filter(Boolean).sort().pop();
-  if (finDeuda) hitos.push(['🏦', 'Sin deudas', ymLabel(finDeuda)]);
-  for (const [meta, txt] of [100000, 250000, 500000].map(x => [x, `${fmtEUR(x, 0)} invertidos`])) { const r = ME.find(x => x.inversiones >= meta); if (r && r.t > 0 && Calc.patrimonio().inversiones < meta) hitos.push(['📈', txt, `${r.anio}${edad(r.t)}`]); }
-  for (const [meta, txt] of [[500000, 'Patrimonio neto de 500.000 €'], [1000000, 'Patrimonio neto de 1 millón']]) { const r = ME.find(x => v(x) >= meta); if (r && r.t > 0) hitos.push(['🏆', txt + (real ? ' (euros de hoy)' : ''), `${r.anio}${edad(r.t)}`]); }
+  const defl = r => real ? Math.pow(1 + sup.inflacion / 100, r.t) : 1;
+  if (finDeuda) hitos.push(['bank', 'Sin deudas', ymLabel(finDeuda), +finDeuda.slice(0, 4)]);
+  for (const meta of [100000, 250000, 500000]) { const r = ME.find(x => x.inversiones / defl(x) >= meta); if (r && r.t > 0 && Calc.patrimonio().inversiones < meta) hitos.push(['chart', `${fmtEUR(meta, 0)} invertidos`, `${r.anio}${edad(r.t)}`, r.anio]); }
+  for (const [meta, txt] of [[500000, 'Patrimonio neto de 500.000 €'], [1000000, 'Patrimonio neto de 1 millón']]) { const r = ME.find(x => v(x) >= meta); if (r && r.t > 0) hitos.push(['flag', txt, `${r.anio}${edad(r.t)}`, r.anio]); }
+  if (F.objetivo && F.esc.M) hitos.push(['target', 'Podríais vivir de rentas', `${+todayISO().slice(0, 4) + Math.ceil(F.esc.M)}${edad(F.esc.M)}`, +todayISO().slice(0, 4) + Math.ceil(F.esc.M)]);
+  hitos.sort((a, b) => a[3] - b[3]);
+  // Lo que ahorráis y no invertís: la proyección no lo cuenta (se queda en las cuentas sin rentar)
+  const h12 = mediaHistorica(mesActual(), 6), sobra = h12 ? Math.max(0, h12.ahorro - F.aport0) : 0;
+  const mitad = Math.round(sobra / 2 / 50) * 50, conMitad = F.objetivo && mitad >= 50 ? F.conAporte(mitad) : null;
   const tabla = ME.filter(r => r.t % 5 === 0 || r.t === ME.length - 1);
 
   el.innerHTML = `
     <div class="section-head"><div><h2>Proyección a largo plazo</h2><div class="sub">Hacia dónde va tu patrimonio si sigues como hasta ahora</div></div>
       <div class="btn-row"><div class="seg"><button data-action="proy-real" data-v="1" class="${real ? 'active' : ''}">Euros de hoy</button><button data-action="proy-real" data-v="0" class="${!real ? 'active' : ''}">Nominal</button></div>
-        <button class="btn" data-action="proy-sup">⚙ Supuestos</button></div></div>
+        <button class="btn" data-action="proy-sup">${icono('sliders', 'i-s')} Supuestos</button></div></div>
     <div class="sup-chips"><span class="chip">Aportas <b>${fmtEUR(F.aport0, 0)}/mes</b>${sup.crecAport ? ` · +${fmtNum(sup.crecAport, 1)} %/año` : ''}</span>${sup.invertirCuota ? '<span class="chip">+ cuotas de préstamos al terminar</span>' : ''}<span class="chip">Rentabilidad <b>${fmtNum(sup.rentP, 1)} / ${fmtNum(sup.rentM, 1)} / ${fmtNum(sup.rentO, 1)} %</b></span><span class="chip">Vivienda <b>+${fmtNum(sup.revVivienda, 1)} %</b>/año</span><span class="chip">Vehículos <b>−${fmtNum(sup.depVeh, 0)} %</b>/año</span><span class="chip">Inflación <b>${fmtNum(sup.inflacion, 1)} %</b></span></div>
-    <div class="kpis">
-      ${kpi('Patrimonio neto hoy', fmtEUR(ME[0].neto, 0), `Invertible: ${fmtEUR(F.capital, 0)}`, 'navy')}
-      ${kpi(`En ${sup.anios} años (escenario medio)`, fmtEUR(v(ult), 0), `${real ? 'En euros de hoy' : 'Nominal'} · rango ${fmtEUR(v(PR[PR.length - 1]), 0)} – ${fmtEUR(v(OP[OP.length - 1]), 0)}`, 'pos')}
-      ${kpi('Camino a vivir de rentas', fmtPct(Math.min(1, F.progreso), 0), F.objetivo ? `Tienes ${fmtEUR(F.capital, 0)} de ${fmtEUR(F.objetivo, 0)}` : 'Necesito tus gastos medios', F.progreso >= 1 ? 'pos' : '')}
-      ${kpi('La alcanzarías en', F.esc.M === null ? '—' : F.esc.M === 0 ? '¡Ya!' : `${fmtNum(F.esc.M, 1)} años`, F.esc.M ? `${+todayISO().slice(0, 4) + Math.ceil(F.esc.M)}${edad(F.esc.M)} · escenario medio` : '')}
+    <div class="iv-stats dl-tot fu-stats">
+      <div><span>Patrimonio neto hoy</span><b>${fmtEUR(ME[0].neto, 0)}</b><small>${fmtEUR(F.capital, 0)} pueden dar rentas</small></div>
+      <div><span>En ${sup.anios} años</span><b class="pos">${fmtEUR(v(ult), 0)}</b><small>escenario medio${real ? ', euros de hoy' : ''} · entre ${fmtEUR(v(PR[PR.length - 1]), 0)} y ${fmtEUR(v(OP[OP.length - 1]), 0)}</small></div>
+      <div><span>Camino a vivir de rentas</span><b class="${F.progreso >= 1 ? 'pos' : ''}">${F.objetivo ? fmtPct(Math.min(1, F.progreso), 1) : '—'}</b><small>${F.objetivo ? `${fmtEUR(F.capital, 0)} de ${fmtEUR(F.objetivo, 0)}` : 'necesito vuestros gastos medios'}</small></div>
+      <div><span>Lo alcanzaríais en</span><b>${F.esc.M === null ? '—' : F.esc.M === 0 ? '¡Ya!' : `${fmtNum(F.esc.M, 1)} años`}</b><small>${F.esc.M ? `${+todayISO().slice(0, 4) + Math.ceil(F.esc.M)}${edad(F.esc.M)} · escenario medio` : F.objetivo ? 'más de 60 años al ritmo actual' : ''}</small></div>
     </div>
+    ${sobra >= 100 ? `<div class="banner blue fu-sobra">${icono('info', 'i-s')}<div>En los últimos 6 meses habéis ahorrado <b>${fmtEUR(h12.ahorro, 0)}/mes</b>, pero la proyección solo cuenta los <b>${fmtEUR(F.aport0, 0)}/mes</b> que invertís: el resto (${fmtEUR(sobra, 0)}/mes) se queda en las cuentas y aquí no se proyecta${conMitad !== null && F.esc.M ? `. Invirtiendo ${fmtEUR(mitad, 0)}/mes más, viviríais de rentas en <b>${fmtNum(conMitad, 1)} años</b> en lugar de ${fmtNum(F.esc.M, 1)}` : ''}.</div><button class="btn sm" data-action="proy-sup">Cambiar</button></div>` : ''}
     <div class="card"><div class="card-head"><h3>Patrimonio neto proyectado</h3><span class="sub">${real ? 'En euros de hoy (descontada la inflación)' : 'Nominal'}</span></div><div class="chart-box"><canvas id="ch-proy"></canvas></div></div>
     <div class="grid-2">
       <div class="card"><div class="card-head"><h3>Vivir de tus inversiones</h3><span class="sub">Regla del ${fmtNum(sup.tasaRetiro, 1)} %</span></div>
         ${F.objetivo ? `<div class="metrics">
           ${metric('Gasto anual de referencia', fmtEUR(F.gasto, 0), '')}${metric(`Capital necesario`, fmtEUR(F.objetivo, 0))}
-          ${metric('Capital invertible hoy', fmtEUR(F.capital, 0))}${metric('Te falta', fmtEUR(Math.max(0, F.objetivo - F.capital), 0), 'neg')}
+          ${metric('Capital que da rentas hoy', fmtEUR(F.capital, 0))}${metric('Te falta', fmtEUR(Math.max(0, F.objetivo - F.capital), 0), 'neg')}
         </div>
-        <div style="margin:12px 0 4px" class="small muted">Progreso ${fmtPct(Math.min(1, F.progreso), 1)}</div>${pctBar(F.progreso, 'navy')}
-        <details class="mas-det"><summary>Escenarios, pensión y qué lo acelera</summary>
+        <p class="small muted fu-nota">${sup.gastoAnual ? 'Gasto anual indicado en Supuestos' : 'Gasto: media de los últimos 6 meses × 12, sin la parte de capital de los préstamos'}. Capital: inversiones (${fmtEUR(Calc.patrimonio().inversiones, 0)}) + cuentas de ahorro (${fmtEUR(Calc.patrimonio().reserva, 0)}); la vivienda y los vehículos no dan rentas. Con la regla del ${fmtNum(sup.tasaRetiro, 1)} %, cada año se podría retirar ese porcentaje sin agotar el capital.</p>
+        <details class="mas-det" open><summary>Escenarios, pensión y qué lo acelera</summary>
         <table class="tbl" style="margin-top:12px"><thead><tr><th>Escenario</th><th class="right">Rentab.</th><th class="right">La alcanzarías en</th></tr></thead><tbody>
           <tr><td>Prudente</td><td class="right">${fmtNum(sup.rentP, 1)} %</td><td class="right">${anioTxt(F.esc.P)}</td></tr>
           <tr class="root"><td>Medio</td><td class="right">${fmtNum(sup.rentM, 1)} %</td><td class="right">${anioTxt(F.esc.M)}</td></tr>
           <tr><td>Optimista</td><td class="right">${fmtNum(sup.rentO, 1)} %</td><td class="right">${anioTxt(F.esc.O)}</td></tr>
         </tbody></table>
-        ${F.pensionAnual ? `<div class="banner blue" style="margin-top:12px">${F.objetivoPension <= 0 ? `Con una pensión de ${fmtEUR(sup.pension, 0)}/mes (14 pagas), a partir de los ${sup.edadPension} años <b>la pensión cubriría todo tu gasto de referencia</b>: el capital que acumules sería un extra o una herencia, y lo que necesitas es poder vivir hasta entonces.` : `Con una pensión de ${fmtEUR(sup.pension, 0)}/mes (14 pagas), a partir de los ${sup.edadPension} años solo necesitarías <b>${fmtEUR(F.objetivoPension, 0)}</b> de capital${F.conPension !== null ? `, que reunirías en <b>${anioTxt(F.conPension)}</b>` : ''}.`}</div>` : '<p class="small muted">Puedes indicar en ⚙ Supuestos tu pensión pública estimada para ver cuánto capital necesitarías al jubilarte.</p>'}
+        ${F.pensionAnual ? `<div class="banner blue" style="margin-top:12px">${F.objetivoPension <= 0 ? `Con una pensión de ${fmtEUR(sup.pension, 0)}/mes (14 pagas), a partir de los ${sup.edadPension} años <b>la pensión cubriría todo tu gasto de referencia</b>: el capital que acumules sería un extra o una herencia, y lo que necesitas es poder vivir hasta entonces.` : `Con una pensión de ${fmtEUR(sup.pension, 0)}/mes (14 pagas), a partir de los ${sup.edadPension} años solo necesitarías <b>${fmtEUR(F.objetivoPension, 0)}</b> de capital${F.conPension !== null ? `, que reunirías en <b>${anioTxt(F.conPension)}</b>` : ''}.`}</div>` : '<p class="small muted">Puedes indicar en Supuestos tu pensión pública estimada para ver cuánto capital necesitarías al jubilarte.</p>'}
         <div class="sub-title">¿Qué lo acelera?</div>
         <ul class="small" style="margin:0;padding-left:18px;line-height:1.7">
-          ${F.esc.M && F.mas100 !== null ? `<li>Aportar <b>100 €/mes más</b>: la adelantas <b>${fmtNum(F.esc.M - F.mas100, 1)} años</b>.</li>` : ''}
+          ${F.esc.M && F.mas100 !== null ? `<li>Aportar <b>${fmtEUR(100, 0)}/mes más</b>: la adelantas <b>${fmtNum(F.esc.M - F.mas100, 1)} años</b>.</li>` : ''}
           ${F.esc.M && F.mas1 !== null ? `<li><b>1 punto más</b> de rentabilidad (comisiones más bajas, más renta variable): <b>${fmtNum(F.esc.M - F.mas1, 1)} años</b> antes.</li>` : ''}
           ${F.esc.M && F.menos1 !== null ? `<li>Con <b>1 punto menos</b>, se retrasa <b>${fmtNum(F.menos1 - F.esc.M, 1)} años</b>: vigila las comisiones de tus fondos.</li>` : ''}
-          <li>Gastar <b>100 €/mes menos</b> reduce el capital necesario en <b>${fmtEUR(1200 / (sup.tasaRetiro / 100), 0)}</b>.</li>
-        </ul></details>` : '<div class="empty">Importa unos meses de movimientos (o indica tu gasto anual en ⚙ Supuestos) para calcularla.</div>'}
+          <li>Gastar <b>${fmtEUR(100, 0)}/mes menos</b> reduce el capital necesario en <b>${fmtEUR(1200 / (sup.tasaRetiro / 100), 0)}</b>.</li>
+        </ul></details>` : '<div class="empty">Importa unos meses de movimientos (o indica tu gasto anual en Supuestos) para calcularla.</div>'}
       </div>
-      <div class="card"><div class="card-head"><h3>Hitos previstos</h3><span class="sub">Escenario medio</span></div>
-        ${hitos.length ? `<div class="top-list">${hitos.map(([i, t, c]) => `<div class="it"><div class="c">${i} ${esc(t)}</div><div><b>${esc(c)}</b></div></div>`).join('')}</div>` : '<div class="empty">—</div>'}
-        <div class="sub-title">Cada 5 años (escenario medio${real ? ', euros de hoy' : ''})</div>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Año</th><th class="right">Invertido</th><th class="right">Inmuebles</th><th class="right">Deudas</th><th class="right">Neto</th></tr></thead><tbody>
-          ${tabla.map(r => { const d = real ? Math.pow(1 + sup.inflacion / 100, r.t) : 1; return `<tr><td>${r.anio}${F.edadHoy !== null ? ` <span class="small muted">(${F.edadHoy + r.t})</span>` : ''}</td><td class="right num">${fmtEUR(r.inversiones / d, 0)}</td><td class="right num">${fmtEUR(r.inmuebles / d, 0)}</td><td class="right num neg">${fmtEUR(r.deudas / d, 0)}</td><td class="right num"><b>${fmtEUR(v(r), 0)}</b></td></tr>`; }).join('')}
+      <div class="card"><div class="card-head"><h3>Hitos previstos</h3><span class="sub">Escenario medio${real ? ', euros de hoy' : ''}</span></div>
+        ${hitos.length ? `<div class="top-list fu-hitos">${hitos.map(([i, t, c]) => `<div class="it"><div class="c">${icono(i, 'i-s')} ${esc(t)}</div><div><b>${esc(c)}</b></div></div>`).join('')}</div>` : '<div class="empty">—</div>'}
+        <div class="sub-title">Cada 5 años<span class="fk-s small muted"> · en miles de €</span></div>
+        <div class="tbl-wrap tbl-scroll"><table class="tbl tbl-nowrap fu-tabla"><thead><tr><th>Año</th><th class="right">Inversiones</th><th class="right">Vivienda</th><th class="right" title="Cuentas y vehículos">Otros</th><th class="right">Deudas</th><th class="right">Neto</th></tr></thead><tbody>
+          ${tabla.map(r => { const d = defl(r), kc = x => `<span class="fk-l">${fmtEUR(x, 0)}</span><span class="fk-s">${fmtNum(x / 1000, 0)}k</span>`; return `<tr><td>${r.anio}${F.edadHoy !== null ? ` <span class="small muted">(${F.edadHoy + r.t})</span>` : ''}</td><td class="right num">${kc(r.inversiones / d)}</td><td class="right num">${kc(r.inmuebles / d)}</td><td class="right num">${kc((r.liquidez + r.vehiculos) / d)}</td><td class="right num neg">${r.deudas > 0 ? '−' + kc(r.deudas / d) : '—'}</td><td class="right num"><b>${kc(v(r))}</b></td></tr>`; }).join('')}
         </tbody></table></div></div>
     </div>`;
 

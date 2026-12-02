@@ -34,6 +34,11 @@ function metaInfo(m) {
   else if (necesariaMes !== null) estado = ritmo >= necesariaMes * 0.95 ? 'en_camino' : 'retrasada';
   return { obj, ahorrado, restante, pct, conseguida, mesesRest, necesariaMes, ritmo, fechaEstimada, estado, cta };
 }
+/** Objetivo del fondo de emergencia: el mismo que en Inicio (gastos esenciales × meses elegidos). */
+function objetivoFondo() {
+  if (typeof fondoEmergencia === 'function') { const F = fondoEmergencia(); if (F.esencialMes > 0) return { meses: F.objetivo, mes: F.esencialMes, total: F.objetivo * F.esencialMes, txt: 'gastos esenciales' }; }
+  const gm = gastoMensualMedio(), meses = num(S.ajustes.fondo_meses) || 6; return gm ? { meses, mes: gm, total: gm * meses, txt: 'salidas de caja' } : null;
+}
 const ESTADO_META = { conseguida: ['green', '✅ Conseguida'], en_camino: ['green', 'En camino'], retrasada: ['amber', 'Vas por detrás'], vencida: ['red', 'Fecha superada'], sin_fecha: ['', 'Sin fecha objetivo'] };
 
 function renderMetasSection() {
@@ -43,15 +48,15 @@ function renderMetasSection() {
   const totObj = sum(act, o => o.x.obj), totAh = sum(act, o => o.x.ahorrado), totNec = sum(act, o => o.x.necesariaMes || 0);
   const h = mediaHistorica(mesActual(), 6), ahorroMedio = h ? h.ahorro : null;
   const hayFondo = S.metas.some(m => m.modo === 'cuenta' && cuentaById(m.cuenta_id) && cuentaById(m.cuenta_id).tipo === 'ahorro');
-  const fondo = S.cuentas.find(c => c.tipo === 'ahorro' && c.activa !== false), gm = gastoMensualMedio();
+  const fondo = S.cuentas.find(c => c.tipo === 'ahorro' && c.activa !== false), OF = objetivoFondo();
   return `
-    <div class="section-head" style="margin-top:28px"><div><h2>Metas de ahorro</h2><div class="sub">Lo que estás apartando y si llegas a tiempo</div></div>
+    <div class="section-head mt-sec"><div><h2>Metas de ahorro</h2><div class="sub">Lo que estás apartando y si llegas a tiempo</div></div>
       <div class="btn-row">${!hayFondo && fondo ? `<button class="btn sm" data-action="meta-fondo">+ Fondo de emergencia</button>` : ''}<button class="btn sm" data-action="meta-new">+ Meta</button></div></div>
-    ${act.length ? `<div class="kpis">
-      ${kpi('Metas activas', fmtNum(act.length, 0), `${infos.length - act.length} conseguida(s)`, 'navy')}
-      ${kpi('Ahorrado para metas', fmtEUR(totAh, 0), `de ${fmtEUR(totObj, 0)} (${fmtPct(totObj ? totAh / totObj : 0, 0)})`, 'pos')}
-      ${kpi('Necesitas apartar', fmtEUR(totNec) + '/mes', 'Para llegar a tiempo a todas', totNec > (ahorroMedio || Infinity) ? 'neg' : '')}
-      ${kpi('Tu ahorro medio', ahorroMedio !== null ? fmtEUR(ahorroMedio) + '/mes' : '—', ahorroMedio !== null ? (totNec > ahorroMedio ? `<b class="neg">No llega</b>: faltan ${fmtEUR(totNec - ahorroMedio)}/mes` : `<b class="pos">Llega</b>: te sobran ${fmtEUR(ahorroMedio - totNec)}/mes`) : 'Últimos 6 meses', totNec > (ahorroMedio || Infinity) ? 'warn' : 'pos')}
+    ${act.length ? `<div class="iv-stats dl-tot">
+      <div><span>Metas activas</span><b>${act.length}</b><small>${infos.length - act.length ? `${infos.length - act.length} ya conseguida${infos.length - act.length === 1 ? '' : 's'}` : 'ninguna conseguida aún'}</small></div>
+      <div><span>Ahorrado para ellas</span><b class="pos">${fmtEUR(totAh, 0)}</b><small>de ${fmtEUR(totObj, 0)} · ${fmtPct(totObj ? totAh / totObj : 0, 0)}</small></div>
+      <div><span>Apartar al mes</span><b>${fmtEUR(totNec, 0)}</b><small>para llegar a tiempo a todas</small></div>
+      <div><span>Vuestro ahorro medio</span><b class="${ahorroMedio === null ? 'muted' : totNec > ahorroMedio ? 'neg' : 'pos'}">${ahorroMedio !== null ? fmtEUR(ahorroMedio, 0) : '—'}</b><small>${ahorroMedio !== null ? (totNec > ahorroMedio ? `no llega: faltan ${fmtEUR(totNec - ahorroMedio, 0)}/mes` : `llega: sobran ${fmtEUR(ahorroMedio - totNec, 0)}/mes`) : 'últimos 6 meses'}</small></div>
     </div>` : ''}
     <div class="grid-2e">${infos.map(({ m, x }) => {
       const [bc, bl] = ESTADO_META[x.estado];
@@ -71,7 +76,7 @@ function renderMetasSection() {
         <div class="btn-row" style="margin-top:10px">${m.modo !== 'cuenta' && !x.conseguida ? `<button class="btn sm primary" data-action="meta-aportar" data-id="${m.id}">+ Apartar dinero</button>` : ''}
           ${x.cta && !x.conseguida ? `<button class="btn sm" data-action="quick-open" data-tipo="transferencia" data-destino="${x.cta.id}">+ Transferir a ${esc(x.cta.nombre)}</button>` : ''}
           <button class="mini" data-action="meta-edit" data-id="${m.id}">✎</button><button class="mini" data-action="meta-del" data-id="${m.id}">🗑</button></div>
-      </div>`; }).join('') || `<div class="card empty">Aún no tienes metas. Ejemplos: fondo de emergencia${fondo && gm ? ` (${fmtEUR(gm * (num(S.ajustes.fondo_meses) || 6), 0)} = ${num(S.ajustes.fondo_meses) || 6} meses de gastos)` : ''}, estudios de los niños, cambio de coche, viaje con la autocaravana…</div>`}</div>`;
+      </div>`; }).join('') || `<div class="card empty">Aún no tienes metas. Ejemplos: fondo de emergencia${OF ? ` (${fmtEUR(OF.total, 0)} = ${OF.meses} meses de ${OF.txt})` : ''}, estudios de los niños, cambio de coche, viaje con la autocaravana…</div>`}</div>`;
 }
 
 /* ---------- Vista combinada ---------- */
@@ -103,9 +108,9 @@ async function guardarMeta(id, v) {
 
 Object.assign(Actions, {
   'meta-new': () => openForm({ title: 'Nueva meta de ahorro', fields: FIELDS_META, values: { icono: '🎯', modo: 'manual', prioridad: 2 }, onSubmit: v => guardarMeta(null, v) }),
-  'meta-fondo': () => { const f = S.cuentas.find(c => c.tipo === 'ahorro' && c.activa !== false), meses = num(S.ajustes.fondo_meses) || 6, gm = gastoMensualMedio();
-    openForm({ title: 'Meta: fondo de emergencia', fields: FIELDS_META, values: { nombre: 'Fondo de emergencia', icono: '🛟', modo: 'cuenta', cuenta_id: f && f.id, prioridad: 1, importe_objetivo: gm ? Math.round(gm * meses / 100) * 100 : null },
-      intro: `<p class="small muted">${gm ? `Tus salidas de caja medias son ${fmtEUR(gm, 0)}/mes; ${meses} meses de colchón son unos ${fmtEUR(gm * meses, 0)}.` : 'Un fondo de emergencia suele cubrir 6 meses de gastos.'}</p>`, onSubmit: v => guardarMeta(null, v) }); },
+  'meta-fondo': () => { const f = S.cuentas.find(c => c.tipo === 'ahorro' && c.activa !== false), OF = objetivoFondo();
+    openForm({ title: 'Meta: fondo de emergencia', fields: FIELDS_META, values: { nombre: 'Fondo de emergencia', icono: '🛟', modo: 'cuenta', cuenta_id: f && f.id, prioridad: 1, importe_objetivo: OF ? Math.round(OF.total / 100) * 100 : null },
+      intro: `<p class="small muted">${OF ? `Vuestros ${OF.txt} son unos ${fmtEUR(OF.mes, 0)}/mes; ${OF.meses} meses de colchón son ${fmtEUR(OF.total, 0)} (el mismo objetivo que en Inicio).` : 'Un fondo de emergencia suele cubrir 6 meses de gastos.'}</p>`, onSubmit: v => guardarMeta(null, v) }); },
   'meta-edit': el => { const m = S.metas.find(x => x.id === el.dataset.id); openForm({ title: 'Editar meta', fields: FIELDS_META, values: m, onSubmit: v => guardarMeta(m.id, v) }); },
   'meta-del': async el => { const m = S.metas.find(x => x.id === el.dataset.id); if (!(await confirmDlg(`¿Eliminar la meta <b>${esc(m.nombre)}</b>?`, 'Eliminar'))) return; await withSaving(null, async () => { await DB.remove('metas', m.id); await reloadTable('metas'); }, 'Meta eliminada'); render(); },
   'meta-aportar': el => { const m = S.metas.find(x => x.id === el.dataset.id);

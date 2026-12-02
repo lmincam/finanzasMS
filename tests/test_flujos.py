@@ -838,3 +838,43 @@ def test_vehiculo_gastos_por_categoria_precio_y_prestamo(app):
     v = a.ev("S.vehiculos.find(v => v.id === 'v2')")
     assert v['valor_actual'] == 49400 and v['fecha_valoracion']              # mediana 52.000 − 5 %
     assert len(a.ev("vehCfg('veh_anuncios', 'v2')")) == 3
+
+
+def test_futuro_vencimientos_iconos_y_datos(app):
+    a = app
+    a.ir('vencimientos')
+    t = a.texto('#tab-vencimientos')
+    assert 'Por confirmar' in t and 'El pago más grande' in t
+    assert 'no tiene fecha de vencimiento' in t                          # el seguro de prueba no tiene fecha
+    assert a.page.locator('#tab-vencimientos .vz-row .vz-ico svg').count() >= 2
+    assert '🚗' not in t and '🧾' not in t
+    # La ITV vencida pide anotarla, no repite la descripción de la anterior
+    assert 'Anótala en el libro del vehículo' in t
+    a.page.locator('#tab-vencimientos .vz-row', has_text='Revisión · Coche').click(); a.page.wait_for_timeout(200)
+    assert a.ev("S.tab") == 'vehiculos'
+
+
+def test_prevision_paga_extra_y_tabla(app):
+    a = app
+    a.ev("(() => { const m = S.movimientos.find(x => x.fecha === '2026-06-27' && /NOMINA/.test(x.concepto)); m.importe = 4800; })()")
+    P = a.ev("(() => { const P = calcularPrevision(12, false); return { extras: P.extras, jun: P.meses.find(m => m.ym === '2027-06').items.filter(x => x.concepto === 'Paga extra').map(x => x.importe), ene: P.meses.find(m => m.ym === '2027-01').ingresos }; })()")
+    assert P['extras'] and P['extras'][0]['mes'] == '06'
+    assert P['jun'] == [1600] and P['ene'] == 3200
+    a.ir('planificacion')
+    t = a.texto('#tab-planificacion')
+    assert 'Entra al mes' in t and 'Sale al mes' in t and 'paga extra en jun' in t
+    assert a.page.locator('.pv-tabla thead th').count() == 7
+
+
+def test_proyeccion_coherente(app):
+    a = app
+    a.ir('futuro')
+    t = a.texto('#tab-futuro')
+    assert 'Camino a vivir de rentas' in t and 'Capital que da rentas hoy' in t
+    assert a.page.locator('#tab-futuro .bar').count() == 0                # sin barra de progreso repetida
+    assert 'habéis ahorrado' in t                                         # avisa de lo que se ahorra y no se invierte
+    # La tabla cuadra: inversiones + vivienda + otros − deudas = neto (en euros de hoy)
+    ok = a.ev("""(() => { const sup = supuestos(), ME = proyectar(sup.rentM, sup); return ME.every(r => Math.abs(r.liquidez + r.inversiones + r.inmuebles + r.vehiculos - r.deudas - r.neto) < 1); })()""")
+    assert ok
+    a.ir('simuladores')
+    assert a.page.locator('.calc-card .calc-i svg').count() == a.page.locator('.calc-card').count()

@@ -2453,3 +2453,44 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .pz2-dc .lg{display:none}.pz2-dc .sm{display:block;font-size:13px;letter-spacing:-.01em}
   #tab-patrimonio.pz-comp .pz2-donut{width:92px;height:92px}
 }
+
+/* ===== v5.64.0 · Módulo Futuro ===== */
+.mt-sec{margin-top:28px}
+.vz-ico{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--card2);color:var(--muted)}
+.vz-ico svg{width:17px;height:17px}
+.vz-ya .vz-ico{color:#dc2626}.vz-pronto .vz-ico{color:#b45309}
+.vz-chips .chip{display:inline-flex;align-items:center;gap:5px}
+.vz-chips .chip svg{width:14px;height:14px}
+.vz-falta{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.vz-falta>span{flex:1}
+.vz-pas .card-head .sub{color:#b91c1c}
+.iv-stats b.warn-t{color:#d97706}
+.pv-prox{max-height:340px;overflow:auto;margin:0 -4px;padding:0 4px}
+.pv-prox .vz-row:first-child{border-top:0}
+.pv-prox .vz-r b{font-weight:650}
+.fu-sobra{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.fu-sobra>div{flex:1;line-height:1.45}
+.fu-sobra>svg{flex:none}
+.fu-nota{margin:10px 0 0;line-height:1.45}
+.fu-hitos .it .c{display:flex;align-items:center;gap:7px}
+.fu-hitos svg{color:var(--muted)}
+.fu-tabla td,.fu-tabla th{padding-left:8px;padding-right:8px}
+.calc-i svg{width:22px;height:22px;color:var(--navy,#1e3a8a)}
+:root[data-theme="dark"] .calc-i svg{color:#93c5fd}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .calc-i svg{color:#93c5fd} }
+:root[data-theme="dark"] .vz-pas .card-head .sub{color:#fca5a5}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .vz-pas .card-head .sub{color:#fca5a5} }
+@media (max-width:700px){
+  .vz-falta,.fu-sobra{flex-wrap:wrap}
+  .vz-ico{display:none}
+  .fu-tabla{font-size:12.5px}
+}
+.iv-stats small b{font-size:inherit;font-weight:700}
+@media (max-width:700px){ .fu-sobra{display:block} .fu-sobra>svg{display:none} .fu-sobra .btn{margin-top:8px} .vz-falta{display:block} .vz-falta>svg{display:none} .vz-falta .btn{margin-top:8px} }
+.fu-tabla .fk-s{display:none}
+@media (max-width:700px){ .fu-tabla .fk-l{display:none} .fu-tabla .fk-s{display:inline} .fu-tabla td,.fu-tabla th{padding-left:5px;padding-right:5px} }
+@media (max-width:700px){ .fu-tabla{font-size:12px} .fu-tabla td .small{display:none} .sub-title .fk-s{display:none} }
+@media (max-width:700px){ .sub-title .fk-s{display:inline} }
+@media (max-width:700px){ body:not(.clasico) .fu-tabla th,body:not(.clasico) .fu-tabla td{padding:8px 4px;font-size:12px} }
+.pv-tabla .pv-mb{display:none}
+@media (max-width:700px){ .pv-tabla .pv-dk{display:none} .pv-tabla .pv-mb{display:table-cell} body:not(.clasico) .pv-tabla td,body:not(.clasico) .pv-tabla th{padding:8px 6px} }

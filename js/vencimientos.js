@@ -7,7 +7,9 @@
    - Exportables al calendario del iPhone (.ics) con aviso previo.
    ===================================================================== */
 
-const VENC_TIPOS = { seguro: ['🛡️', 'Seguros'], vehiculo: ['🚗', 'Vehículos'], garantia: ['🧾', 'Garantías'], pago: ['💶', 'Pagos previstos'], prestamo: ['🏦', 'Préstamos'], meta: ['🎯', 'Metas'], propio: ['📌', 'Propios'] };
+const VENC_TIPOS = { seguro: ['shield', 'Seguros'], vehiculo: ['car', 'Vehículos'], garantia: ['receipt', 'Garantías'], pago: ['coin', 'Pagos previstos'], prestamo: ['bank', 'Préstamos'], meta: ['target', 'Metas'], propio: ['pin', 'Propios'] };
+/** Pestaña donde se gestiona cada tipo automático (al pulsar la fila se va allí). */
+const VENC_TAB = { vehiculo: 'vehiculos', garantia: 'pertenencias', prestamo: 'deudas', meta: 'planificacion', pago: 'planificacion' };
 const VENC_AVISO_DEF = 30;
 
 const vencPropios = () => { const r = (S.ajustesRows || []).find(x => x.clave === 'vencimientos'); return (r && Array.isArray(r.valor) ? r.valor : []); };
@@ -35,7 +37,10 @@ function listaVencimientos(diasMax = 400) {
     const v = (S.vehiculos || []).find(x => x.id === m.vehiculo_id);
     const nuevo = (S.mantenimientos || []).some(o => o !== m && o.vehiculo_id === m.vehiculo_id && o.tipo === m.tipo && o.fecha > m.fecha);
     if (nuevo) continue; // ya se hizo una posterior
-    add({ tipo: 'vehiculo', fecha: m.proxima_fecha, titulo: `${m.tipo === 'itv' ? 'ITV' : m.tipo === 'revision' ? 'Revisión' : (m.descripcion || 'Mantenimiento')} · ${v ? v.nombre : 'vehículo'}`, detalle: m.proximo_km ? `o a los ${fmtNum(num(m.proximo_km), 0)} km` : (m.descripcion || '') });
+    const pasada = m.proxima_fecha < hoy;
+    add({ tipo: 'vehiculo', fecha: m.proxima_fecha, titulo: `${m.tipo === 'itv' ? 'ITV' : m.tipo === 'revision' ? 'Revisión' : (m.descripcion || 'Mantenimiento')} · ${v ? v.nombre : 'vehículo'}`,
+      detalle: pasada ? '¿Ya está hecha? Anótala en el libro del vehículo y saldrá la siguiente'
+        : [m.proximo_km ? `o a los ${fmtNum(num(m.proximo_km), 0)} km` : '', m.fecha ? `la última, el ${fmtDate(m.fecha)}` : ''].filter(Boolean).join(' · ') });
   }
   for (const p of (S.pertenencias || [])) {
     const g = garantiaDe(p); if (!g) continue;
@@ -64,29 +69,34 @@ function listaVencimientos(diasMax = 400) {
 function renderVencimientos() {
   const el = $('#tab-vencimientos'); if (!el) return;
   const filtro = S.vencFiltro || '', todos = listaVencimientos(), L = todos.filter(v => !filtro || v.tipo === filtro);
-  const prox30 = todos.filter(v => v.dias >= 0 && v.dias <= 30), pasados = todos.filter(v => v.dias < 0);
-  const importe90 = sum(todos.filter(v => v.dias >= 0 && v.dias <= 90 && v.importe), 'importe');
+  const futuros = todos.filter(v => v.dias >= 0), prox30 = futuros.filter(v => v.dias <= 30), pasados = todos.filter(v => v.dias < 0);
+  const con90 = futuros.filter(v => v.dias <= 90 && v.importe), importe90 = sum(con90, 'importe');
+  const caro = futuros.filter(v => v.importe).sort((a, b) => b.importe - a.importe)[0];
+  const sinFecha = (S.seguros || []).filter(s => s.activo !== false && !seguroInfo(s).venc);
+  const cuandoTxt = d => d < 0 ? `hace ${-d} d` : d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} d`;
   const grupos = {};
   for (const v of L) { const k = v.dias < 0 ? 'pasado' : v.fecha.slice(0, 7); (grupos[k] = grupos[k] || []).push(v); }
   const fila = v => {
     const cls = v.dias < 0 ? 'vz-pasado' : v.dias <= 15 ? 'vz-ya' : v.dias <= (v.aviso || 30) ? 'vz-pronto' : '';
-    const cuando = v.dias < 0 ? `hace ${-v.dias} d` : v.dias === 0 ? 'hoy' : v.dias === 1 ? 'mañana' : `en ${v.dias} d`;
-    const act = v.accion ? `data-action="${v.accion.a}" data-id="${v.accion.id}"` : v.tipo === 'propio' ? `data-action="venc-edit" data-i="${v.idx}"` : '';
+    const act = v.accion ? `data-action="${v.accion.a}" data-id="${v.accion.id}"` : v.tipo === 'propio' ? `data-action="venc-edit" data-i="${v.idx}"` : VENC_TAB[v.tipo] ? `data-action="tab" data-tab="${VENC_TAB[v.tipo]}"` : '';
     return `<div class="vz-row ${cls}" ${act} ${act ? 'role="button" tabindex="0"' : ''}>
       <div class="vz-fecha"><b>${+v.fecha.slice(8, 10)}</b><span>${MES_CORTO[+v.fecha.slice(5, 7) - 1]}</span></div>
-      <div class="vz-main"><div class="vz-t">${VENC_TIPOS[v.tipo][0]} ${esc(v.titulo)}</div>${v.detalle ? `<div class="vz-d">${esc(v.detalle)}</div>` : ''}</div>
-      <div class="vz-r">${v.importe ? `<b>${fmtEUR(v.importe)}</b>` : ''}<span class="vz-c">${cuando}</span></div></div>`;
+      <span class="vz-ico">${icono(VENC_TIPOS[v.tipo][0])}</span>
+      <div class="vz-main"><div class="vz-t">${esc(v.titulo)}</div>${v.detalle ? `<div class="vz-d">${esc(v.detalle)}</div>` : ''}</div>
+      <div class="vz-r">${v.importe ? `<b>${fmtEUR(v.importe)}</b>` : ''}<span class="vz-c">${cuandoTxt(v.dias)}</span></div></div>`;
   };
-  const chips = [['', 'Todos', todos.length], ...Object.entries(VENC_TIPOS).map(([k, [ico, l]]) => [k, `${ico} ${l}`, todos.filter(v => v.tipo === k).length]).filter(x => x[2])];
-  el.innerHTML = `<div class="section-head"><div><h2>Vencimientos</h2><div class="small muted">Todo lo que caduca, se renueva o hay que pagar, en un solo sitio</div></div>
-      <div class="btn-row"><button class="btn sm" data-action="venc-ics" ${todos.some(v => v.dias >= 0) ? '' : 'disabled'}>📅 Al calendario del iPhone</button><button class="btn sm primary" data-action="venc-new">+ Vencimiento</button></div></div>
-    <div class="kpi-grid">
-      ${kpi('Próximos 30 días', fmtNum(prox30.length, 0), prox30[0] ? `${esc(prox30[0].titulo)} · ${prox30[0].dias === 0 ? 'hoy' : 'en ' + prox30[0].dias + ' d'}` : 'Nada urgente', prox30.length ? 'warn' : 'pos', true)}
-      ${kpi('A pagar en 90 días', fmtEUR(importe90), 'Seguros y pagos previstos con importe', 'navy', true)}
-      ${pasados.length ? kpi('Vencidos (últimos 30 días)', fmtNum(pasados.length, 0), 'Comprueba que estén hechos', 'neg', true) : ''}
+  const chips = [['', 'Todos', todos.length], ...Object.entries(VENC_TIPOS).map(([k, [ico, l]]) => [k, `${icono(ico, 'i-s')} ${l}`, todos.filter(v => v.tipo === k).length]).filter(x => x[2])];
+  el.innerHTML = `<div class="section-head"><div><h2>Vencimientos</h2><div class="sub">Todo lo que caduca, se renueva o hay que pagar, en un solo sitio</div></div>
+      <div class="btn-row"><button class="btn sm" data-action="venc-ics" ${futuros.length ? '' : 'disabled'}>${icono('calendar', 'i-s')} Al calendario del iPhone</button><button class="btn sm primary" data-action="venc-new">+ Vencimiento</button></div></div>
+    <div class="iv-stats dl-tot vz-stats">
+      <div><span>Próximos 30 días</span><b class="${prox30.some(v => v.dias <= 15) ? 'neg' : prox30.length ? 'warn-t' : 'pos'}">${prox30.length || 'Nada'}</b><small>${prox30[0] ? `${esc(prox30[0].titulo)} · ${cuandoTxt(prox30[0].dias)}` : 'nada urgente'}</small></div>
+      <div><span>A pagar en 90 días</span><b>${fmtEUR(importe90, 0)}</b><small>${con90.length ? `${con90.length} ${con90.length === 1 ? 'pago' : 'pagos'} con importe conocido` : 'ningún pago con importe'}</small></div>
+      <div><span>Por confirmar</span><b class="${pasados.length ? 'neg' : 'pos'}">${pasados.length || 'Nada'}</b><small>${pasados.length ? 'vencidos en los últimos 30 días: ¿están hechos?' : 'todo al día'}</small></div>
+      <div><span>El pago más grande</span><b>${caro ? fmtEUR(caro.importe, 0) : '—'}</b><small>${caro ? `${esc(caro.titulo)} · ${fmtDate(caro.fecha)}` : 'en los próximos 12 meses'}</small></div>
     </div>
+    ${sinFecha.length ? `<div class="banner amber vz-falta">${icono('alert', 'i-s')} <span>${sinFecha.length === 1 ? `El seguro <b>${esc(sinFecha[0].nombre || sinFecha[0].aseguradora || '')}</b> no tiene` : `${sinFecha.length} seguros no tienen`} fecha de vencimiento, así que no aparece${sinFecha.length === 1 ? '' : 'n'} aquí ni en la previsión.</span> <button class="btn sm" data-action="tab" data-tab="seguros">Completar</button></div>` : ''}
     <div class="vz-chips">${chips.map(([k, l, n]) => `<button class="chip${filtro === k ? ' on' : ''}" data-action="venc-filtro" data-k="${k}">${l} <span>${n}</span></button>`).join('')}</div>
-    ${L.length ? Object.entries(grupos).map(([k, xs]) => `<div class="card vz-mes"><div class="card-head"><h3>${k === 'pasado' ? 'Vencidos recientemente' : ymLabel(k)}</h3>${sum(xs.filter(x => x.importe), 'importe') ? `<span class="small muted">${fmtEUR(sum(xs.filter(x => x.importe), 'importe'))}</span>` : ''}</div>${xs.map(fila).join('')}</div>`).join('')
+    ${L.length ? Object.entries(grupos).map(([k, xs]) => `<div class="card vz-mes${k === 'pasado' ? ' vz-pas' : ''}"><div class="card-head"><h3>${k === 'pasado' ? 'Vencidos en los últimos 30 días' : ymLabel(k)}</h3>${k === 'pasado' ? '<span class="sub">Comprueba que estén hechos</span>' : sum(xs.filter(x => x.importe), 'importe') ? `<span class="sub">${fmtEUR(sum(xs.filter(x => x.importe), 'importe'), 0)}</span>` : ''}</div>${xs.map(fila).join('')}</div>`).join('')
       : `<div class="card"><div class="empty">No hay vencimientos${filtro ? ' de este tipo' : ''} en los próximos 12 meses.<br><br>Se rellenan solos con vuestros seguros, revisiones e ITV de los vehículos, garantías, préstamos y metas. Añade a mano lo demás: fin de permanencia de la luz o internet, IBI, revisión del tipo de la hipoteca, DNI, pasaporte…</div></div>`}`;
 }
 Views.vencimientos = renderVencimientos;
@@ -113,7 +123,7 @@ function vencimientosICS() {
   const ev = listaVencimientos().filter(v => v.dias >= 0).map(v => {
     const d = v.fecha.replace(/-/g, ''), d2 = addDias(v.fecha, 1).replace(/-/g, '');
     const uid = `${v.tipo}-${d}-${normCatV(v.titulo)}@fimisan`;
-    return ['BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`, fold(`SUMMARY:${esc2(VENC_TIPOS[v.tipo][0] + ' ' + v.titulo)}`),
+    return ['BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`, fold(`SUMMARY:${esc2(v.titulo)}`),
       fold(`DESCRIPTION:${esc2([v.detalle, v.importe ? fmtEUR(v.importe) : ''].filter(Boolean).join(' · '))}`),
       'BEGIN:VALARM', 'ACTION:DISPLAY', fold(`DESCRIPTION:${esc2(v.titulo)}`), `TRIGGER:-P${Math.max(1, v.aviso || VENC_AVISO_DEF)}D`, 'END:VALARM',
       'BEGIN:VALARM', 'ACTION:DISPLAY', fold(`DESCRIPTION:${esc2(v.titulo)}`), 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT'].join('\r\n');

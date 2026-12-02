@@ -1,5 +1,26 @@
 # Historial de versiones
 
+## 5.64.0 — 02/12/2026
+Módulo Futuro, revisado entero:
+- Vencimientos:
+  - Cabecera nueva: lo de los próximos 30 días, lo que hay que pagar en 90, lo vencido por confirmar y el pago más grande del año.
+  - Aviso cuando un seguro no tiene fecha de vencimiento, porque entonces no sale ni aquí ni en la previsión.
+  - Iconos en lugar de emojis.
+  - Las filas automáticas llevan a su sitio: vehículo, garantía, préstamo o meta.
+  - Una ITV o revisión pasada pide que la anotes en el libro, en lugar de repetir la descripción de la anterior.
+- Metas y previsión:
+  - Cabecera con lo que entra y lo que sale al mes (fijos, variable y aparte el ahorro) y el saldo previsto con su punto más bajo.
+  - Pagas extra: si un mes cobraste bastante más nómina (junio y diciembre), la previsión cuenta la misma paga extra ese mes del año siguiente.
+  - La columna «Metas» pasa a llamarse «Ahorro», porque incluye aportaciones periódicas y amortizaciones.
+  - En el móvil, la tabla se queda en Entra, Sale y Saldo, sin cortarse.
+  - El ejemplo del fondo de emergencia usa el mismo objetivo que en Inicio.
+- Proyección:
+  - Cabecera nueva y sin la barra de progreso repetida.
+  - Aviso de lo que ahorráis y no invertís, que la proyección no cuenta, y de cuánto adelantaría vivir de rentas invertir parte.
+  - Se explica de dónde salen el gasto de referencia y el capital que da rentas.
+  - Los hitos están en la misma moneda que la tabla, que ahora cuadra con el neto gracias a la columna «Otros» (cuentas y vehículos). En el móvil la tabla va en miles.
+- Calculadoras: iconos propios en lugar de emojis.
+
 ## 5.63.2 — 02/12/2026
 - Patrimonio (móvil): el total dentro del gráfico circular se abrevia («358 k€») y el círculo es algo más grande, para que no choque con el anillo.
 - Cuentas: los logos de los bancos se guardan en el dispositivo en una caché aparte que ya no se borra con cada versión nueva. Se descargan una vez y luego salen al instante.

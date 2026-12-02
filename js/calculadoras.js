@@ -176,24 +176,24 @@ function cHoras() {
 
 /* ---------------- Registro y vista ---------------- */
 const CALCS = [
-  { k: 'hipoteca', g: 'prestamos', i: '🏠', t: 'Hipoteca o préstamo', d: 'Cuota, intereses totales y año a año', f: fHipoteca, c: cHipoteca },
-  { k: 'capacidad', g: 'prestamos', i: '🔑', t: '¿Cuánto me pueden prestar?', d: 'Vivienda máxima según ingresos y ahorro', f: fCapacidad, c: cCapacidad },
-  { k: 'prestamo', g: 'prestamos', i: '🏦', t: 'Amortizar uno de mis préstamos', d: 'Reducir plazo o cuota con vuestro préstamo: ahorro, gráfico y año a año', f: fPrestamo, solo: true },
-  { k: 'amort', g: 'prestamos', i: '⚖️', t: 'Amortizar o invertir', d: 'Qué rinde más con un dinero extra', sim: 'amort' },
-  { k: 'bola', g: 'prestamos', i: '❄️', t: 'Orden para pagar deudas', d: 'Avalancha frente a bola de nieve', f: fBola, c: cBola },
-  { k: 'alquiler', g: 'prestamos', i: '🏘️', t: '¿Alquilar o comprar?', d: 'Patrimonio de cada opción a largo plazo', f: fAlquiler, c: cAlquiler },
-  { k: 'casa2', g: 'prestamos', i: '🏡', t: 'Segundo hogar', d: 'Hipoteca, endeudamiento y si os lo podéis permitir', sim: 'casa2' },
-  { k: 'interes', g: 'ahorro', i: '📈', t: 'Interés compuesto', d: 'Cuánto crece una inversión con aportaciones', propio: true },
-  { k: 'meta', g: 'ahorro', i: '🎯', t: 'Meta de ahorro', d: 'Cuánto apartar al mes para llegar a tiempo', f: fMeta, c: cMeta },
-  { k: 'fire', g: 'ahorro', i: '🔥', t: 'Independencia financiera', d: 'Cuánto necesitáis para vivir de rentas y cuándo', f: fFire, c: cFire },
-  { k: 'colchon', g: 'economia', i: '🛟', t: 'Fondo de emergencia', d: 'Cuánto colchón necesitáis y cuándo lo tendréis', f: fColchon, c: cColchon },
-  { k: 'regla', g: 'economia', i: '🥧', t: 'Regla 50/30/20', d: 'Necesidades, caprichos y ahorro', f: f503020, c: c503020 },
-  { k: 'jornada', g: 'economia', i: '⏸️', t: 'Reducir ingresos', d: 'Excedencia, reducción de jornada…', sim: 'jornada' },
-  { k: 'inflacion', g: 'economia', i: '🎈', t: 'Inflación', d: 'Lo que pierde vuestro dinero con los años', f: fInflacion, c: cInflacion },
-  { k: 'coche', g: 'dia', i: '🚗', t: 'Cambiar de coche', d: 'Cuota, coste total y efecto en vuestro mes', sim: 'coche' },
-  { k: 'financiar', g: 'dia', i: '💳', t: '¿Pagar a plazos?', d: 'La TAE real de una financiación', f: fFinanciar, c: cFinanciar },
-  { k: 'horas', g: 'dia', i: '⏱️', t: 'Horas de trabajo', d: 'Lo que cuesta algo en horas de tu vida', f: fHoras, c: cHoras },
-  { k: 'tae', g: 'dia', i: '🔢', t: 'TIN ↔ TAE', d: 'Pasar de uno a otro para comparar ofertas', f: fTae, c: cTae }
+  { k: 'hipoteca', g: 'prestamos', i: 'home', t: 'Hipoteca o préstamo', d: 'Cuota, intereses totales y año a año', f: fHipoteca, c: cHipoteca },
+  { k: 'capacidad', g: 'prestamos', i: 'key', t: '¿Cuánto me pueden prestar?', d: 'Vivienda máxima según ingresos y ahorro', f: fCapacidad, c: cCapacidad },
+  { k: 'prestamo', g: 'prestamos', i: 'bank', t: 'Amortizar uno de mis préstamos', d: 'Reducir plazo o cuota con vuestro préstamo: ahorro, gráfico y año a año', f: fPrestamo, solo: true },
+  { k: 'amort', g: 'prestamos', i: 'scale', t: 'Amortizar o invertir', d: 'Qué rinde más con un dinero extra', sim: 'amort' },
+  { k: 'bola', g: 'prestamos', i: 'snow', t: 'Orden para pagar deudas', d: 'Avalancha frente a bola de nieve', f: fBola, c: cBola },
+  { k: 'alquiler', g: 'prestamos', i: 'building', t: '¿Alquilar o comprar?', d: 'Patrimonio de cada opción a largo plazo', f: fAlquiler, c: cAlquiler },
+  { k: 'casa2', g: 'prestamos', i: 'sun', t: 'Segundo hogar', d: 'Hipoteca, endeudamiento y si os lo podéis permitir', sim: 'casa2' },
+  { k: 'interes', g: 'ahorro', i: 'chart', t: 'Interés compuesto', d: 'Cuánto crece una inversión con aportaciones', propio: true },
+  { k: 'meta', g: 'ahorro', i: 'target', t: 'Meta de ahorro', d: 'Cuánto apartar al mes para llegar a tiempo', f: fMeta, c: cMeta },
+  { k: 'fire', g: 'ahorro', i: 'flame', t: 'Independencia financiera', d: 'Cuánto necesitáis para vivir de rentas y cuándo', f: fFire, c: cFire },
+  { k: 'colchon', g: 'economia', i: 'buoy', t: 'Fondo de emergencia', d: 'Cuánto colchón necesitáis y cuándo lo tendréis', f: fColchon, c: cColchon },
+  { k: 'regla', g: 'economia', i: 'pie', t: 'Regla 50/30/20', d: 'Necesidades, caprichos y ahorro', f: f503020, c: c503020 },
+  { k: 'jornada', g: 'economia', i: 'pause', t: 'Reducir ingresos', d: 'Excedencia, reducción de jornada…', sim: 'jornada' },
+  { k: 'inflacion', g: 'economia', i: 'percent', t: 'Inflación', d: 'Lo que pierde vuestro dinero con los años', f: fInflacion, c: cInflacion },
+  { k: 'coche', g: 'dia', i: 'car', t: 'Cambiar de coche', d: 'Cuota, coste total y efecto en vuestro mes', sim: 'coche' },
+  { k: 'financiar', g: 'dia', i: 'card', t: '¿Pagar a plazos?', d: 'La TAE real de una financiación', f: fFinanciar, c: cFinanciar },
+  { k: 'horas', g: 'dia', i: 'clock', t: 'Horas de trabajo', d: 'Lo que cuesta algo en horas de tu vida', f: fHoras, c: cHoras },
+  { k: 'tae', g: 'dia', i: 'repeat', t: 'TIN ↔ TAE', d: 'Pasar de uno a otro para comparar ofertas', f: fTae, c: cTae }
 ];
 const calcDe = k => CALCS.find(x => x.k === k);
 
@@ -201,7 +201,7 @@ function renderCalculadoras() {
   const el = $('#tab-simuladores'), C = calcDe(S.calc);
   if (!C) {
     el.innerHTML = `<div class="section-head"><div><h2>Calculadoras</h2><div class="small muted">Decidid con números antes de dar el paso · las que pueden, arrancan con vuestros datos</div></div></div>
-      ${CALC_GRUPOS.map(([g, l]) => `<div class="sub-title">${l}</div><div class="calc-grid">${CALCS.filter(x => x.g === g).map(x => `<button class="calc-card" data-action="calc-abrir" data-k="${x.k}"><span class="calc-i">${x.i}</span><span class="calc-t"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></button>`).join('')}</div>`).join('')}`;
+      ${CALC_GRUPOS.map(([g, l]) => `<div class="sub-title">${l}</div><div class="calc-grid">${CALCS.filter(x => x.g === g).map(x => `<button class="calc-card" data-action="calc-abrir" data-k="${x.k}"><span class="calc-i">${icono(x.i)}</span><span class="calc-t"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></button>`).join('')}</div>`).join('')}`;
     return;
   }
   const volver = '<button class="btn sm ghost" data-action="calc-volver">‹ Calculadoras</button>';
@@ -214,7 +214,7 @@ function renderCalculadoras() {
   if (C.sim) { S.simSel = C.sim; cuerpo = `<div class="card sm-card">${{ amort: simAmortizar, coche: simCoche, jornada: simJornada, casa2: simCasa2 }[C.sim]()}</div>`; }
   else if (C.solo) cuerpo = C.f();
   else cuerpo = `<div class="card"><div class="calc-form">${C.f()}</div><div id="calc-res" class="sm-res"></div></div>`;
-  el.innerHTML = `<div class="section-head"><div>${volver}<h2 style="margin-top:8px">${C.i} ${esc(C.t)}</h2><div class="small muted">${esc(C.d)}</div></div>${C.f && !C.solo ? '<button class="btn sm ghost" data-action="calc-reset" title="Volver a los valores iniciales (vuestros datos)">↺ Valores iniciales</button>' : ''}</div>${cuerpo}
+  el.innerHTML = `<div class="section-head"><div>${volver}<h2 style="margin-top:8px">${icono(C.i, 'i-t')} ${esc(C.t)}</h2><div class="small muted">${esc(C.d)}</div></div>${C.f && !C.solo ? '<button class="btn sm ghost" data-action="calc-reset" title="Volver a los valores iniciales (vuestros datos)">↺ Valores iniciales</button>' : ''}</div>${cuerpo}
     <div class="small muted" style="margin-top:6px">Son estimaciones para decidir, no ofertas reales.</div>`;
   if (C.sim) recalcSim(); else if (!C.solo) recalcCalc();
   if (C.k === 'prestamo' && typeof chartSimulador === 'function') chartSimulador();
