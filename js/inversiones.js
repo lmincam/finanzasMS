@@ -267,22 +267,20 @@ function renderInversionDetalle(c) {
   const col = coloresProducto(), base = Math.max(P.V, P.asignado);
   const ent = esc(nombreEntidad(c) || c.entidad || 'el bróker');
 
-  // Un recuadro por producto: nombre, valor y peso arriba; debajo cuatro cifras alineadas y la barra peso real frente al objetivo
-  const tarjetaProducto = p => {
+  // Un producto por fila, con sus cifras en columnas alineadas (en el móvil, debajo del nombre en dos columnas)
+  const filaProducto = p => {
     const a = p.auto, peso = base ? p.val / base : null, obj = num(p.porcentaje) / 100, desv = obj && peso !== null ? peso - obj : null;
     const part = a ? a.acciones : num(p.participaciones), nuevas = a ? a.acciones - a.base : 0;
-    return `<div class="iv-prod" data-sort-id="${p.id}" style="--pc:${col(p)}">
-      <div class="iv-prod-h"><i class="iv-dot"></i><div class="iv-prod-n"><b>${esc(p.nombre)}</b><span>${[TIPO_ACTIVO && TIPO_ACTIVO[p.tipo_activo], CLASE_ACTIVO[p.clase], p.region].filter(Boolean).map(esc).join(' · ')}</span>
-          ${p.isin ? `<span class="iv-isin">${esc(p.isin)}${isinValido(p.isin) ? '' : ' <b class="neg" title="ISIN con formato o dígito de control incorrecto">⚠</b>'} · <a href="https://www.morningstar.es/es/funds/SecuritySearchResults.aspx?search=${esc(p.isin)}" target="_blank" rel="noopener">ficha</a></span>` : ''}</div>
-        <div class="iv-prod-v"><b>${fmtEUR(p.val)}</b><span>${peso !== null ? fmtPct(peso, 1) + ' de la cuenta' : ''}</span></div></div>
-      <div class="iv-prod-k">
-        <div><span>Participaciones</span><b>${part ? fmtNum(part, 4) : '—'}</b>${nuevas > 0.00005 ? `<small class="pos">+${fmtNum(nuevas, 4)} desde ${fmtDate(p.fecha_participaciones).slice(0, 5)}</small>` : ''}</div>
-        <div><span>Precio</span><b>${a ? fmtNum(a.precio, 4) : '—'}</b>${a ? `<small class="${a.pctDia === null ? '' : a.pctDia >= 0 ? 'pos' : 'neg'}">${a.pctDia === null ? '' : pctSig(a.pctDia, 2) + ' · '}${fmtDate(a.fecha).slice(0, 5)}</small>` : ''}</div>
-        <div><span>Aportación</span><b>${obj ? fmtNum(obj * 100, 1) + ' %' : '—'}</b>${obj && mensual ? `<small>${fmtEUR(mensual * obj)}/mes</small>` : ''}</div>
-        <div><span>Peso real</span><b>${peso !== null ? fmtPct(peso, 1) : '—'}</b>${desv !== null && Math.abs(desv) >= 0.05 ? `<small class="warn-t" title="Se ha desviado del reparto que eliges">${desv > 0 ? '+' : ''}${fmtNum(desv * 100, 1)} pp vs objetivo</small>` : obj ? '<small>en su objetivo</small>' : ''}</div>
-      </div>
-      ${peso !== null ? `<div class="iv-peso" title="Peso real ${fmtPct(peso, 1)}${obj ? ` · objetivo ${fmtPct(obj, 1)}` : ''}"><i style="width:${Math.min(100, peso * 100)}%"></i>${obj ? `<em style="left:${Math.min(100, obj * 100)}%"></em>` : ''}</div>` : ''}
-      <div class="iv-prod-a"><button class="mini" data-action="pos-edit" data-id="${p.id}" title="Editar">✎</button><button class="mini" data-action="pos-del" data-id="${p.id}" title="Quitar">🗑</button></div>
+    return `<div class="iv-pr" data-sort-id="${p.id}">
+      <div class="iv-pr-n"><i style="background:${col(p)}"></i><div><b>${esc(p.nombre)}</b>
+        <span>${[TIPO_ACTIVO[p.tipo_activo], CLASE_ACTIVO[p.clase], p.region].filter(Boolean).map(esc).join(' · ')}</span>
+        ${p.isin ? `<span class="iv-isin">${esc(p.isin)}${isinValido(p.isin) ? '' : ' <b class="neg" title="ISIN con formato o dígito de control incorrecto">⚠</b>'} · <a href="https://www.morningstar.es/es/funds/SecuritySearchResults.aspx?search=${esc(p.isin)}" target="_blank" rel="noopener">ficha</a></span>` : ''}</div></div>
+      <div class="iv-pr-c" data-l="Participaciones"><b>${part ? fmtNum(part, 4) : '—'}</b>${nuevas > 0.00005 ? `<small class="pos">+${fmtNum(nuevas, 4)} desde ${fmtDate(p.fecha_participaciones).slice(0, 5)}</small>` : ''}</div>
+      <div class="iv-pr-c" data-l="Precio"><b>${a ? fmtNum(a.precio, 4) : '—'}</b>${a ? `<small class="${a.pctDia === null ? '' : a.pctDia >= 0 ? 'pos' : 'neg'}">${a.pctDia === null ? '' : pctSig(a.pctDia, 2) + ' · '}${fmtDate(a.fecha).slice(0, 5)}</small>` : ''}</div>
+      <div class="iv-pr-c" data-l="Aportación"><b>${obj ? fmtNum(obj * 100, 1) + ' %' : '—'}</b>${obj && mensual ? `<small>${fmtEUR(mensual * obj)}/mes</small>` : ''}</div>
+      <div class="iv-pr-c" data-l="Peso real"><b>${peso !== null ? fmtPct(peso, 1) : '—'}</b>${desv !== null && Math.abs(desv) >= 0.005 ? `<small class="${Math.abs(desv) >= 0.05 ? 'warn-t' : ''}" title="Diferencia con el % de la aportación que eliges">${desv > 0 ? '+' : ''}${fmtNum(desv * 100, 1)} pp vs ${fmtNum(obj * 100, 0)} %</small>` : obj ? '<small>igual que el objetivo</small>' : ''}</div>
+      <div class="iv-pr-c iv-pr-v" data-l="Valor"><b>${fmtEUR(p.val)}</b></div>
+      <div class="iv-pr-a"><button class="mini" data-action="pos-edit" data-id="${p.id}" title="Editar">✎</button><button class="mini" data-action="pos-del" data-id="${p.id}" title="Quitar">🗑</button></div>
     </div>`;
   };
 
@@ -296,12 +294,15 @@ function renderInversionDetalle(c) {
     ${avisosInversion([c])}
     ${heroInversion({ valor: x.valor, aportado: x.aportado, plus: x.plus, cambio: A ? A.cambio : null, pctCambio: A ? A.pctCambio : null, t: tirInversion([c]), mensual, titulo: 'Valor de la cuenta' })}
 
-    <div class="iv-sec"><span>Tus productos <small>${P.ps.length}</small></span>${S.v4 ? `<button class="btn sm" data-action="pos-new" data-id="${c.id}">+ Producto</button>` : ''}</div>
-    ${P.ps.length ? `<div class="iv-prods" data-sort="posiciones">${P.ps.map(tarjetaProducto).join('')}</div>
-      ${P.resto > 0.5 && !A ? `<div class="iv-resto">Sin asignar a ningún producto: <b>${fmtEUR(P.resto)}</b> (${fmtPct(P.resto / P.V, 1)})</div>` : ''}
-      ${totPeso && Math.abs(totPeso - 100) > 0.5 ? `<div class="small warn-t iv-resto">El reparto de la aportación suma ${fmtNum(totPeso, 1)} %: debería sumar 100 %.</div>` : ''}
-      <div class="iv-nota">${A ? 'Participaciones = las que indicaste + las compradas con cada aportación posterior, al precio de ese día.' : 'Indica ISIN y participaciones de cada producto para que se valore solo.'}</div>`
-      : `<div class="card empty">Añade cada fondo, ETF o acción con su ISIN, sus participaciones y el % de la aportación mensual que va a cada uno.${S.v4 ? '' : '<br>' + bannerV4()}</div>`}
+    <details class="card iv-prods-d" ${S.invProdAbierto ? 'open' : ''}><summary><span class="iv-pd-t">🧩 Tus productos <small>${P.ps.length}</small></span>
+        <span class="iv-pd-r">${P.ps.length ? `<span class="iv-pd-chips">${P.ps.map(p => `<span><i style="background:${col(p)}"></i>${esc(p.nombre)} <b>${base ? fmtPct(p.val / base, 0) : ''}</b></span>`).join('')}</span>` : ''}<span class="iv-pd-ch" aria-hidden="true">›</span></span></summary>
+      ${P.ps.length ? `<div class="iv-prs"><div class="iv-pr iv-pr-h"><div>Producto</div><div>Participaciones</div><div>Precio</div><div>Aportación</div><div>Peso real</div><div>Valor</div><div></div></div>
+        <div data-sort="posiciones">${P.ps.map(filaProducto).join('')}</div></div>
+        ${P.resto > 0.5 && !A ? `<div class="iv-resto">Sin asignar a ningún producto: <b>${fmtEUR(P.resto)}</b> (${fmtPct(P.resto / P.V, 1)})</div>` : ''}
+        ${totPeso && Math.abs(totPeso - 100) > 0.5 ? `<div class="small warn-t iv-resto">El reparto de la aportación suma ${fmtNum(totPeso, 1)} %: debería sumar 100 %.</div>` : ''}
+        <div class="iv-pd-f"><span class="iv-nota">${A ? '«Aportación» es el % de cada aportación mensual que va a ese producto; «Peso real», lo que pesa hoy en la cuenta. Participaciones = las que indicaste + las compradas con cada aportación.' : 'Indica ISIN y participaciones de cada producto para que se valore solo.'}</span>${S.v4 ? `<button class="btn sm" data-action="pos-new" data-id="${c.id}">+ Producto</button>` : ''}</div>`
+      : `<div class="empty">Añade cada fondo, ETF o acción con su ISIN, sus participaciones y el % de la aportación mensual que va a cada uno.${S.v4 ? `<div style="margin-top:8px"><button class="btn sm" data-action="pos-new" data-id="${c.id}">+ Producto</button></div>` : '<br>' + bannerV4()}</div>`}
+    </details>
 
     <div class="iv-grid2">
       <div class="card iv-card"><div class="card-head"><h3>🔁 Aportación mensual</h3>${S.v4 ? `<button class="btn sm" data-action="ap-new" data-id="${c.id}">+ Programar</button>` : ''}</div>
@@ -332,6 +333,7 @@ function renderInversionDetalle(c) {
         ${vals.map(v => { const ap = apVal(v), pl = num(v.valor) - ap; return `<tr><td class="small">${fmtDate(v.fecha)}</td><td class="right num">${fmtEUR(v.valor)}</td><td class="right num">${fmtEUR(ap)}</td><td class="right num ${pl >= 0 ? 'pos' : 'neg'}">${signed(pl)}</td><td><button class="mini" data-action="val-del" data-id="${v.id}">🗑</button></td></tr>`; }).join('')}
       </tbody></table></div>` : ''}
     </details>`;
+  const dp = el.querySelector('.iv-prods-d'); if (dp) dp.addEventListener('toggle', () => { S.invProdAbierto = dp.open; });
   chartDistribucion('ch-acc-dist', dist);
   chartEvolucion('ch-acc-evo', [c]);
 }

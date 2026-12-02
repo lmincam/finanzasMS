@@ -38,7 +38,7 @@ def test_detalles_y_subvistas(app):
         a.page.click('.modal [data-close]'); a.page.wait_for_timeout(80)
     a.ir('inversiones')
     a.page.click('.inv-card2[data-id="d"]'); a.page.wait_for_timeout(200)
-    assert a.page.locator('.iv-prods .iv-prod').count() == 2
+    assert a.page.locator('.iv-prods-d .iv-pr[data-sort-id]').count() == 2 and not a.ev("document.querySelector('.iv-prods-d').open")
     a.ir('deudas')
     a.ev("S.deudaSel = S.deudas[0].id; render()")
     assert 'Cuotas desde el último dato del banco' not in a.texto('#tab-deudas') and 'Tabla de amortización' in a.texto('#tab-deudas')
@@ -284,9 +284,10 @@ def test_patrimonio_recuadros_y_colores_ahorro(navegador):
     page, errores = _abrir(navegador, 1440, 900)
     page.evaluate("S.tab = 'patrimonio'; render()"); page.wait_for_timeout(400)
     assert page.locator('#tab-patrimonio .pz-tiles').count() == 3
-    assert page.locator('#tab-patrimonio .pz-tiles .pz-det').first.is_visible()
-    fondo = page.evaluate("document.querySelector('#tab-patrimonio .pz-cols').getBoundingClientRect().bottom")
-    assert 820 <= fondo <= 900, fondo
+    assert page.locator('#tab-patrimonio .pz-tiles .pz-dat').first.is_visible()
+    # Una sección debajo de otra, a todo el ancho
+    r = page.evaluate("(() => { const l = document.querySelector('#tab-patrimonio .pz-cols > .pz-list').getBoundingClientRect(), s = document.querySelector('#tab-patrimonio .pz-side').getBoundingClientRect(); return [l.bottom <= s.top + 1, Math.abs(l.width - s.width) < 2]; })()")
+    assert r == [True, True], r
     cols = page.evaluate("COLORES_DESTINO.slice(0, 3)")
     assert len(set(cols)) == 3
     page.close(); assert not errores

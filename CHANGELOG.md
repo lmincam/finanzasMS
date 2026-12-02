@@ -1,5 +1,17 @@
 # Historial de versiones
 
+## 5.56.0 — 02/12/2026
+- Patrimonio › Resumen: vuelve a ir uno debajo de otro, sin cuadrícula: «Lo que tenéis», «Lo que debéis» y «Protección y seguimiento», cada apartado en su recuadro separado por un pequeño hueco. En el ordenador cada fila ocupa todo el ancho y suma sus cifras clave en columnas:
+  - Liquidez: dinero del día a día, colchón y meses de fondo de emergencia.
+  - Inversiones: invertido, ganancia, rentabilidad y aportación mensual.
+  - Inmuebles: lo que costaron, revalorización, hipoteca pendiente y lo que es «vuestro de verdad».
+  - Vehículos: lo que costaron, lo que han perdido y el % que conservan.
+  - Hipoteca: cuota, % pagado, intereses por pagar y fin.
+  - Seguros: pólizas, coste al mes y capital asegurado.
+  - Evolución: cierre anterior frente a hoy.
+  Debajo de cada fila, su desglose (cuentas, vehículos, pólizas…) en etiquetas.
+- Inversiones › cuenta: los productos van en un desplegable «Tus productos» (cerrado, con un resumen de nombres y pesos). Al abrirlo, uno debajo de otro con columnas alineadas: participaciones, precio, % de la aportación, peso real (con su diferencia frente al objetivo) y valor. Quitadas las barras de color de cada producto.
+
 ## 5.55.1 — 02/12/2026
 - Aportaciones con el IPC: al llegar la revisión anual eliges entre tres opciones.
   - «Aplicar 104,00 €» aplica lo que calcula la app con la inflación.
