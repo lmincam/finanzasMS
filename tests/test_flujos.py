@@ -90,10 +90,19 @@ def test_mantenimiento_de_vehiculo(app):
     a.ir('vehiculos')
     assert a.page.locator('.mant-row').count() == 2
     a.page.click('[data-action="mant-new"][data-id="v1"]'); a.page.wait_for_timeout(150)
-    a.page.select_option('.modal [name="tipo"]', 'neumaticos')
-    a.page.fill('.modal [name="km"]', '64000'); a.page.fill('.modal [name="coste"]', '320'); a.page.fill('.modal [name="descripcion"]', '4 neumáticos')
+    a.page.click('.modal .mt-op[data-t="neumaticos"]'); a.page.click('.modal .mt-op[data-t="frenos"]')   # revisión viene marcada: tres a la vez
+    a.page.fill('.modal [name="km"]', '64000'); a.page.fill('.modal [name="coste"]', '320'); a.page.fill('.modal [name="descripcion"]', 'Revisión, 4 neumáticos y pastillas')
+    a.page.dispatch_event('.modal [name="km"]', 'change')
+    assert 'Revisión y aceite: 1 año' in a.texto('.modal .mt-sug')            # sugiere la próxima
+    a.page.click('.modal .mt-sug [data-s="0"]')
     a.page.click('.modal [type=submit]'); a.page.wait_for_timeout(300)
     assert a.page.locator('.veh-card2').first.locator('.mant-row').count() == 3
+    m = a.ev("S.mantenimientos.find(m => m.descripcion === 'Revisión, 4 neumáticos y pastillas')")
+    assert m['tipo'] == 'revision,neumaticos,frenos' and m['proximo_km'] == 79000 and m['proxima_fecha'].startswith(str(int(a.ev("todayISO().slice(0,4)")) + 1))
+    t = a.texto('.veh-card2')
+    assert 'Neumáticos' in t and 'Frenos' in t and 'km recorridos' in t
+    a.page.locator('.veh-card2').first.locator('.mt-filtro [data-k="frenos"]').click(); a.page.wait_for_timeout(150)
+    assert a.page.locator('.veh-card2').first.locator('.mant-row').count() == 1
     assert a.ev("S.vehiculos.find(v => v.id === 'v1').km") == 64000       # actualiza los km del coche
     a.ir('dashboard')
     assert 'Coche: ITV' in a.texto('#tab-dashboard')                       # la ITV vence en menos de 45 días
@@ -859,7 +868,7 @@ def test_futuro_vencimientos_iconos_y_datos(app):
     assert '🚗' not in t and '🧾' not in t
     # La ITV vencida pide anotarla, no repite la descripción de la anterior
     assert 'Anótala en el libro del vehículo' in t
-    a.page.locator('#tab-vencimientos .vz-row', has_text='Revisión · Coche').click(); a.page.wait_for_timeout(200)
+    a.page.locator('#tab-vencimientos .vz-row', has_text='Revisión y aceite · Coche').click(); a.page.wait_for_timeout(200)
     assert a.ev("S.tab") == 'vehiculos'
 
 

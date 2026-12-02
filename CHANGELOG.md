@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 5.68.0 — 02/12/2026
+- Libro de mantenimiento de los vehículos, rehecho:
+  - En un mismo registro se pueden marcar varias cosas a la vez (p. ej. revisión + neumáticos + frenos), con botones grandes con icono.
+  - Sugiere la próxima vez según lo marcado: revisión a 1 año o 15.000 km; ITV según la antigüedad del vehículo; distribución, batería, frenos y neumáticos con sus plazos habituales. Un toque y queda puesta.
+  - El taller se autocompleta con los que ya has usado.
+  - En la tarjeta del vehículo:
+    - «Cómo está» cada cosa: cuánto hace, cuántos km se han recorrido desde entonces y cuándo toca la próxima, en rojo si ya ha vencido.
+    - Filtro por tipo e historial con todo lo que se hizo en cada visita.
+    - Lo gastado este año y en total.
+  - Los registros antiguos siguen igual. Los avisos, Vencimientos y Patrimonio entienden los registros con varias cosas.
+
 ## 5.67.0 — 02/12/2026
 - Inicio: al pulsar Inicio en la barra de abajo, la pantalla ya no «respira» (crecía y luego se encogía).
   - Se pinta directamente con el último ajuste.

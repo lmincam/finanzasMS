@@ -12,11 +12,24 @@
    Depende de: datos.js, ui.js, seguros.js
    ===================================================================== */
 
-const TIPOS_MANT = {
-  revision: '🔧 Revisión / aceite y filtros', itv: '📋 ITV', neumaticos: '🛞 Neumáticos', frenos: '🛑 Frenos', bateria: '🔋 Batería',
-  distribucion: '⚙️ Distribución / correas', aire: '❄️ Aire acondicionado', averia: '🚨 Avería / reparación', carroceria: '🚗 Carrocería / chapa',
-  limpieza: '🧽 Limpieza / estética', otro: '📝 Otro'
+/** Qué se le puede hacer a un vehículo: [nombre, icono, cada cuánto suele tocar { meses, km }]. Un registro puede llevar varios (tipo = 'revision,neumaticos'). */
+const MANT = {
+  revision: ['Revisión y aceite', 'wrench', { meses: 12, km: 15000 }], itv: ['ITV', 'clipboard', null], neumaticos: ['Neumáticos', 'tire', { km: 40000 }],
+  frenos: ['Frenos', 'disc', { km: 40000 }], bateria: ['Batería', 'battery', { meses: 48 }], distribucion: ['Distribución y correas', 'gear', { meses: 60, km: 100000 }],
+  aire: ['Aire acondicionado', 'snow', { meses: 24 }], averia: ['Avería o reparación', 'alert', null], carroceria: ['Carrocería y chapa', 'car', null],
+  limpieza: ['Limpieza', 'sparkle', null], otro: ['Otro', 'dots', null]
 };
+const TIPOS_MANT = Object.fromEntries(Object.entries(MANT).map(([k, [l]]) => [k, l]));   // compatibilidad
+const tiposMant = m => { const t = String((m && m.tipo) || 'otro').split(',').map(x => x.trim()).filter(x => MANT[x]); return t.length ? t : ['otro']; };
+const etiquetaMant = x => (Array.isArray(x) ? x : tiposMant(x)).map(t => MANT[t][0]).join(' + ');
+Object.assign(ICONOS, {
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  tire: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+  disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5"/>',
+  battery: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 7V5M17 7V5M7 13.5h3M14 13.5h3M15.5 12v3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>'
+});
 const FIELDS_VEH = [
   { name: 'tipo', label: 'Tipo', type: 'select', options: [{ v: 'coche', l: '🚗 Coche' }, { v: 'moto', l: '🏍️ Moto' }, { v: 'autocaravana', l: '🚐 Autocaravana' }, { v: 'otro', l: 'Otro' }] },
   { name: 'nombre', label: 'Nombre', required: true }, { name: 'marca_modelo', label: 'Marca y modelo' }, { name: 'matricula', label: 'Matrícula' },
@@ -31,13 +44,12 @@ const FIELDS_VEH = [
   { name: 'notas', label: 'Notas', type: 'textarea', full: true, ph: 'Cualquier otra cosa que quieras recordar' }
 ];
 const FIELDS_MANT = [
-  { name: 'fecha', label: 'Fecha', type: 'date', required: true }, { name: 'tipo', label: 'Qué se hizo', type: 'select', options: Object.entries(TIPOS_MANT).map(([v, l]) => ({ v, l })) },
-  { name: 'descripcion', label: 'Detalle', full: true, ph: 'Cambio de aceite 5W30, filtros de aire y habitáculo…' },
-  { name: 'km', label: 'Kilómetros', type: 'int' }, { name: 'coste', label: 'Coste (€)', type: 'number' },
-  { name: 'taller', label: 'Taller', ph: 'Nombre del taller' },
-  { name: 'proxima_fecha', label: 'Próxima vez (fecha)', type: 'date', hint: 'Opcional: te avisa cuando se acerque' },
-  { name: 'proximo_km', label: 'Próxima vez (km)', type: 'int', hint: 'Opcional' },
-  { name: 'notas', label: 'Notas', type: 'textarea', full: true }
+  { name: 'fecha', label: 'Fecha', type: 'date', required: true }, { name: 'km', label: 'Kilómetros', type: 'int' },
+  { name: 'coste', label: 'Coste total (€)', type: 'number' }, { name: 'taller', label: 'Taller', ph: 'Nombre del taller' },
+  { name: 'descripcion', label: 'Qué se hizo exactamente', full: true, ph: 'Aceite 5W30, filtros de aire y habitáculo, 2 ruedas delanteras…' },
+  { name: 'proxima_fecha', label: 'Próxima vez (fecha)', type: 'date' },
+  { name: 'proximo_km', label: 'Próxima vez (km)', type: 'int' },
+  { name: 'notas', label: 'Notas', type: 'textarea', full: true, ph: 'Garantía, presupuesto, lo que dijo el mecánico…' }
 ];
 
 const camposVeh = () => FIELDS_VEH.filter(f => !((f.cls || '').includes('v14') && !S.v14));
@@ -93,14 +105,26 @@ const mantDe = vid => (S.mantenimientos || []).filter(m => m.vehiculo_id === vid
 function proximosMant(v) {
   const hoy = todayISO(), vistos = new Set(), out = [];
   for (const m of mantDe(v.id)) {
-    if (vistos.has(m.tipo)) continue; vistos.add(m.tipo);
-    if (!m.proxima_fecha && !num(m.proximo_km)) continue;
+    const nuevos = tiposMant(m).filter(t => !vistos.has(t)); tiposMant(m).forEach(t => vistos.add(t));
+    if (!nuevos.length || (!m.proxima_fecha && !num(m.proximo_km))) continue;
     const dias = m.proxima_fecha ? diasEntre(hoy, m.proxima_fecha) : null;
     const kmRest = num(m.proximo_km) && num(v.km) ? num(m.proximo_km) - num(v.km) : null;
     const nivel = (dias !== null && dias < 0) || (kmRest !== null && kmRest < 0) ? 'red' : (dias !== null && dias <= 45) || (kmRest !== null && kmRest <= 1500) ? 'amber' : 'ok';
-    out.push({ m, dias, kmRest, nivel });
+    out.push({ m, tipos: nuevos, dias, kmRest, nivel });
   }
   return out.sort((a, b) => ({ red: 0, amber: 1, ok: 2 }[a.nivel] - { red: 0, amber: 1, ok: 2 }[b.nivel]));
+}
+/** Lo último que se hizo de cada cosa (para «Cómo está»). */
+function ultimoDeCadaMant(v) {
+  const out = {};
+  for (const m of mantDe(v.id)) for (const t of tiposMant(m)) if (!out[t]) out[t] = m;
+  return out;
+}
+/** Próxima ITV en España para uso particular: turismos y autocaravanas cada 2 años hasta los 10 y luego cada año; motos cada 2 años. */
+function proximaItv(v, fecha) {
+  const ref = v.fecha_compra || (v.anio ? `${v.anio}-07-01` : null); if (!ref) return null;
+  const edad = monthsDiff(ref, fecha) / 12, meses = v.tipo === 'moto' || edad < 10 ? 24 : 12;
+  return addMonths(fecha.slice(0, 7), meses) + '-' + pad(Math.min(28, +fecha.slice(8, 10)));
 }
 
 /* ---------- Gastos reales de cada vehículo ----------
@@ -124,7 +148,7 @@ function gastosVehiculo(v, desde, hasta = todayISO()) {
   const dentro = f => f > desde && f <= hasta, dias = Math.max(1, diasEntre(desde, hasta));
   const partes = Object.fromEntries(TIPOS_COSTE.map(([k]) => [k, 0])), fuentes = Object.fromEntries(TIPOS_COSTE.map(([k]) => [k, new Set()]));
   const etq = etiquetaVeh(v), cats = catsVehiculo(v), libro = mantDe(v.id).filter(m => dentro(m.fecha) && num(m.coste) > 0);
-  for (const m of libro) { const k = m.tipo === 'itv' ? 'itv' : 'taller'; partes[k] += num(m.coste); fuentes[k].add('libro'); }
+  for (const m of libro) { const k = tiposMant(m).every(t => t === 'itv') ? 'itv' : 'taller'; partes[k] += num(m.coste); fuentes[k].add('libro'); }
   const segPol = S.seguros.filter(s => s.vehiculo_id === v.id && s.activo !== false), segAnual = segPol.length ? sum(segPol, s => num(s.prima_anual)) : num(v.gasto_seguro), impAnual = num(v.gasto_impuesto);
   for (const m of S.movimientos) {
     if (m.tipo !== 'gasto' || num(m.importe) >= 0 || !dentro(m.fecha) || !(cats.has(m.categoria_id) || tieneEtiqueta(m, etq))) continue;
@@ -155,12 +179,73 @@ function renderVehiculos() {
     ${S.vehiculos.length ? `<div class="iv-stats veh-tot">
       <div><span>Precio de venta de todos</span><b>${fmtEUR(totVeh, 0)}</b><small>lo que os darían hoy</small></div>
       <div><span>Os cuestan al mes</span><b>${fmtEUR(totMes, 0)}</b><small>combustible, seguros, impuestos, taller y más</small></div>
-      <div><span>Pendiente de hacer</span><b class="${proxAll.some(p => p.nivel === 'red') ? 'neg' : ''}">${proxAll.length || 'Nada'}</b><small>${proxAll.length ? proxAll.slice(0, 2).map(p => `${esc(p.v.nombre)}: ${esc((TIPOS_MANT[p.m.tipo] || '').replace(/^\S+\s/, ''))}`).join(' · ') : 'ITV y revisiones al día'}</small></div>
+      <div><span>Pendiente de hacer</span><b class="${proxAll.some(p => p.nivel === 'red') ? 'neg' : ''}">${proxAll.length || 'Nada'}</b><small>${proxAll.length ? proxAll.slice(0, 2).map(p => `${esc(p.v.nombre)}: ${esc(etiquetaMant(p.tipos))}`).join(' · ') : 'ITV y revisiones al día'}</small></div>
     </div>` : ''}
     ${sinTabla ? '<div class="banner amber">Ejecuta el SQL actualizado (<code>sql/esquema_completo.sql</code>, bloque 14) para activar el libro de mantenimiento.</div>' : ''}
     ${S.vehiculos.map(v => tarjetaVehiculo(v, sinTabla)).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún vehículo.<br><br><button class="btn primary" data-action="veh-new">+ Añadir el primero</button></div></div>`}`;
   el.querySelectorAll('details[data-veh]').forEach(d => d.addEventListener('toggle', () => { (S.vehDet = S.vehDet || {})[d.dataset.veh] = d.open; }));
   el.querySelectorAll('details[data-asset]').forEach(d => d.addEventListener('toggle', () => { (S.assetOpen = S.assetOpen || {})[d.dataset.asset] = d.open; }));
+}
+/** Libro de mantenimiento: cómo está cada cosa, filtro por tipo y el historial. */
+function libroMantenimiento(v) {
+  const det = S.vehDet || {}, todo = mantDe(v.id), filtro = (S.mantFiltro || {})[v.id] || '', lista = filtro ? todo.filter(m => tiposMant(m).includes(filtro)) : todo;
+  const abierto = S.vehAbierto === v.id, verN = abierto ? lista.length : 5, anio = todayISO().slice(0, 4);
+  const gAnio = sum(todo.filter(m => String(m.fecha).startsWith(anio)), m => num(m.coste)), total = sum(todo, m => num(m.coste));
+  const ult = ultimoDeCadaMant(v), usados = Object.keys(MANT).filter(t => ult[t]);
+  const hace = m => { const d = diasEntre(m.fecha, todayISO()), t = d < 45 ? `hace ${d} días` : d < 700 ? `hace ${Math.round(d / 30.4)} meses` : `hace ${fmtNum(d / 365, 1)} años`;
+    return [t, num(m.km) && num(v.km) >= num(m.km) ? `${fmtNum(num(v.km) - num(m.km), 0)} km recorridos` : ''].filter(Boolean).join(' · '); };
+  const prox = Object.fromEntries(proximosMant(v).flatMap(p => p.tipos.map(t => [t, p])));
+  const chipT = t => `<span class="mt-chip">${icono(MANT[t][1])}${esc(MANT[t][0])}</span>`;
+  return `<details class="inm-det" data-veh="mant-${v.id}" ${det['mant-' + v.id] !== false ? 'open' : ''}><summary><span>${icono('wrench', 'i-s')} Libro de mantenimiento</span><small>${todo.length ? `${todo.length} registro${todo.length === 1 ? '' : 's'} · ${fmtEUR(gAnio, 0)} en ${anio} · ${fmtEUR(total, 0)} en total` : 'vacío'}</small><span class="iv-pd-ch">›</span></summary>
+    <div class="inm-det-b">
+      <div class="veh-mh"><button class="btn sm primary" data-action="mant-new" data-id="${v.id}">+ Anotar</button></div>
+      ${usados.length ? `<div class="mt-estado">${usados.map(t => { const p = prox[t];
+        return `<div class="mt-e ${p ? p.nivel : ''}"><span class="mt-ic">${icono(MANT[t][1])}</span><div><b>${esc(MANT[t][0])}</b><small>${hace(ult[t])}</small>${p ? `<small class="mt-p">${p.dias !== null && p.dias < 0 ? 'vencida' : 'próxima'}: ${[p.m.proxima_fecha ? fmtDate(p.m.proxima_fecha) : '', num(p.m.proximo_km) ? `${fmtNum(p.m.proximo_km, 0)} km` : ''].filter(Boolean).join(' o ')}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}
+      ${usados.length > 1 ? `<div class="mt-filtro">${[['', 'Todo', todo.length], ...usados.map(t => [t, MANT[t][0], todo.filter(m => tiposMant(m).includes(t)).length])].map(([k, l, n]) => `<button class="chip${filtro === k ? ' on' : ''}" data-action="mant-filtro" data-id="${v.id}" data-k="${k}">${l} <span>${n}</span></button>`).join('')}</div>` : ''}
+      ${lista.length ? `<div class="mant-list mt-list">${lista.slice(0, verN).map(m => `
+        <div class="mant-row mt-row" data-action="mant-edit" data-id="${m.id}" role="button" tabindex="0">
+          <div class="mt-f"><b>${+m.fecha.slice(8, 10)}</b><span>${MES_CORTO[+m.fecha.slice(5, 7) - 1]} ${m.fecha.slice(2, 4)}</span></div>
+          <div class="mt-c"><div class="mt-chips">${tiposMant(m).map(chipT).join('')}</div>
+            <div class="small muted">${[num(m.km) ? `${fmtNum(m.km, 0)} km` : '', m.taller, m.descripcion].filter(Boolean).map(esc).join(' · ')}</div></div>
+          <div class="mant-e num">${num(m.coste) ? fmtEUR(m.coste) : ''}</div></div>`).join('')}</div>
+        ${lista.length > 5 ? `<div style="text-align:center;margin-top:6px"><button class="btn sm ghost" data-action="mant-toggle" data-id="${v.id}">${abierto ? 'Ver menos' : `Ver los ${lista.length}`}</button></div>` : ''}`
+        : '<div class="small muted">Apunta cada visita al taller. En un mismo registro puedes marcar varias cosas (revisión y neumáticos, por ejemplo): tendrás el historial, cuánto hace de cada cosa y un aviso antes de la próxima.</div>'}
+    </div></details>`;
+}
+/** Pone una fecha (AAAA-MM-DD) en un selector de fecha de tres partes. */
+function ponerFechaSel(hidden, iso) {
+  const box = hidden.closest('.dsel'); if (!box) { hidden.value = iso; return; }
+  const [y, m, d] = iso.split('-').map(Number), ys = box.querySelector('.ds-y');
+  if (![...ys.options].some(o => +o.value === y)) ys.insertAdjacentHTML('afterbegin', `<option value="${y}">${y}</option>`);
+  ys.value = String(y); box.querySelector('.ds-m').value = String(m); box.querySelector('.ds-d').value = String(d); hidden.value = iso;
+}
+/** Formulario de mantenimiento: varias cosas a la vez, km y fecha de la próxima sugeridos. */
+function formMantenimiento(v, m) {
+  const sel = new Set(m ? tiposMant(m) : ['revision']), talleres = [...new Set((S.mantenimientos || []).map(x => x.taller).filter(Boolean))].slice(0, 30);
+  const md = openForm({ title: `${m ? 'Editar' : 'Anotar'} mantenimiento · ${v.nombre}`, fields: FIELDS_MANT,
+    values: m || { fecha: todayISO(), km: v.km || null },
+    intro: `<div class="mt-pick-l">Qué se hizo <span>(puedes marcar varias)</span></div><div class="mt-pick">${Object.entries(MANT).map(([k, [l, ic]]) => `<button type="button" class="mt-op${sel.has(k) ? ' on' : ''}" data-t="${k}">${icono(ic)}<span>${l}</span></button>`).join('')}</div>`,
+    onSubmit: x => { if (!sel.size) { toast('Marca al menos una cosa', 'warn'); throw new Error('Falta el tipo'); }
+      return guardarMant(m ? m.id : null, { ...x, tipo: Object.keys(MANT).filter(k => sel.has(k)).join(','), vehiculo_id: v.id }); },
+    onMount: (form, mm) => {
+      const taller = form.elements.taller; if (taller && talleres.length) { taller.setAttribute('list', 'mt-talleres'); form.insertAdjacentHTML('beforeend', `<datalist id="mt-talleres">${talleres.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`); }
+      // Sugerencias para la próxima vez, según lo marcado
+      const pf = form.elements.proxima_fecha, pk = form.elements.proximo_km, caja = document.createElement('div');
+      caja.className = 'full mt-sug'; pf.closest('.dsel').parentElement.before(caja);
+      const sugerir = () => {
+        const f = form.elements.fecha.value || todayISO(), km = num(String(form.elements.km.value).replace(/\./g, '')), ops = [];
+        if (sel.has('itv')) { const x = proximaItv(v, f); if (x) ops.push([`ITV: ${fmtDate(x)}`, x, null]); }
+        for (const t of sel) { const c = MANT[t][2]; if (!c) continue;
+          ops.push([`${MANT[t][0]}: ${[c.meses ? (c.meses % 12 ? `${c.meses} meses` : `${c.meses / 12} año${c.meses === 12 ? '' : 's'}`) : '', c.km && km ? `${fmtNum(km + c.km, 0)} km` : ''].filter(Boolean).join(' o ')}`,
+            c.meses ? addMonths(f.slice(0, 7), c.meses) + '-' + pad(Math.min(28, +f.slice(8, 10))) : null, c.km && km ? km + c.km : null]); }
+        caja.innerHTML = ops.length ? `<span>Sugerencia para la próxima:</span>${ops.map((o, i) => `<button type="button" class="chip" data-s="${i}">${esc(o[0])}</button>`).join('')}` : '';
+        caja.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const o = ops[+b.dataset.s]; if (o[1]) ponerFechaSel(pf, o[1]); if (o[2]) pk.value = String(o[2]); });
+      };
+      mm.el.querySelectorAll('.mt-op').forEach(b => b.addEventListener('click', () => { const t = b.dataset.t; sel.has(t) ? sel.delete(t) : sel.add(t); b.classList.toggle('on', sel.has(t)); sugerir(); }));
+      form.elements.fecha.closest('.dsel').addEventListener('change', () => setTimeout(sugerir, 0)); form.elements.km.addEventListener('change', sugerir);
+      sugerir();
+    } });
+  return md;
 }
 function tarjetaVehiculo(v, sinTabla) {
   const dep = num(v.valor_compra) - num(v.valor_actual), desde = v.fecha_compra || (v.anio ? `${v.anio}-07-01` : null);
@@ -173,7 +258,7 @@ function tarjetaVehiculo(v, sinTabla) {
   const malas = prox.filter(p => p.nivel !== 'ok'), key = 'veh-' + v.id;
   return `<details class="card veh-card2 asset-d" data-asset="${key}" ${(S.assetOpen || {})[key] ? 'open' : ''}>
     <summary class="asset-sum"><div class="inm-ico veh-ico">${icono({ autocaravana: 'van', moto: 'moto' }[v.tipo] || 'car')}</div>
-      <div class="inm-hn"><h3>${esc(v.nombre)}${malas.length ? ` <span class="asset-al ${malas.some(p => p.nivel === 'red') ? 'red' : ''}">${malas.length === 1 ? esc((TIPOS_MANT[malas[0].m.tipo] || '').replace(/^\S+\s/, '')) : malas.length + ' pendientes'}</span>` : ''}</h3><div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha (✎)'}</div></div>
+      <div class="inm-hn"><h3>${esc(v.nombre)}${malas.length ? ` <span class="asset-al ${malas.some(p => p.nivel === 'red') ? 'red' : ''}">${malas.length === 1 ? esc(etiquetaMant(malas[0].tipos)) : malas.length + ' pendientes'}</span>` : ''}</h3><div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha (✎)'}</div></div>
       <div class="asset-mini"><div><span>Venta</span><b>${num(v.valor_actual) ? fmtEUR(v.valor_actual, 0) : '—'}</b></div><div><span>Al mes</span><b>${fmtEUR(M.mes, 0)}</b></div><div><span>Por km</span><b>${K.porKm ? fmtNum(K.porKm, 2) + ' €' : '—'}</b></div></div>
       <span class="iv-pd-ch" aria-hidden="true">›</span></summary>
     <div class="asset-body">
@@ -187,7 +272,7 @@ function tarjetaVehiculo(v, sinTabla) {
       <div class="inm-t"><span>Coste por km</span><b>${K.porKm ? fmtNum(K.porKm, 2) + ' €' : '—'}</b><small>${K.porKm ? `${fmtNum(K.km, 0)} km medidos · ${fmtNum(K.kmAnio, 0)} km/año${K.depKm ? ` · ${fmtNum(K.porKm + K.depKm, 2)} € con depreciación` : ''}` : K.falta === 'km' ? 'pon los km actuales con «Km»' : 'falta un punto de partida de km (✎)'}</small></div>
     </div>
     ${ds.length ? `<div class="veh-deuda">${icono('card')}<span><b>${ds.map(d => esc(d.nombre)).join(', ')}</b> · pendiente <b class="neg">${fmtEUR(deuda, 0)}</b> · ${fmtEUR(cuota, 0)}/mes${ds.length === 1 && deudaInfo(ds[0]).fin ? ` hasta ${ymMedio(deudaInfo(ds[0]).fin)}` : ''} · <b>${fmtEUR(num(v.valor_actual) - deuda, 0)}</b> vuestro de verdad</span><button class="mini" data-action="tab" data-tab="deudas" title="Ver el préstamo">›</button></div>` : ''}
-    ${prox.length ? `<div class="veh-prox">${prox.map(p => `<div class="vp ${p.nivel}"><b>${esc(TIPOS_MANT[p.m.tipo] || p.m.tipo)}</b><span>${p.m.proxima_fecha ? (p.dias < 0 ? `venció hace ${-p.dias} días` : p.dias === 0 ? 'hoy' : `en ${p.dias} días · ${fmtDate(p.m.proxima_fecha)}`) : ''}${p.m.proxima_fecha && num(p.m.proximo_km) ? ' · ' : ''}${num(p.m.proximo_km) ? (p.kmRest !== null ? (p.kmRest < 0 ? `pasado ${fmtNum(-p.kmRest, 0)} km` : `faltan ${fmtNum(p.kmRest, 0)} km`) : `${fmtNum(p.m.proximo_km, 0)} km`) : ''}</span></div>`).join('')}</div>` : ''}
+    ${prox.length ? `<div class="veh-prox">${prox.map(p => `<div class="vp ${p.nivel}"><b>${esc(etiquetaMant(p.tipos))}</b><span>${p.m.proxima_fecha ? (p.dias < 0 ? `venció hace ${-p.dias} días` : p.dias === 0 ? 'hoy' : `en ${p.dias} días · ${fmtDate(p.m.proxima_fecha)}`) : ''}${p.m.proxima_fecha && num(p.m.proximo_km) ? ' · ' : ''}${num(p.m.proximo_km) ? (p.kmRest !== null ? (p.kmRest < 0 ? `pasado ${fmtNum(-p.kmRest, 0)} km` : `faltan ${fmtNum(p.kmRest, 0)} km`) : `${fmtNum(p.m.proximo_km, 0)} km`) : ''}</span></div>`).join('')}</div>` : ''}
 
     <div class="inm-grid">
       <div class="inm-box"><div class="inm-sec"><span>Gasto al mes</span><b>${fmtEUR(M.mes, 0)}</b></div>
@@ -206,15 +291,7 @@ function tarjetaVehiculo(v, sinTabla) {
       </div>
     </div>
 
-    ${sinTabla ? '' : `<details class="inm-det" data-veh="mant-${v.id}" ${det['mant-' + v.id] !== false ? 'open' : ''}><summary><span>🔧 Libro de mantenimiento</span><small>${lista.length ? `${lista.length} registro${lista.length === 1 ? '' : 's'} · ${fmtEUR(sum(lista, 'coste'), 0)} en total` : 'vacío'}</small><span class="iv-pd-ch">›</span></summary>
-      <div class="inm-det-b"><div class="veh-mh"><button class="btn sm primary" data-action="mant-new" data-id="${v.id}">+ Mantenimiento</button></div>
-      ${lista.length ? `<div class="mant-list">${lista.slice(0, verN).map(m => `
-        <div class="mant-row" data-action="mant-edit" data-id="${m.id}" role="button" tabindex="0">
-          <div class="mant-f"><b>${fmtDate(m.fecha)}</b>${num(m.km) ? `<span>${fmtNum(m.km, 0)} km</span>` : ''}</div>
-          <div class="mant-c"><div class="mant-t">${esc(TIPOS_MANT[m.tipo] || m.tipo || 'Mantenimiento')}</div><div class="small muted">${[m.descripcion, m.taller].filter(Boolean).map(esc).join(' · ')}</div></div>
-          <div class="mant-e num">${num(m.coste) ? fmtEUR(m.coste) : ''}</div></div>`).join('')}</div>
-        ${lista.length > 3 ? `<div style="text-align:center;margin-top:6px"><button class="btn sm ghost" data-action="mant-toggle" data-id="${v.id}">${abierto ? 'Ver menos' : `Ver los ${lista.length}`}</button></div>` : ''}`
-        : '<div class="small muted">Apunta cada visita al taller (revisiones, ITV, neumáticos…): tendrás el historial y te avisará de la próxima.</div>'}</div></details>`}
+    ${sinTabla ? '' : libroMantenimiento(v)}
     ${segurosDe('vehiculo_id', v.id)}
     ${v.notas ? `<div class="notes">${esc(v.notas)}</div>` : ''}</div></details>`;
 }
@@ -250,14 +327,14 @@ Object.assign(Actions, {
         await saveEntity('vehiculos', v0.id, nuevo);
       } }); },
   'veh-del': async el => { const v = S.vehiculos.find(x => x.id === el.dataset.id); if (!(await confirmDlg(`¿Eliminar <b>${esc(v.nombre)}</b>? También se borrará su historial de mantenimiento.`, 'Eliminar'))) return; await withSaving(null, async () => { await DB.remove('vehiculos', v.id); await Promise.all([reloadTable('vehiculos'), S.missing.has('mantenimientos') ? null : reloadTable('mantenimientos')]); }, 'Eliminado'); render(); },
-  'mant-new': el => { const v = S.vehiculos.find(x => x.id === el.dataset.id);
-    openForm({ title: `Mantenimiento · ${v.nombre}`, fields: FIELDS_MANT, values: { fecha: todayISO(), tipo: 'revision', km: v.km || null }, onSubmit: x => guardarMant(null, { ...x, vehiculo_id: v.id }) }); },
+  'mant-new': el => { const v = S.vehiculos.find(x => x.id === el.dataset.id); formMantenimiento(v, null); },
   'mant-edit': el => { const m = S.mantenimientos.find(x => x.id === el.dataset.id); const v = S.vehiculos.find(x => x.id === m.vehiculo_id);
-    const md = openForm({ title: `Mantenimiento · ${v ? v.nombre : ''}`, fields: FIELDS_MANT, values: m, onSubmit: x => guardarMant(m.id, { ...x, vehiculo_id: m.vehiculo_id }) });
+    const md = formMantenimiento(v || { id: m.vehiculo_id, nombre: '' }, m);
     const acts = md.el.querySelector('.actions');
     acts.insertAdjacentHTML('afterbegin', '<button type="button" class="btn danger" data-del style="margin-right:auto">Eliminar</button>');
     acts.querySelector('[data-del]').addEventListener('click', async () => { if (!(await confirmDlg('¿Eliminar este registro de mantenimiento?', 'Eliminar'))) return; md.close();
       await withSaving(null, async () => { await DB.remove('mantenimientos', m.id); await reloadTable('mantenimientos'); }, 'Eliminado'); render(); }); },
+  'mant-filtro': el => { (S.mantFiltro = S.mantFiltro || {})[el.dataset.id] = el.dataset.k; render(); },
   'mant-toggle': el => { S.vehAbierto = S.vehAbierto === el.dataset.id ? null : el.dataset.id; render(); }
 });
 

@@ -35,10 +35,11 @@ function listaVencimientos(diasMax = 400) {
   for (const m of (S.mantenimientos || [])) {
     if (!m.proxima_fecha) continue;
     const v = (S.vehiculos || []).find(x => x.id === m.vehiculo_id);
-    const nuevo = (S.mantenimientos || []).some(o => o !== m && o.vehiculo_id === m.vehiculo_id && o.tipo === m.tipo && o.fecha > m.fecha);
+    const cubiertos = new Set((S.mantenimientos || []).filter(o => o !== m && o.vehiculo_id === m.vehiculo_id && o.fecha > m.fecha).flatMap(o => tiposMant(o)));
+    const nuevo = tiposMant(m).every(t => cubiertos.has(t));
     if (nuevo) continue; // ya se hizo una posterior
     const pasada = m.proxima_fecha < hoy;
-    add({ tipo: 'vehiculo', fecha: m.proxima_fecha, titulo: `${m.tipo === 'itv' ? 'ITV' : m.tipo === 'revision' ? 'Revisión' : (m.descripcion || 'Mantenimiento')} · ${v ? v.nombre : 'vehículo'}`,
+    add({ tipo: 'vehiculo', fecha: m.proxima_fecha, titulo: `${etiquetaMant(m)} · ${v ? v.nombre : 'vehículo'}`,
       detalle: pasada ? '¿Ya está hecha? Anótala en el libro del vehículo y saldrá la siguiente'
         : [m.proximo_km ? `o a los ${fmtNum(num(m.proximo_km), 0)} km` : '', m.fecha ? `la última, el ${fmtDate(m.fecha)}` : ''].filter(Boolean).join(' · ') });
   }

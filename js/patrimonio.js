@@ -22,7 +22,7 @@ function donutPatrimonio(parts, size = 168, g = 22) {
 function puntosRevisar() {
   const out = [], add = (nivel, ico, t, tab, sel = '') => out.push({ nivel, ico, t, tab, sel });
   for (const v of S.vehiculos) {
-    for (const p of proximosMant(v).filter(x => x.nivel !== 'ok')) add(p.nivel, 'car', `<b>${esc(v.nombre)}</b>: ${esc((TIPOS_MANT[p.m.tipo] || 'mantenimiento').replace(/^\S+\s/, ''))} ${p.dias !== null ? (p.dias < 0 ? `venció hace ${-p.dias} días` : `en ${p.dias} días`) : p.kmRest < 0 ? `pasado ${fmtNum(-p.kmRest, 0)} km` : `faltan ${fmtNum(p.kmRest, 0)} km`}`, 'vehiculos', 'veh-' + v.id);
+    for (const p of proximosMant(v).filter(x => x.nivel !== 'ok')) add(p.nivel, 'car', `<b>${esc(v.nombre)}</b>: ${esc(etiquetaMant(p.tipos))} ${p.dias !== null ? (p.dias < 0 ? `venció hace ${-p.dias} días` : `en ${p.dias} días`) : p.kmRest < 0 ? `pasado ${fmtNum(-p.kmRest, 0)} km` : `faltan ${fmtNum(p.kmRest, 0)} km`}`, 'vehiculos', 'veh-' + v.id);
     if (num(v.valor_actual) && (!v.fecha_valoracion || monthsDiff(v.fecha_valoracion, todayISO()) >= 12)) add('blue', 'car', `<b>${esc(v.nombre)}</b>: revisa su precio de venta${v.fecha_valoracion ? ` (es del ${fmtDate(v.fecha_valoracion)})` : ' (no tiene fecha)'}`, 'vehiculos', 'veh-' + v.id);
   }
   for (const d of S.deudas.filter(x => x.activa !== false)) { const av = avisosCuadreDeuda(d);
