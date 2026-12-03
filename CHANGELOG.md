@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.69.4 — 03/12/2026
+- Icono nuevo de la app:
+  - Fondo azul marino a sangre, como la cabecera, con barras crecientes y una curva verde de crecimiento.
+  - Sin esquinas ni márgenes propios, para que iOS lo recorte como al resto de apps.
+  - Sin transparencias, porque iOS las pinta de negro.
+  - Para verlo en el iPhone hay que quitar la app de la pantalla de inicio y volver a añadirla desde Safari.
+
 ## 5.69.3 — 02/12/2026
 - Inicio en el móvil: el reparto del espacio (que Liquidez y Patrimonio acaben justo encima de la barra de abajo) lo hace ahora el propio diseño, no un cálculo después de pintar.
   - Al pulsar Inicio, cambiar de mes o tocar cualquier cosa, la pantalla sale ya colocada desde el primer instante y no se mueve.
