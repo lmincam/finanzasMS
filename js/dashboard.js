@@ -270,8 +270,11 @@ function ajustarInicioMovil() {
   if (!tab || !top) return;
   if (S.tab !== 'dashboard' || S.dashDet || !bn || !bn.offsetHeight || window.innerWidth > 640) { tab.classList.remove(...INICIO_NIVELES); return; }
   // Medidas estables: no dependen del contenido de Inicio, solo de la cabecera y de la barra de abajo
-  const off = Math.round(top.getBoundingClientRect().top + window.scrollY + bn.offsetHeight + INICIO_MARGEN);
-  if (document.documentElement.style.getPropertyValue('--ini-off') !== off + 'px') document.documentElement.style.setProperty('--ini-off', off + 'px');
+  const off = Math.round(top.getBoundingClientRect().top + window.scrollY + bn.offsetHeight + INICIO_MARGEN), R = document.documentElement.style;
+  if (R.getPropertyValue('--ini-off') !== off + 'px') R.setProperty('--ini-off', off + 'px');
+  // Alto real de la pantalla (en la app instalada en el iPhone, 100svh no siempre coincide con lo que se ve)
+  const alto = Math.round(window.innerHeight), previo = parseFloat(R.getPropertyValue('--app-h')) || 0;
+  if (Math.abs(alto - previo) > 1) R.setProperty('--app-h', alto + 'px');
   // ¿Cabe? Con el contenido justo, .ini-top mide su alto mínimo; si mide más, es que no cabe y se compacta
   const sobra = () => top.offsetHeight - (parseFloat(getComputedStyle(top).minHeight) || 0);
   tab.classList.remove(...INICIO_NIVELES);

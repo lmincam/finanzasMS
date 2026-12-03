@@ -2784,7 +2784,7 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 /* ===== v5.69.3 · Inicio (móvil): el reparto del espacio lo hace el CSS, sin saltos al volver a pintarse ===== */
 .ini-top{display:contents}
 @media (max-width:640px){
-  #tab-dashboard .ini-top{display:flex;flex-direction:column;min-height:calc(100vh - var(--ini-off, 9999px));min-height:calc(100svh - var(--ini-off, 9999px))}
+  #tab-dashboard .ini-top{display:flex;flex-direction:column;min-height:calc(var(--app-h, 100vh) - var(--ini-off, 9999px))}
   #tab-dashboard .ini-top>*{flex:none}
   #tab-dashboard .ini-top>.ini-sp{flex:2 1 0;max-height:48px;min-height:0}
   #tab-dashboard .ini-top>.kpi-grid{flex:5 1 auto;align-content:space-between}

@@ -159,6 +159,12 @@ function ajustarPatrimonioMovil() {
   const filas = [...lista.querySelectorAll('.pz-row')], tab = $('#tab-patrimonio');
   lista.classList.remove('pz-grande'); tab.classList.remove('pz-comp'); filas.forEach(f => { f.style.minHeight = ''; });
   if (S.tab !== 'patrimonio' || !bn || !bn.offsetHeight || !filas.length) return;
+  // «Puntos a revisar» se mide siempre plegado: al desplegarlo, la pantalla no cambia de tamaño (lo de abajo solo baja)
+  const revL = tab.querySelector('.pz-rev[open] .pz-rev-l');
+  if (revL) { revL.style.display = 'none'; try { calcularPatrimonioMovil(lista, filas, tab, bn); } finally { revL.style.display = ''; } return; }
+  calcularPatrimonioMovil(lista, filas, tab, bn);
+}
+function calcularPatrimonioMovil(lista, filas, tab, bn) {
   const limite = () => (window.innerHeight - bn.offsetHeight) - PZ_MARGEN, fondo = () => lista.getBoundingClientRect().bottom + window.scrollY;
   // No cabe (p. ej. con «Puntos a revisar» arriba): se compacta un poco; si ni así, se deja normal
   let comp = false;
