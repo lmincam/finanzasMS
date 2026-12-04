@@ -29,7 +29,7 @@ class App:
 
     def ir(self, tab):
         # En Ajustes, los apartados plegables se abren todos para poder leerlos
-        self.page.evaluate(f"if ('{tab}' === 'ajustes') S.ajOpen = new Proxy({{}}, {{ get: () => true }}); S.tab='{tab}'; S.dashCierre=null; S.dashCal=false; S.dashDet=null; S.invSel=null; render()")
+        self.page.evaluate(f"if ('{tab}' === 'ajustes') S.ajOpen = new Proxy({{}}, {{ get: () => true }}); if ('{tab}' === 'dashboard') S.budTabla = true; S.tab='{tab}'; S.dashCierre=null; S.dashCal=false; S.dashDet=null; S.invSel=null; render()")
         self.page.wait_for_timeout(150)
 
     def texto(self, sel):
@@ -56,6 +56,7 @@ def _abrir(navegador, ancho, alto, extra=''):
     page.goto((RAIZ / 'index.html').as_uri() + '#dashboard')
     page.wait_for_function("typeof S !== 'undefined' && S.connected && S.cuentas.length > 0", timeout=15000)
     page.wait_for_timeout(600)
+    page.evaluate("S.budTabla = true")   # la tabla completa de presupuestos abierta para poder leerla
     page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
     return page, errores
 

@@ -218,7 +218,7 @@ function impProcess() {
       subtipo: sg.subtipo || 'liquidez', mes, nomina, dup, posibleDup, hash, key: normConcept(concepto),
       fila, saldoBanco: (map.saldo >= 0 && r[map.saldo] !== '' && r[map.saldo] !== undefined) ? parseNum(r[map.saldo]) : null,
       fuente: sg.fuente, fuenteInicial: sg.fuente, regla: sg.regla || null, patronPredef: sg.patronPredef || null,
-      patron: sg.regla ? sg.regla.patron : (sg.patronPredef || proponerPatron(cOrig, concepto)), editado: false, recordar: !bizum,
+      patron: sg.regla ? sg.regla.patron : (sg.patronPredef || proponerPatron(cOrig, concepto)), editado: false, recordar: !bizum && !sg.regla, // si ya había regla, corregir es puntual (no la cambia) salvo que lo marques
       id: uuid(), bizum, bizumIn: bizum && imp > 0 && !!S.v6, reembolsoDe: reemb ? reemb.id : null
     });
   }
@@ -226,7 +226,7 @@ function impProcess() {
   items.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
   // Agrupa por comercio (palabra clave propuesta) lo que no se ha podido categorizar
   const grupos = new Map();
-  items.forEach((x, i) => { if (x.dup || x.bizumIn || !necesitaAyuda(x)) return; const k = normPatron(x.patron) || '_'; if (!grupos.has(k)) grupos.set(k, { patron: x.patron, idxs: [], recordar: !x.bizum, bizum: x.bizum }); grupos.get(k).idxs.push(i); });
+  items.forEach((x, i) => { if (x.dup || x.bizumIn || !necesitaAyuda(x)) return; const k = normPatron(x.patron) || '_'; if (!grupos.has(k)) grupos.set(k, { patron: x.patron, idxs: [], recordar: !x.bizum && !x.regla, bizum: x.bizum }); grupos.get(k).idxs.push(i); });
   D.grupos = [...grupos.values()];
   D.items = items; D.stage = 'preview';
   renderImport();

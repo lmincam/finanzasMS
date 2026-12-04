@@ -84,12 +84,19 @@ function chipRevision() {
   return `<button class="btn sm chip-rev" data-action="rev-abrir" title="${esc(textoRevision(r))}">${icono('check', 'i-s')} Revisar ${r.n} nuevo${r.n > 1 ? 's' : ''}${r.otros === r.n ? `<span class="chip-rev-q"> · ya ${r.n > 1 ? 'aceptados' : 'aceptado'} por ${esc(r.quien)}</span>` : ''}</button>`;
 }
 
+/** La regla tuya que ya clasifica este movimiento (la más concreta), si hay. */
+function reglaDe(m) {
+  const t = normPatron(`${m.notas || ''} ${m.concepto || ''}`);
+  return (S.reglas_categoria || []).filter(r => r.activa !== false && r.categoria_id && normPatron(r.patron).length >= 2 && t.includes(normPatron(r.patron)))
+    .sort((a, b) => normPatron(b.patron).length - normPatron(a.patron).length)[0] || null;
+}
+
 /* ---------- La tarjeta de revisión ---------- */
 function abrirRevision() {
   const cola = colaRevision();
   if (!cola.length) { toast('No hay movimientos nuevos por revisar ✓', 'ok'); return; }
   let total = cola.length; const hechos = [], cuenta = { bien: 0, cambiados: 0, reglas: 0 };
-  let i = 0, cat = '', recordar = true, guardando = false;
+  let i = 0, cat = '', recordar = null, guardando = false; // null = lo que toque por defecto
   const md = modal('<div class="rv"></div>', { onClose: async () => { if (hechos.length) await guardarRevisados(hechos.splice(0)).catch(e => console.warn(e)); render(); } });
   md.el.classList.add('rv-modal');
   const box = md.el.querySelector('.rv');
@@ -131,7 +138,10 @@ function abrirRevision() {
         <label class="me-sel${subs.length ? '' : ' off'}" style="--cc:${esc(sel && sel.parent_id ? sel.color || raiz.color || '#94a3b8' : 'transparent')}"><span>Subcategoría</span><i></i><select class="rv-c2" data-catpick="x" ${subs.length ? '' : 'disabled'}>
           <option value="">${subs.length ? 'Sin subcategoría' : 'No tiene subcategorías'}</option>${subs.map(c => `<option value="${c.id}" ${cat === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
       </div>
-      ${cambiado && patron && cat ? `<label class="chk-line rv-rec"><input type="checkbox" ${recordar ? 'checked' : ''}><span>Recordarlo: lo que contenga «<b>${esc(patron)}</b>» irá a esta categoría</span></label>` : ''}
+      ${cambiado && patron && cat ? (() => { const rg = reglaDe(m), on = recordar === null ? !rg : recordar;
+        return `<label class="chk-line rv-rec"><input type="checkbox" ${on ? 'checked' : ''}><span>${rg
+          ? `Cambiar también la regla: lo que contenga «<b>${esc(normPatron(rg.patron))}</b>» irá siempre aquí <small>Sin marcar, el cambio es solo para este movimiento y la regla sigue en ${esc(catName(rg.categoria_id))}.</small>`
+          : `Recordarlo: lo que contenga «<b>${esc(patron)}</b>» irá a esta categoría <small>Sin marcar, el cambio es solo para este movimiento.</small>`}</span></label>`; })() : ''}
       <div class="rv-acts">
         <button class="btn ghost" data-rv="editar">${icono('edit', 'i-s')} Editar</button>
         <button class="btn ghost" data-rv="saltar">Saltar</button>
@@ -141,7 +151,7 @@ function abrirRevision() {
     box.querySelector('.rv-c2').onchange = e => { cat = e.target.value || (raiz ? raiz.id : ''); pintar(); };
     const rec = box.querySelector('.rv-rec input'); if (rec) rec.onchange = e => { recordar = e.target.checked; };
   };
-  const siguiente = () => { i++; const m = cola[i]; cat = m ? m.categoria_id || '' : ''; recordar = true; pintar(); if (hechos.length >= 5) guardarRevisados(hechos.splice(0)).catch(e => console.warn(e)); };
+  const siguiente = () => { i++; const m = cola[i]; cat = m ? m.categoria_id || '' : ''; recordar = null; pintar(); if (hechos.length >= 5) guardarRevisados(hechos.splice(0)).catch(e => console.warn(e)); };
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-rv]'); if (!b || guardando) return;
     const m = cola[i], a = b.dataset.rv;
@@ -152,7 +162,7 @@ function abrirRevision() {
       const ya = cola.slice(i).filter(x => aceptadoPor(x).length), ids = new Set(ya.map(x => x.id));
       ya.forEach(x => hechos.push({ id: x.id })); cuenta.bien += ya.length;
       const resto = cola.slice(i).filter(x => !ids.has(x.id)); cola.splice(i, cola.length - i, ...resto); total = cola.length;
-      cat = cola[i] ? cola[i].categoria_id || '' : ''; recordar = true; pintar();
+      cat = cola[i] ? cola[i].categoria_id || '' : ''; recordar = null; pintar();
       await guardarRevisados(hechos.splice(0)).catch(err => console.warn(err)); return;
     }
     if (a === 'editar') { hechos.push({ id: m.id }); md.close(); openMovEdit(m); return; }
@@ -160,10 +170,11 @@ function abrirRevision() {
       const nueva = cat || null, antes = m.categoria_id || null, cambia = nueva !== antes;
       if (cambia) {
         guardando = true;
-        const patron = esDelBanco(m) && !esBizum(m.concepto, m.notas) ? proponerPatron(m.notas, m.concepto) : '';
+        const rg = reglaDe(m), rec = recordar === null ? !rg : recordar;
+        const patron = esDelBanco(m) && !esBizum(m.concepto, m.notas) ? (rg ? rg.patron : proponerPatron(m.notas, m.concepto)) : '';
         const r = await withSaving(b, async () => {
           await DB.update('movimientos', m.id, { categoria_id: nueva }); m.categoria_id = nueva;
-          if (recordar && patron && nueva) { const x = await aprenderReglas([{ patron, tipo: m.tipo, categoria_id: nueva }]); if (x.nuevas || x.actualizadas) { cuenta.reglas++; await reloadTable('reglas_categoria'); } }
+          if (rec && patron && nueva) { const x = await aprenderReglas([{ patron, tipo: m.tipo, categoria_id: nueva }]); if (x.nuevas || x.actualizadas) { cuenta.reglas++; await reloadTable('reglas_categoria'); } }
         });
         guardando = false;
         if (r === FAIL) return;
@@ -182,5 +193,31 @@ function abrirRevision() {
   pintar();
   md.el.setAttribute('tabindex', '-1'); if (window.innerWidth > 700) md.el.focus();
 }
+
+/* ---------- Aviso al abrir la app ---------- */
+let _avisoFirma = '';
+/** Tarjeta flotante «N movimientos nuevos» con botón Revisar. Sale una vez por cada tanda nueva. */
+function avisarNuevos() {
+  if (!S.loaded || document.body.classList.contains('fid-on')) return;
+  const cola = colaRevision(), firma = cola.map(m => m.id).join(',');
+  if (!cola.length || firma === _avisoFirma) return;
+  _avisoFirma = firma;
+  const r = resumenRevision(), banco = cola.filter(esDelBanco).length, atajo = cola.length - banco;
+  const origen = [banco ? `${banco} del banco` : '', atajo ? `${atajo} del atajo` : ''].filter(Boolean).join(' y ');
+  document.querySelectorAll('.nv-aviso').forEach(x => x.remove());
+  const el = document.createElement('div'); el.className = 'nv-aviso'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="nv-ic">${icono(banco ? 'bank' : 'phone')}</span>
+    <div class="nv-tx"><b>${r.n} movimiento${r.n > 1 ? 's' : ''} nuevo${r.n > 1 ? 's' : ''}</b><span>${r.otros === r.n ? `Ya ${r.n > 1 ? 'aceptados' : 'aceptado'} por ${esc(r.quien)}` : `${origen}${r.otros ? ` · ${r.otros} ya ${r.otros > 1 ? 'aceptados' : 'aceptado'} por ${esc(r.quien)}` : ' · por revisar'}`}</span></div>
+    <button class="btn sm primary nv-ok">Revisar</button><button class="nv-x" aria-label="Cerrar">${icono('x')}</button>`;
+  const bn = document.getElementById('bottomnav');
+  if (bn && bn.offsetHeight && getComputedStyle(bn).display !== 'none') el.style.bottom = `${bn.getBoundingClientRect().height + 12}px`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  const quitar = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 250); };
+  el.querySelector('.nv-ok').onclick = () => { quitar(); abrirRevision(); };
+  el.querySelector('.nv-x').onclick = quitar;
+  setTimeout(() => { if (el.isConnected) quitar(); }, 15000);
+}
+AfterLoad.push(() => { setTimeout(avisarNuevos, 1500); });
 
 Object.assign(Actions, { 'rev-abrir': () => { if (typeof closeMenu === 'function') closeMenu(); abrirRevision(); } });

@@ -117,7 +117,7 @@ async function procesarBanco({ silencioso = false } = {}) {
     }
   } catch (e) { console.warn('Banco:', e); if (!silencioso) toast('No se pudieron pasar los movimientos del banco: ' + (e.message || e), 'err', 7000); }
   finally { S._procBanco = false; }
-  if (total) { await reloadTables('movimientos'); toast(`🏦 ${total} movimiento(s) nuevo(s) del banco${sinCat ? ` · ${sinCat} sin categoría` : ''}`, 'ok', 6000); render(); }
+  if (total) { await reloadTables('movimientos'); render(); if (typeof avisarNuevos === 'function' && colaRevision().length) avisarNuevos(); else toast(`🏦 ${total} movimiento(s) nuevo(s) del banco${sinCat ? ` · ${sinCat} sin categoría` : ''}`, 'ok', 6000); }
   return total;
 }
 

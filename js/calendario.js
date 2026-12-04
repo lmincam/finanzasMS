@@ -57,7 +57,7 @@ function mesCalendario(ym, G, maxDia, varios) {
     const d = +f.slice(8, 10), nivel = tot > 0 && maxDia > 0 ? Math.min(4, Math.ceil((tot / maxDia) * 4)) : 0;
     const marcaMes = i === 0 || d === 1 ? `<span class="cm-mes">${MES_CORTO[+f.slice(5, 7) - 1]}</span>` : '';
     celdas += `<button class="cm-cell cm-h${nivel}${f === hoy ? ' cm-today' : ''}${f > hoy ? ' cm-fut' : ''}${dowDe(f) >= 5 ? ' cm-we' : ''}${S.calSel === f ? ' cm-sel' : ''}" data-action="cal-dia" data-f="${f}" ${movs.length ? '' : 'disabled'} title="${fmtDate(f)}${movs.length ? ' · ' + fmtEUR(tot) : ''}">
-      <span class="cm-num">${d}${marcaMes}</span>${movs.length ? `<span class="cm-tot">${fmtNum(Math.round(tot), 0)}<span class="cm-eur"> €</span></span>${movs.length > 1 ? `<span class="cm-n">${movs.length} gastos</span>` : ''}` : ''}</button>`;
+      <span class="cm-num">${d}${marcaMes}</span>${movs.length ? `<span class="cm-tot">${fmtNum(Math.round(tot), 0)}<span class="cm-eur">€</span></span>${movs.length > 1 ? `<span class="cm-n">${movs.length} gastos</span>` : ''}` : ''}</button>`;
   });
   const tot = round2(sum(dias, 'tot'));
   return `<div class="card cal-month">

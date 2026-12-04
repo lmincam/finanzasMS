@@ -96,7 +96,7 @@ const fechaEnMes = (ym, dia) => { const [y, m] = ym.split('-').map(Number); retu
 const caeEnMes = (inicioYm, freq, ym) => { const d = monthsDiff(inicioYm + '-01', ym + '-01'); return freq > 0 ? d >= 0 && d % freq === 0 : d === 0; };
 
 /** Calcula la previsión mes a mes. Devuelve { meses:[{ym, items, ingresos, fijos, variable, ahorro, saldoFinal}], ... } */
-function calcularPrevision(horizonte = S.prevH, incluirMetas = S.prevMetas) {
+function calcularPrevision(horizonte = S.prevH) {
   const hoy = todayISO(), ymH = ymOf(hoy), [cy, cm, cd] = hoy.split('-').map(Number);
   const ops = cuentasOperativas(), opsIds = new Set(ops.map(c => c.id));
   const saldoInicial = sum(ops, c => Calc.valor(c));
@@ -155,32 +155,66 @@ function calcularPrevision(horizonte = S.prevH, incluirMetas = S.prevMetas) {
   const nom = usados.find(r => r.key === 'ingreso|nomina');
   for (const x of (nom && nom.extras) || []) meses.forEach((ym, i) => { if (ym.slice(5) === x.mes && ym > x.pagoYm)
     push(i, { fecha: fechaEnMes(ym, nom.dia), concepto: 'Paga extra', importe: x.importe, grupo: 'ingresos', origen: `Como la de ${ymLabel(x.pagoYm, true)}` }); });
-  // 7) Gasto variable: mediana mensual de los 3 últimos meses completos de lo que no es recurrente ni cuota
+  // 7) Contraste con lo real: los 6 últimos meses naturales completos de las cuentas del día a día
+  const H = historicoCaja(opsIds, ymH, 6);
+  const nH = H.length, histIng = median2(H.map(x => x.ing)), histGas = median2(H.map(x => x.gas)), histTras = median2(H.map(x => x.trasNeto));
+  // Lo que ya está previsto en un mes normal (equivalente mensual)
+  const eqMes = (lista, signo) => sum(usados.filter(r => r.tipo === signo), r => r.importe / (r.freq || 1)) + sum(lista, x => x);
+  const ingPrevMes = eqMes(S.partidas_previstas.filter(p => p.activa !== false && p.tipo === 'ingreso' && num(p.frecuencia_meses) > 0).map(p => num(p.importe) / num(p.frecuencia_meses)), 'ingreso');
+  const fijosEqMes = eqMes([
+    ...S.deudas.filter(x => x.activa !== false).map(d => { const I = deudaInfo(d); return I.cuota && I.restantes ? I.cuota : 0; }),
+    ...S.seguros.filter(x => x.activo !== false).map(s2 => { const x = seguroInfo(s2), f = FREQ_PAGO[s2.forma_pago] || 1; return x.prima ? x.recibo * f / 12 : 0; }),
+    ...S.partidas_previstas.filter(p => p.activa !== false && p.tipo !== 'ingreso' && num(p.frecuencia_meses) > 0).map(p => num(p.importe) / num(p.frecuencia_meses))
+  ], 'gasto');
+  // 7a) Ingresos habituales que no se han reconocido como recurrentes (otro sueldo, ayudas…): la diferencia con lo cobrado de verdad
+  const otrosIng = nH >= 3 && histIng > 0 && ingPrevMes < histIng * 0.85 ? round2(histIng - ingPrevMes) : 0;
+  if (otrosIng > 0) meses.forEach((ym, i) => push(i, { fecha: fechaEnMes(ym, i === 0 ? Math.max(cd, 28) : 28), concepto: ingPrevMes > 0 ? 'Otros ingresos habituales' : 'Ingresos habituales',
+    importe: i === 0 ? round2(otrosIng * Math.max(0, 1 - (cd - 1) / daysInMonth(cy, cm))) : otrosIng, grupo: 'ingresos', origen: `Media real de ${nH} meses` }));
+  // 7b) Gasto variable: lo que gastáis de verdad al mes menos lo fijo ya previsto (así el total coincide con vuestro historial)
   const clavesRec = new Set(usados.map(r => r.key));
   const varPorMes = [1, 2, 3].map(k => { const ym = addMonths(ymH, -k);
-    return -sum(S.movimientos.filter(m => m.tipo === 'gasto' && opsIds.has(m.cuenta_id) && ymOf(m.mes_imputacion) === ym && !catsCuota.has(m.categoria_id) && !esCatAmortizacion(m.categoria_id)
+    return -sum(S.movimientos.filter(m => m.tipo === 'gasto' && opsIds.has(m.cuenta_id) && ymOf(m.fecha) === ym && !catsCuota.has(m.categoria_id) && !esCatAmortizacion(m.categoria_id)
       && !clavesRec.has(`gasto|${m.categoria_id || ''}|${normPatron(proponerPatron(m.notas, m.concepto)) || normConcept(m.concepto)}`)), 'importe'); });
-  const variableMes = Math.max(0, median2(varPorMes.filter(v => v > 0)));
-  // 8) Metas: aportación mensual necesaria (hucha virtual: dinero que deberías apartar)
-  const metasMes = incluirMetas ? sum(S.metas.filter(m => !metaInfo(m).conseguida), m => metaInfo(m).necesariaMes || 0) : 0;
+  const variableMes = nH >= 3 ? Math.max(0, round2(histGas - fijosEqMes)) : Math.max(0, median2(varPorMes.filter(v => v > 0)));
+  // 7c) Traspasos habituales a ahorro o inversión hechos a mano (lo programado ya va arriba)
+  const aportMes = sum(S.aportaciones_periodicas.filter(x => x.activo !== false && opsIds.has(x.cuenta_origen_id)), 'importe');
+  const traspasos = nH >= 3 && histTras < 0 ? Math.max(0, round2(-histTras - aportMes)) : 0;
+  if (traspasos > 0) meses.forEach((ym, i) => { if (i > 0) push(i, { fecha: fechaEnMes(ym, 28), concepto: 'Traspasos habituales a ahorro', importe: -traspasos, grupo: 'ahorro', origen: `Media real de ${nH} meses` }); });
+  // 8) Metas: lo que habría que apartar al mes. No sale de las cuentas (es una hucha), así que no baja el saldo: se enseña aparte
+  const metasMes = sum(S.metas.filter(m => !metaInfo(m).conseguida), m => metaInfo(m).necesariaMes || 0);
 
   let saldo = saldoInicial, minimo = { saldo: Infinity };
   const fracRestante = (daysInMonth(cy, cm) - cd + 1) / daysInMonth(cy, cm);
   const res = meses.map((ym, i) => {
     const its = items[i].sort((a, b) => a.fecha < b.fecha ? -1 : 1);
-    const variable = round2(variableMes * (i === 0 ? fracRestante : 1)), metas = round2(metasMes * (i === 0 ? fracRestante : 1));
+    const variable = round2(variableMes * (i === 0 ? fracRestante : 1));
     const ingresos = sum(its.filter(x => x.importe > 0), 'importe');
     const fijos = -sum(its.filter(x => x.importe < 0 && x.grupo === 'fijos'), 'importe');
-    const ahorro = -sum(its.filter(x => x.grupo === 'ahorro'), 'importe') + metas;
+    const ahorro = -sum(its.filter(x => x.grupo === 'ahorro'), 'importe');
     const ini = saldo; saldo = round2(saldo + ingresos - fijos - variable - ahorro);
-    // saldo mínimo dentro del mes (los gastos antes de cobrar)
-    let s = ini, minMes = ini;
-    for (const it of its) { s += it.importe; minMes = Math.min(minMes, s); }
-    const r = { ym, items: its, ingresos, fijos, variable, metas, ahorro, saldoInicial: ini, saldoFinal: saldo, minMes: Math.min(minMes, saldo) };
+    // saldo mínimo dentro del mes: el gasto variable se reparte por igual entre los días
+    const dias = daysInMonth(+ym.slice(0, 4), +ym.slice(5, 7)), d0 = i === 0 ? cd : 1, porDia = variable / Math.max(1, dias - d0 + 1);
+    let sd = ini, minMes = ini, k = 0;
+    for (let d = d0; d <= dias; d++) { sd -= porDia; while (k < its.length && +its[k].fecha.slice(8, 10) <= d) sd += its[k++].importe; minMes = Math.min(minMes, sd); }
+    const r = { ym, items: its, ingresos, fijos, variable, ahorro, neto: round2(ingresos - fijos - variable - ahorro), saldoInicial: ini, saldoFinal: saldo, minMes: Math.min(minMes, saldo) };
     if (r.minMes < minimo.saldo) minimo = { saldo: r.minMes, ym };
     return r;
   });
-  return { saldoInicial, meses: res, detectados, usados, variableMes, metasMes, minimo, colchon: gastoMensualMedio(), extras: (nom && nom.extras) || [] };
+  return { saldoInicial, meses: res, detectados, usados, variableMes, metasMes, minimo, colchon: gastoMensualMedio(), extras: (nom && nom.extras) || [],
+    hist: { meses: H, ing: histIng, gas: histGas, tras: histTras, delta: median2(H.map(x => x.delta)) }, otrosIng, traspasos, fijosEqMes, ingPrevMes };
+}
+/** Los últimos n meses naturales completos de las cuentas del día a día: lo que entró, lo que se gastó y cómo cambió el saldo. */
+function historicoCaja(opsIds, ymH, n = 6) {
+  const out = [];
+  for (let k = n; k >= 1; k--) {
+    const ym = addMonths(ymH, -k), ms = S.movimientos.filter(m => opsIds.has(m.cuenta_id) && ymOf(m.fecha) === ym);
+    if (!ms.some(m => m.tipo === 'gasto' || m.tipo === 'ingreso')) continue;
+    const ing = sum(ms.filter(m => m.tipo === 'ingreso' && num(m.importe) > 0 && !m.reembolso_de), 'importe');
+    const gas = -sum(ms.filter(m => m.tipo === 'gasto' && !esCatAmortizacion(m.categoria_id)), 'importe') - sum(ms.filter(m => m.tipo === 'ingreso' && m.reembolso_de), 'importe');
+    const tras = ms.filter(m => m.tipo === 'transferencia' && !opsIds.has(m.cuenta_contraria_id) && ['ahorro', 'inversion'].includes((cuentaById(m.cuenta_contraria_id) || {}).tipo));
+    out.push({ ym, ing: round2(ing), gas: round2(gas), trasNeto: round2(sum(tras, 'importe')), delta: round2(sum(ms, 'importe')) });
+  }
+  return out;
 }
 /** Salidas de caja medias al mes (para el colchón operativo). */
 function gastoMensualMedio() {
@@ -193,61 +227,82 @@ function gastoMensualMedio() {
    ===================================================================== */
 const fraseNombre = t => { t = String(t || '').trim(); return t && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{3}/.test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
 function renderPrevisionSection() {
-  if (!S.v52) return `<div class="card"><div class="card-head"><h3>🔮 Previsión de tesorería</h3></div><div class="banner amber">Ejecuta <code>sql/esquema_completo.sql</code> en Supabase para activar la previsión y las metas.</div></div>`;
-  const P = calcularPrevision(), M = P.meses, col = P.colchon, ops = cuentasOperativas();
+  if (!S.v52) return `<div class="card"><div class="card-head"><h3>Previsión de tesorería</h3></div><div class="banner amber">Ejecuta <code>sql/esquema_completo.sql</code> en Supabase para activar la previsión y las metas.</div></div>`;
+  const P = calcularPrevision(), M = P.meses, col = P.colchon, ops = cuentasOperativas(), Hh = P.hist, fin = M[M.length - 1];
   const proximos = M.flatMap(m => m.items).filter(x => diasEntre(todayISO(), x.fecha) <= 30).slice(0, 25);
   const nivel = v => v < 0 ? 'neg' : (col && v < col) ? 'warn-t' : 'pos';
   const ign = prevIgnorados(), usadosK = new Set(P.usados.map(r => r.key));
   const tensos = M.filter(m => m.minMes < (col || 0));
+  // Un mes normal: mediana de los meses completos que vienen (sin el actual, que va a medias)
+  const R = M.slice(1).length ? M.slice(1) : M, med = k => median2(R.map(m => m[k]));
+  const ingN = med('ingresos'), saleN = median2(R.map(m => m.fijos + m.variable + m.ahorro)), netoN = median2(R.map(m => m.neto));
+  const mesesExtra = [...new Set(P.extras.map(x => MES_CORTO[+x.mes - 1]))];
+  const nom = P.usados.find(r => r.key === 'ingreso|nomina');
+  const filaFuente = (t, prev, real, nota) => `<div class="pv-fr"><span class="pv-fl">${t}</span><b class="num">${prev}</b><span class="num pv-real">${real}</span>${nota ? `<small>${nota}</small>` : ''}</div>`;
+  const fuentes = `<div class="card pv-fuentes"><div class="card-head"><div><h3>${icono('check', 'i-s')} ¿De dónde salen estas cifras?</h3><span class="sub">Previsto en un mes normal frente a lo real de ${Hh.meses.length ? `los últimos ${Hh.meses.length} meses (mediana)` : 'vuestro historial'}</span></div></div>
+    ${Hh.meses.length < 3 ? `<div class="banner amber small" style="margin-bottom:10px">${icono('alert', 'i-s')} <span>Solo hay ${Hh.meses.length} mes${Hh.meses.length === 1 ? '' : 'es'} completo${Hh.meses.length === 1 ? '' : 's'} de historial en estas cuentas: la previsión se irá afinando.</span></div>` : ''}
+    <div class="pv-fr pv-fh"><span></span><span>Previsto</span><span>Real</span></div>
+    ${filaFuente('Entra', fmtEUR(ingN, 0), Hh.meses.length ? fmtEUR(Hh.ing, 0) : '—', [nom ? `${nom.nombre} ${fmtEUR(nom.importe, 0)} (${nom.veces} cobros)` : 'No se ha detectado la nómina', P.otrosIng ? `otros habituales ${fmtEUR(P.otrosIng, 0)}` : '', mesesExtra.length ? `paga extra en ${mesesExtra.join(' y ')}` : ''].filter(Boolean).join(' · '))}
+    ${filaFuente('Gastos', fmtEUR(P.fijosEqMes + P.variableMes, 0), Hh.meses.length ? fmtEUR(Hh.gas, 0) : '—', `${fmtEUR(P.fijosEqMes, 0)} fijos (cuotas, seguros, recibos) + ${fmtEUR(P.variableMes, 0)} del día a día`)}
+    ${filaFuente('A ahorro e inversión', fmtEUR(med('ahorro'), 0), Hh.meses.length ? fmtEUR(Math.max(0, -Hh.tras), 0) : '—', [sum(S.aportaciones_periodicas.filter(x => x.activo !== false), 'importe') ? 'aportaciones programadas' : '', P.traspasos ? `traspasos a mano habituales ${fmtEUR(P.traspasos, 0)}` : ''].filter(Boolean).join(' + ') || 'sin aportaciones programadas')}
+    ${filaFuente('El saldo cambia', signed(netoN, 0), Hh.meses.length ? signed(Hh.delta, 0) : '—', 'al mes, contando todo lo que entra y sale de las cuentas del día a día')}
+    ${Hh.meses.length >= 3 && Math.abs(netoN - Hh.delta) > Math.max(150, Math.abs(Hh.delta) * 0.5) ? `<div class="banner amber small" style="margin-top:10px">${icono('alert', 'i-s')} <span>La previsión y lo real no se parecen: suele ser un cobro o pago grande puntual en estos meses, o un recurrente mal detectado. Revisa la lista de recurrentes de abajo.</span></div>` : ''}
+  </div>`;
+  const mesFila = (m, i) => `<details class="pv-mes"><summary><span class="pv-mn">${ymLabel(m.ym, true)}${i === 0 ? ' <small>resto del mes</small>' : ''}</span>
+      <span class="num pos">${fmtEUR(m.ingresos, 0)}</span><span class="num neg">${fmtEUR(m.fijos + m.variable + m.ahorro, 0)}</span><b class="num ${nivel(m.saldoFinal)}">${fmtEUR(m.saldoFinal, 0)}</b><span class="iv-pd-ch" aria-hidden="true">›</span></summary>
+    <div class="pv-items">${m.items.map(x => `<div class="pv-it"><span class="pv-f">${+x.fecha.slice(8, 10)}</span><span class="pv-c">${esc(fraseNombre(x.concepto))}<small>${esc(x.origen)}${x.variable ? ' · importe variable' : ''}</small></span><b class="num ${x.importe >= 0 ? 'pos' : 'neg'}">${signed(x.importe, 0)}</b></div>`).join('')}
+      ${m.variable ? `<div class="pv-it"><span class="pv-f">·</span><span class="pv-c">Gasto del día a día<small>supermercado, gasolina, ocio… (estimado con lo real)</small></span><b class="num neg">−${fmtEUR(m.variable, 0)}</b></div>` : ''}
+      <div class="pv-it pv-tot"><span class="pv-f"></span><span class="pv-c">${m.neto >= 0 ? 'Sobra' : 'Falta'} este mes</span><b class="num ${m.neto >= 0 ? 'pos' : 'neg'}">${signed(m.neto, 0)}</b></div></div></details>`;
   return `
-    <div class="section-head"><div><h2>Previsión de tesorería</h2><div class="sub">Cómo evolucionará el dinero disponible en los próximos meses</div></div>
-      <div class="btn-row"><div class="seg">${[3, 6, 12].map(h => `<button data-action="prev-h" data-h="${h}" class="${S.prevH === h ? 'active' : ''}">${h} meses</button>`).join('')}</div>
-        <label class="chk" style="margin:0"><input type="checkbox" id="prev-metas" ${S.prevMetas ? 'checked' : ''}> Contar aportaciones a metas</label></div></div>
-    ${(() => { const n = Math.max(1, M.length - 1), R = M.slice(1), ing = sum(R, 'ingresos') / n, fij = sum(R, 'fijos') / n, ah = sum(R, 'ahorro') / n, fin = M[M.length - 1];
-      const mesesExtra = [...new Set(P.extras.map(x => MES_CORTO[+x.mes - 1]))];
-      return `<div class="iv-stats dl-tot pv-stats">
-      <div><span>Disponible hoy</span><b>${fmtEUR(P.saldoInicial, 0)}</b><small>${ops.length === 1 ? esc(ops[0].nombre) : 'cuentas del día a día y efectivo'}</small></div>
-      <div><span>Entra al mes</span><b class="pos">${ing > 0 ? fmtEUR(ing, 0) : '—'}</b><small>${ing > 0 ? `nómina y recurrentes${mesesExtra.length ? ` · con paga extra en ${mesesExtra.join(' y ')}` : ''}` : '<a href="#" data-action="pp-new">añade tu nómina como partida</a>'}</small></div>
-      <div><span>Sale al mes</span><b class="neg">${fmtEUR(fij + P.variableMes, 0)}</b><small>${fmtEUR(fij, 0)} fijos + ${fmtEUR(P.variableMes, 0)} variable${ah > 0 ? ` · aparte ${fmtEUR(ah, 0)} a ahorro` : ''}</small></div>
-      <div><span>Saldo en ${ymLabel(fin.ym, true)}</span><b class="${nivel(fin.saldoFinal)}">${fmtEUR(fin.saldoFinal, 0)}</b><small>punto más bajo <b class="${nivel(P.minimo.saldo)}">${fmtEUR(P.minimo.saldo, 0)}</b> en ${ymLabel(P.minimo.ym, true)}</small></div>
-    </div>`; })()}
-    ${tensos.length ? (neg => `<div class="banner ${neg ? 'red' : 'amber'} prev-alerta"><span class="pa-ic">⚠</span><div class="pa-c">
+    <div class="section-head"><div><h2>Previsión de vuestro dinero</h2><div class="sub">${ops.length === 1 ? esc(ops[0].nombre) : 'Cuentas del día a día y efectivo'} · próximos ${M.length} meses</div></div>
+      <div class="seg">${[3, 6, 12].map(h => `<button data-action="prev-h" data-h="${h}" class="${S.prevH === h ? 'active' : ''}">${h} meses</button>`).join('')}</div></div>
+    <div class="iv-stats dl-tot pv-stats">
+      <div><span>Disponible hoy</span><b>${fmtEUR(P.saldoInicial, 0)}</b><small>${ops.length} cuenta${ops.length === 1 ? '' : 's'} del día a día</small></div>
+      <div><span>Entra en un mes normal</span><b class="pos">${ingN > 0 ? fmtEUR(ingN, 0) : '—'}</b><small>${ingN > 0 ? (nom ? 'nómina y recurrentes' : 'media de lo cobrado') : '<a href="#" data-action="pp-new">añade tu nómina como partida</a>'}</small></div>
+      <div><span>Sale en un mes normal</span><b class="neg">${fmtEUR(saleN, 0)}</b><small>gastos y lo que pasáis a ahorro</small></div>
+      <div><span>Saldo en ${ymLabel(fin.ym, true)}</span><b class="${nivel(fin.saldoFinal)}">${fmtEUR(fin.saldoFinal, 0)}</b><small>${signed(netoN, 0)} al mes · lo más bajo ${fmtEUR(P.minimo.saldo, 0)}</small></div>
+    </div>
+    ${tensos.length ? (neg => `<div class="banner ${neg ? 'red' : 'amber'} prev-alerta"><span class="pa-ic">${icono('alert')}</span><div class="pa-c">
       <b>${neg ? 'En algún momento la cuenta quedaría en negativo' : `Meses con el saldo por debajo de 1 mes de gastos (${fmtEUR(col, 0)})`}</b>
       <div class="pa-meses">${tensos.map(m => `<span class="${m.minMes < 0 ? 'neg' : ''}">${ymLabel(m.ym, true)} · <b>${fmtEUR(m.minMes, 0)}</b></span>`).join('')}</div>
-      <small>Revisa los cargos de esos meses o adelanta saldo desde el fondo de emergencia.</small></div></div>`)(tensos.some(m => m.minMes < 0)) : ''}
+      <small>Es el punto más bajo dentro del mes (justo antes de cobrar). Revisa los cargos de esos meses o adelanta saldo desde el fondo de emergencia.</small></div></div>`)(tensos.some(m => m.minMes < 0)) : ''}
+    <div class="card pv-graf"><div class="card-head"><div><h3>Cómo evolucionará el dinero en las cuentas</h3><span class="sub">La línea es el saldo a final de cada mes; las barras, lo que sobra (verde) o falta (rojo) ese mes</span></div></div>
+      <div class="chart-box"><canvas id="ch-prev"></canvas></div></div>
     <div class="grid-2">
-      <div class="card"><div class="card-head"><div><h3>Saldo previsto mes a mes</h3><span class="sub">Si lo que sobra se queda en la cuenta</span></div></div><div class="chart-box"><canvas id="ch-prev"></canvas></div></div>
-      <div class="card"><div class="card-head"><h3>Próximos 30 días</h3></div>
+      ${fuentes}
+      <div class="card"><div class="card-head"><h3>Próximos 30 días</h3><span class="sub">Cobros y pagos que se esperan</span></div>
         <div class="pv-prox">${proximos.length ? proximos.map(x => `<div class="vz-row"><div class="vz-fecha"><b>${+x.fecha.slice(8, 10)}</b><span>${MES_CORTO[+x.fecha.slice(5, 7) - 1]}</span></div><div class="vz-main"><div class="vz-t">${esc(fraseNombre(x.concepto))}</div><div class="vz-d">${esc(x.origen)}${x.variable ? ' · importe variable' : ''}</div></div><div class="vz-r"><b class="${x.importe >= 0 ? 'pos' : 'neg'}">${signed(x.importe)}</b></div></div>`).join('') : '<div class="empty">Nada previsto. Importa unos meses de movimientos o añade partidas previstas.</div>'}</div></div>
     </div>
-    <div class="card"><div class="card-head"><h3>Detalle por mes</h3><span class="sub">Pulsa un mes para ver sus partidas</span></div>
-      <div class="tbl-wrap tbl-scroll"><table class="tbl tbl-nowrap pv-tabla"><thead><tr><th>Mes</th><th class="right">Ingresos</th><th class="right pv-dk">Gastos fijos</th><th class="right pv-dk">Variable</th><th class="right pv-dk" title="Aportaciones periódicas, amortizaciones y metas">Ahorro</th><th class="right pv-mb">Sale</th><th class="right">Saldo final</th></tr></thead><tbody>
-      ${M.map((m, i) => `<tr style="cursor:pointer" data-action="prev-mes" data-i="${i}"><td>${ymLabel(m.ym, true)}${i === 0 ? ' <span class="small muted">(resto)</span>' : ''} ▸</td><td class="right num pos">${fmtEUR(m.ingresos, 0)}</td><td class="right num neg pv-dk">${fmtEUR(m.fijos, 0)}</td><td class="right num neg pv-dk">${fmtEUR(m.variable, 0)}</td><td class="right num pv-dk">${fmtEUR(m.ahorro, 0)}</td><td class="right num neg pv-mb">${fmtEUR(m.fijos + m.variable + m.ahorro, 0)}</td><td class="right num ${nivel(m.saldoFinal)}"><b>${fmtEUR(m.saldoFinal, 0)}</b></td></tr>
-        <tr id="prev-det-${i}" hidden><td colspan="7"><div class="small">${m.items.length ? m.items.map(x => `${fmtDateShort(x.fecha)} · ${esc(fraseNombre(x.concepto))} · <b class="${x.importe >= 0 ? 'pos' : 'neg'}">${signed(x.importe)}</b> <span class="muted">(${esc(x.origen)})</span>`).join('<br>') : 'Sin partidas'}${m.variable ? `<br>Gasto variable estimado · <b class="neg">−${fmtEUR(m.variable)}</b>` : ''}${m.metas ? `<br>Apartar para metas · <b>−${fmtEUR(m.metas)}</b>` : ''}</div></td></tr>`).join('')}
-      </tbody></table></div></div>
+    <div class="card pv-meses"><div class="card-head"><div><h3>Mes a mes</h3><span class="sub">Toca un mes para ver sus cobros y pagos</span></div></div>
+      <div class="pv-mh"><span>Mes</span><span>Entra</span><span>Sale</span><span>Saldo final</span><span></span></div>
+      ${M.map(mesFila).join('')}</div>
     <div class="grid-2e">
-      <div class="card"><div class="card-head"><h3>Recurrentes detectados</h3><span class="sub">De tu historial (últimos 12 meses)</span></div>
+      <details class="card asset-d pv-det"><summary class="asset-sum"><div class="aj-tt"><h3>Recurrentes detectados</h3><div class="small muted">${P.usados.length} en la previsión · de los últimos 12 meses</div></div><span class="iv-pd-ch" aria-hidden="true">›</span></summary><div class="asset-body">
         ${P.detectados.length || ign.size ? detectarRecurrentes().map(r => `<div class="cat-row rec-row" style="${ign.has(r.key) ? 'opacity:.45' : ''}">${iconoMovimiento({ concepto: r.nombre, importe: r.tipo === 'ingreso' ? 1 : -1 })}<span class="cname"><b>${esc(fraseNombre(r.nombre))}</b><span class="small muted">${FREQ_LABEL[r.freq]} · día ${r.dia} · ${r.veces} veces${r.variable ? ' · varía' : ''}${!usadosK.has(r.key) && !ign.has(r.key) ? ' · ya contado en préstamos/seguros/partidas' : ''}</span></span>
           <span class="num ${r.tipo === 'ingreso' ? 'pos' : 'neg'}">${r.tipo === 'ingreso' ? '+' : '−'}${fmtEUR(r.importe)}</span>
           <button class="mini" data-action="prev-ign" data-k="${esc(r.key)}" title="${ign.has(r.key) ? 'Volver a tener en cuenta' : 'No tener en cuenta'}">${ign.has(r.key) ? '↺' : '✕'}</button></div>`).join('')
-          : '<div class="empty">Aún no hay suficiente historial: con 3 meses de movimientos importados empezaré a detectar nóminas, recibos y suscripciones.</div>'}</div>
-      <div class="card"><div class="card-head"><h3>Partidas previstas</h3><button class="btn sm" data-action="pp-new">+ Partida</button></div>
+          : '<div class="empty">Aún no hay suficiente historial: con 3 meses de movimientos empezaré a detectar nóminas, recibos y suscripciones.</div>'}
+        <p class="small muted" style="margin:10px 0 0">Si uno no se va a repetir, quítalo con ✕ y la previsión se recalcula.</p></div></details>
+      <details class="card asset-d pv-det"><summary class="asset-sum"><div class="aj-tt"><h3>Partidas previstas</h3><div class="small muted">${S.partidas_previstas.length ? `${S.partidas_previstas.length} añadida${S.partidas_previstas.length === 1 ? '' : 's'} a mano` : 'Lo que sabéis que llegará: IBI, una paga, un viaje…'}</div></div><span class="iv-pd-ch" aria-hidden="true">›</span></summary><div class="asset-body">
         ${S.partidas_previstas.length ? S.partidas_previstas.map(p => `<div class="cat-row rec-row" style="${p.activa === false ? 'opacity:.5' : ''}"><span class="cname"><b>${esc(p.concepto)}</b><span class="small muted">${FREQ_LABEL[num(p.frecuencia_meses)] || `Cada ${p.frecuencia_meses} meses`} · desde ${fmtDate(p.fecha_inicio)}${p.fecha_fin ? ' hasta ' + fmtDate(p.fecha_fin) : ''}</span></span>
           <span class="num ${p.tipo === 'ingreso' ? 'pos' : 'neg'}">${p.tipo === 'ingreso' ? '+' : '−'}${fmtEUR(p.importe)}</span>
-          <button class="mini" data-action="pp-edit" data-id="${p.id}">✎</button><button class="mini" data-action="pp-del" data-id="${p.id}">🗑</button></div>`).join('') : '<div class="empty">Sin partidas previstas.</div>'}</div>
+          <button class="mini" data-action="pp-edit" data-id="${p.id}">✎</button><button class="mini" data-action="pp-del" data-id="${p.id}">🗑</button></div>`).join('') : '<div class="empty">Sin partidas previstas.</div>'}
+        <div class="btn-row" style="margin-top:10px"><button class="btn sm" data-action="pp-new">+ Partida</button></div></div></details>
     </div>`;
 }
 function chartPrevision() {
   if (!S.v52 || !$('#ch-prev')) return;
-  const P = calcularPrevision(), M = P.meses;
-  mkChart('ch-prev', { type: 'bar', data: { labels: M.map(m => ymLabel(m.ym, true)), datasets: [
-    { type: 'line', label: 'Saldo final', data: M.map(m => m.saldoFinal), borderColor: '#0f1f3a', backgroundColor: '#0f1f3a', tension: .25, borderWidth: 3, order: 1 },
-    ...(P.colchon ? [{ type: 'line', label: 'Colchón (1 mes de gastos)', data: M.map(() => round2(P.colchon)), borderColor: '#f59e0b', borderDash: [6, 4], pointRadius: 0, order: 1 }] : []),
-    { label: 'Ingresos', data: M.map(m => round2(m.ingresos)), backgroundColor: '#86efac', stack: 'i', order: 2 },
-    { label: 'Gastos fijos', data: M.map(m => -round2(m.fijos)), backgroundColor: '#fca5a5', stack: 'g', order: 2 },
-    { label: 'Variable', data: M.map(m => -round2(m.variable)), backgroundColor: '#fecaca', stack: 'g', order: 2 },
-    { label: 'Ahorro / metas', data: M.map(m => -round2(m.ahorro)), backgroundColor: '#c4b5fd', stack: 'g', order: 2 }
-  ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: euroAxis, x: { grid: { display: false } } } } });
+  const P = calcularPrevision(), M = P.meses, osc = Tema.oscuro();
+  const verde = osc ? '#34d399' : '#16a34a', rojo = osc ? '#f87171' : '#dc2626', linea = osc ? '#e2e8f0' : '#0f1f3a';
+  mkChart('ch-prev', { type: 'bar', data: { labels: M.map((m, i) => ymLabel(m.ym, true) + (i === 0 ? '*' : '')), datasets: [
+    { type: 'line', label: 'Saldo a final de mes', data: M.map(m => m.saldoFinal), borderColor: linea, backgroundColor: linea, tension: .3, borderWidth: 3, pointRadius: 4, yAxisID: 'y', order: 1 },
+    ...(P.colchon ? [{ type: 'line', label: 'Colchón (1 mes de gastos)', data: M.map(() => round2(P.colchon)), borderColor: 'rgba(245,158,11,.55)', borderWidth: 1.5, pointRadius: 0, yAxisID: 'y', order: 2 }] : []),
+    { label: 'Sobra o falta en el mes', data: M.map(m => m.neto), backgroundColor: M.map(m => m.neto >= 0 ? verde : rojo), borderRadius: 6, maxBarThickness: 34, yAxisID: 'y', order: 3 }
+  ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: {
+      label: ctx => ` ${ctx.dataset.label}: ${fmtEUR(ctx.parsed.y, 0)}`,
+      afterBody: items => { const m = M[items[0].dataIndex]; return [``, `Entra: ${fmtEUR(m.ingresos, 0)}`, `Gastos fijos: ${fmtEUR(m.fijos, 0)}`, `Día a día: ${fmtEUR(m.variable, 0)}`, `A ahorro: ${fmtEUR(m.ahorro, 0)}`]; } } } },
+    scales: { y: euroAxis, x: { grid: { display: false } } } } });
 }
 
 const FIELDS_PP = [
@@ -279,4 +334,3 @@ Object.assign(Actions, {
   'pp-edit': el => { const p = S.partidas_previstas.find(x => x.id === el.dataset.id); openForm({ title: 'Editar partida prevista', fields: FIELDS_PP, values: p, onSubmit: v => guardarPartida(p.id, v) }); },
   'pp-del': async el => { if (!(await confirmDlg('¿Eliminar esta partida prevista?', 'Eliminar'))) return; await withSaving(null, async () => { await DB.remove('partidas_previstas', el.dataset.id); await reloadTable('partidas_previstas'); }, 'Eliminada'); render(); }
 });
-Object.assign(Changes, { 'prev-metas': el => { S.prevMetas = el.checked; render(); } });

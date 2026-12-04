@@ -1,5 +1,22 @@
 # Historial de versiones
 
+## 5.72.0 — 04/12/2026
+- **Presupuestos que vigilas** (Inicio), en lugar de la tabla de «Presupuesto vs. gastado»:
+  - Con «Elegir» marcas las categorías o subcategorías que quieres seguir (comida a domicilio, ocio…).
+  - Cada una dice cuánto te queda, cuánto puedes gastar al día hasta el próximo cobro y si, al ritmo que llevas, acabarás pasándote. La rayita de la barra marca el día del mes.
+  - La tabla completa sigue debajo, plegada, en «Todos los presupuestos».
+- **Metas y previsión, rehecha:**
+  - Los ingresos y gastos se contrastan con lo real de los últimos 6 meses: si la nómina u otro ingreso no se detectaba, se añade como «ingresos habituales»; el gasto del día a día se calcula para que el total coincida con lo que gastáis de verdad.
+  - Las metas ya no restan del saldo (es dinero que sigue en la cuenta). Se cuentan los traspasos habituales a ahorro.
+  - Nueva tarjeta «¿De dónde salen estas cifras?» con lo previsto frente a lo real.
+  - Gráfico nuevo: la línea es el saldo a final de mes y las barras, lo que sobra o falta cada mes.
+  - «Mes a mes» en tarjetas plegables; recurrentes y partidas previstas, plegados.
+- Al abrir la app, si hay movimientos nuevos del banco (o del atajo) sale un aviso con el botón «Revisar».
+- Cambiar a mano la categoría de un movimiento que ya tiene regla (Mercadona → Celebraciones) es puntual: la regla no cambia salvo que marques «Cambiar también la regla». Igual al importar.
+- Inversiones: en cada cuenta, los productos van uno debajo de otro, con su valor y su peso.
+- Calendario en el móvil: cada día lleva el símbolo €.
+- «+ Cuenta» con borde continuo. En Ajustes, «Poner/Cambiar foto» alineado con el resto.
+
 ## 5.71.1 — 04/12/2026
 - Guía del atajo del iPhone, reescrita paso a paso:
   - 13 pasos plegables, cada uno con lo que hay que tocar y escribir exactamente.

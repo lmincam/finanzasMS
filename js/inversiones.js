@@ -191,7 +191,7 @@ function renderInversiones() {
           <div><span>Ganancia</span><b class="${x.plus >= 0 ? 'pos' : 'neg'}">${signed(x.plus, 0)}</b></div>
           <div><span>Rentabilidad</span><b class="${x.plus >= 0 ? 'pos' : 'neg'}">${x.aportado > 0 ? pctSig(x.plus / x.aportado) : '—'}</b></div>
         </div>
-        ${P.ps.length ? `<div class="iv-cta-p">${P.ps.map(p => `<span><i style="background:${col(p)}"></i>${esc(p.nombre)}</span>`).join('')}</div>` : ''}
+        ${P.ps.length ? `<div class="iv-cta-p">${P.ps.map(p => `<div class="iv-cp"><i style="background:${col(p)}"></i><span class="iv-cp-n">${esc(p.nombre)}</span><b>${fmtEUR(p.val, 0)}</b><small>${x.valor > 0 ? fmtPct(p.val / x.valor, 1) : ''}</small></div>`).join('')}</div>` : ''}
         ${am ? `<div class="iv-cta-f">🔁 <b>${fmtEUR(am, 0)}/mes</b>${plan ? ` · próxima ${fmtDate(proximaAportacion(plan))}` : ''}${plan && typeof ipcAportDe === 'function' && (ipcAportDe(plan.id) || {}).on ? ` · <span class="ipa-tag${revisionIpc(plan) && revisionIpc(plan).pendiente ? ' pend' : ''}">📈 IPC${revisionIpc(plan) && revisionIpc(plan).pendiente ? ': revisar' : ''}</span>` : ''}</div>` : ''}
       </div>`; }).join('') || '<div class="card empty">No tienes cuentas de inversión.</div>'}</div>
 

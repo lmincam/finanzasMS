@@ -880,8 +880,8 @@ def test_prevision_paga_extra_y_tabla(app):
     assert P['jun'] == [1600] and P['ene'] == 3200
     a.ir('planificacion')
     t = a.texto('#tab-planificacion')
-    assert 'Entra al mes' in t and 'Sale al mes' in t and 'paga extra en jun' in t
-    assert a.page.locator('.pv-tabla thead th').count() == 7
+    assert 'Entra en un mes normal' in t and 'Sale en un mes normal' in t and 'paga extra en jun' in t
+    assert a.page.locator('.pv-mes').count() == 6 and 'De dónde salen estas cifras' in t
 
 
 def test_proyeccion_coherente(app):

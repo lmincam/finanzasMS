@@ -294,3 +294,31 @@ def test_revision_de_cada_usuario(app):
     v = a.ev("ajV('revision')")
     assert miE in v['u'] if (miE := a.ev("miEmail()")) else False
     assert 'julia.sanchez@x.es' in v['u'] and len(v['por'][list(v['por'])[0]]) == 2
+
+
+def test_vigilar_presupuestos(app):
+    a = app
+    a.ir('dashboard')
+    assert 'Presupuestos que vigilas' in a.texto('.vg-card')
+    a.page.locator('[data-action="vg-elegir"]').first.click(); a.page.wait_for_timeout(200)
+    a.page.locator('.vg-list input').nth(1).check()
+    a.page.click('.vg-save'); a.page.wait_for_timeout(500)
+    assert a.page.locator('.vg-t').count() == 1
+    assert len(a.ev("ajV('bud_vigilar')")) == 1
+
+
+def test_aviso_nuevos_y_cambio_puntual(app):
+    a = app
+    a.ev("""(() => { const now = new Date().toISOString(); const m = S.movimientos.filter(x => x.tipo === 'gasto').slice(-1)[0];
+        m.hash_import = 'banco|n1'; m.created_at = now; m.notas = 'MERCADONA 123';
+        S.reglas_categoria.push({ id: 'rg1', patron: 'mercadona', tipo_mov: 'gasto', categoria_id: m.categoria_id, activa: true }); avisarNuevos(); })()""")
+    a.page.wait_for_timeout(300)
+    assert '1 movimiento nuevo' in a.texto('.nv-aviso')
+    a.page.click('.nv-aviso .nv-ok'); a.page.wait_for_timeout(300)
+    # Cambiar la categoría de algo con regla: por defecto es solo para este movimiento
+    a.ev("(s => { s.value = [...s.options].map(o => o.value).find(v => v && v !== s.value); s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.rv-c1'))")
+    a.page.wait_for_timeout(150)
+    assert 'Cambiar también la regla' in a.texto('.rv-rec') and not a.page.is_checked('.rv-rec input')
+    antes = a.ev("S.reglas_categoria.find(r => r.id === 'rg1').categoria_id")
+    a.page.click('[data-rv="ok"]'); a.page.wait_for_timeout(400)
+    assert a.ev("S.reglas_categoria.find(r => r.id === 'rg1').categoria_id") == antes
