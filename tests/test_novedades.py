@@ -223,3 +223,52 @@ def test_calculadoras(app):
     # Al salir de la pestaña y volver, se ve el panel
     a.ev("Actions.tab({ dataset: { tab: 'dashboard' } })"); a.ev("Actions.tab({ dataset: { tab: 'simuladores' } })"); a.page.wait_for_timeout(150)
     assert a.page.locator('.calc-card').count() == len(ks)
+
+
+def test_revisar_movimientos_nuevos(app):
+    a = app
+    a.ev("""(() => { const now = new Date().toISOString(); S.movimientos.filter(m => m.tipo === 'gasto').slice(-3)
+        .forEach((m, i) => { m.hash_import = 'banco|t' + i; m.created_at = now; }); S.tab = 'cuentas'; render(); })()""")
+    assert a.ev("colaRevision().length") == 3
+    assert 'Revisar 3 nuevos' in a.texto('.chip-rev')
+    a.page.click('.chip-rev'); a.page.wait_for_timeout(200)
+    assert '1 de 3' in a.texto('.rv-n')
+    for _ in range(3):
+        a.page.click('[data-rv="ok"]'); a.page.wait_for_timeout(150)
+    assert 'Todo revisado' in a.texto('.rv-fin')
+    a.page.click('[data-rv="cerrar"]'); a.page.wait_for_timeout(300)
+    assert a.ev("colaRevision().length") == 0 and a.page.locator('.chip-rev').count() == 0
+
+
+def test_mes_cerrado_pide_confirmacion(app):
+    a = app
+    a.ir('ajustes')
+    a.page.locator('[data-action="cierre-anio"]').first.click(); a.page.wait_for_timeout(200)
+    a.page.click('.modal [data-c="1"]'); a.page.wait_for_timeout(500)
+    ym = a.ev("Object.keys(cierres()).filter(k => cierres()[k].cerrado).sort().pop()")
+    assert ym and a.page.locator('.cm-m.on').count() >= 1
+    mid = a.ev(f"S.movimientos.find(m => m.tipo === 'gasto' && mesDe(m) === '{ym}').id")
+    antes = a.ev(f"S.movimientos.find(m => m.id === '{mid}').importe")
+    a.ev(f"openMovEdit(S.movimientos.find(m => m.id === '{mid}'))"); a.page.wait_for_timeout(200)
+    assert 'mes cerrado' in a.texto('.me-mesinfo')
+    a.page.fill('.me-imp input', '77'); a.page.click('.me [type=submit]'); a.page.wait_for_timeout(300)
+    assert 'está cerrado' in a.texto('.modal-back:last-child')
+    a.page.click('.modal-back:last-child [data-c="0"]'); a.page.wait_for_timeout(300)
+    assert a.ev(f"S.movimientos.find(m => m.id === '{mid}').importe") == antes
+    a.page.click('.me [type=submit]'); a.page.wait_for_timeout(300)
+    a.page.click('.modal-back:last-child [data-c="1"]'); a.page.wait_for_timeout(600)
+    assert float(a.ev(f"S.movimientos.find(m => m.id === '{mid}').importe")) == -77
+    assert a.ev(f"!!cierres()['{ym}'].cambiado")
+
+
+def test_atajo_del_iphone_en_ajustes(app):
+    a = app
+    a.ir('ajustes')
+    assert 'Atajo del iPhone' in a.texto('.at-card')
+    a.page.click('[data-action="atajo-activar"]'); a.page.wait_for_timeout(600)
+    h = a.ev("ajV('atajo').hash")
+    assert h and len(h) == 64
+    clave = a.ev("localStorage.getItem('pf_atajo_clave')")
+    assert a.ev(f"sha256Hex('{clave}')") == h
+    t = a.texto('.at-guia')
+    assert 'rpc/atajo_gasto' in t and 'p_subcategoria' in t

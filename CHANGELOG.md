@@ -1,5 +1,23 @@
 # Historial de versiones
 
+## 5.70.0 — 04/12/2026
+- Revisar los movimientos nuevos:
+  - Lo que entra solo (banco conectado y atajo del iPhone) se revisa de uno en uno, con la categoría que ha puesto la app.
+  - «Correcto» y al siguiente, o cambias categoría y subcategoría y «Guardar y seguir».
+  - Si cambias la de un movimiento del banco, aprende la regla para la próxima vez (se puede desmarcar).
+  - Se abre desde el botón «Revisar N nuevos» de Movimientos o desde el «+» de la barra de abajo.
+- Meses y años cerrados:
+  - Un mes cerrado queda protegido: crear, cambiar o borrar un movimiento que cuenta en ese mes pide confirmación antes de guardar.
+  - Al editar un movimiento de un mes cerrado se avisa con un candado.
+  - Si se confirma un cambio, el cierre queda marcado como «cambiado después de cerrar» y enseña el resumen de ahora.
+  - En Ajustes › Meses cerrados se ve cada año mes a mes. «Cerrar 2026» cierra de una vez todos los meses terminados que queden abiertos.
+  - Lo automático (banco, aportaciones periódicas) no pregunta.
+- Atajo del iPhone para apuntar un gasto sin abrir la app:
+  - Pide importe, categoría y subcategoría, y apunta el gasto con la fecha de hoy en la cuenta elegida (por defecto, el efectivo).
+  - Se activa en Ajustes › Atajo del iPhone, con una guía paso a paso y los datos listos para copiar.
+  - Usa una clave propia que solo sirve para esto: no deja leer movimientos ni saldos.
+  - Hay que ejecutar otra vez `sql/esquema_completo.sql` en Supabase (añade el bloque 19; no toca los datos).
+
 ## 5.69.6 — 04/12/2026
 - Fuera la lupa de buscar de la barra de arriba. En el ordenador sigue funcionando el atajo Ctrl K.
 

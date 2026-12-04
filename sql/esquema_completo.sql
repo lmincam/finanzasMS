@@ -698,7 +698,7 @@ begin
   o := case when tg_op <> 'INSERT' then to_jsonb(old) end;
   n := case when tg_op <> 'DELETE' then to_jsonb(new) end;
   -- Ajustes internos que cambian solos (estado de la descarga de precios, mapa de tickers): no se anotan
-  if tg_table_name = 'ajustes' and coalesce(n ->> 'clave', o ->> 'clave') in ('precios_estado', 'tickers_isin', 'indice_vivienda') then return coalesce(new, old); end if;
+  if tg_table_name = 'ajustes' and coalesce(n ->> 'clave', o ->> 'clave') in ('precios_estado', 'tickers_isin', 'indice_vivienda', 'revision') then return coalesce(new, old); end if;
   if tg_op = 'UPDATE' then
     select jsonb_object_agg(key, value) into a from jsonb_each(o) where not (key = any(ignorar)) and (n -> key) is distinct from value;
     select jsonb_object_agg(key, value) into d from jsonb_each(n) where not (key = any(ignorar)) and (o -> key) is distinct from value;
@@ -919,6 +919,89 @@ notify pgrst, 'reload schema';
 
 
 -- #####################################################################
+--  BLOQUE 19 · Atajo del iPhone: apuntar un gasto sin abrir la app (v5.70.0)
+-- #####################################################################
+-- El atajo llama a estas dos funciones con la clave publishable y una clave propia del atajo.
+-- La clave del atajo se crea en la app (Ajustes › Atajo del iPhone); aquí solo se guarda su huella (sha256).
+-- Sin esa clave no se puede leer ni escribir nada: el acceso anónimo al resto de tablas sigue cerrado.
+create or replace function public.atajo_cfg(p_token text) returns jsonb
+  language plpgsql stable security definer set search_path = public as $$
+declare c jsonb;
+begin
+  select valor into c from public.ajustes where clave = 'atajo';
+  if c is null or coalesce(c ->> 'hash', '') = '' then
+    raise exception 'El atajo está desactivado. Actívalo en la app: Ajustes › Atajo del iPhone';
+  end if;
+  if c ->> 'hash' <> encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') then
+    raise exception 'La clave del atajo no es correcta. Cópiala otra vez desde la app';
+  end if;
+  return c;
+end $$;
+revoke all on function public.atajo_cfg(text) from public, anon, authenticated;
+
+-- Lista de categorías de gasto (sin p_padre) o de subcategorías de una categoría (con p_padre = su nombre)
+create or replace function public.atajo_categorias(p_token text, p_padre text default null) returns jsonb
+  language plpgsql stable security definer set search_path = public as $$
+declare pid uuid; r jsonb;
+begin
+  begin
+    perform public.atajo_cfg(p_token);
+  exception when others then
+    return jsonb_build_array('⚠️ ' || sqlerrm);
+  end;
+  if coalesce(trim(p_padre), '') = '' then
+    select jsonb_agg(nombre order by orden, nombre) into r from public.categorias where tipo = 'gasto' and parent_id is null;
+    return coalesce(r, '[]'::jsonb);
+  end if;
+  select id into pid from public.categorias where tipo = 'gasto' and parent_id is null and lower(nombre) = lower(trim(p_padre)) limit 1;
+  if pid is null then return jsonb_build_array('Sin subcategoría'); end if;
+  select jsonb_agg(nombre order by orden, nombre) into r from public.categorias where parent_id = pid;
+  return coalesce(r, jsonb_build_array('Sin subcategoría'));
+end $$;
+
+-- Apunta el gasto de hoy en la cuenta elegida en la app. Devuelve { message } para la notificación del iPhone.
+create or replace function public.atajo_gasto(p_token text, p_importe numeric, p_categoria text,
+                                              p_subcategoria text default null, p_concepto text default null) returns jsonb
+  language plpgsql volatile security definer set search_path = public as $$
+declare
+  c jsonb; cta uuid; cta_nom text; pid uuid; cid uuid; sub text; nom text; imp numeric;
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  c := public.atajo_cfg(p_token);
+  imp := round(abs(coalesce(p_importe, 0)), 2);
+  if imp <= 0 then raise exception 'Pon un importe mayor que cero'; end if;
+  if imp > 50000 then raise exception 'Importe demasiado alto para un gasto rápido: apúntalo en la app'; end if;
+  cta := nullif(c ->> 'cuenta_id', '')::uuid;
+  if cta is null or not exists (select 1 from public.cuentas where id = cta) then
+    select id into cta from public.cuentas where tipo = 'efectivo' and activa is not false order by orden limit 1;
+  end if;
+  if cta is null then raise exception 'Elige en la app la cuenta donde apunta el atajo'; end if;
+  select nombre into cta_nom from public.cuentas where id = cta;
+  select id into pid from public.categorias where tipo = 'gasto' and parent_id is null and lower(nombre) = lower(trim(coalesce(p_categoria, ''))) limit 1;
+  if pid is null then raise exception 'No existe la categoría «%»', coalesce(p_categoria, ''); end if;
+  cid := pid;
+  sub := nullif(trim(coalesce(p_subcategoria, '')), '');
+  if sub is not null and lower(sub) <> 'sin subcategoría' then
+    select id into cid from public.categorias where parent_id = pid and lower(nombre) = lower(sub) limit 1;
+    if cid is null then cid := pid; sub := null; end if;
+  else sub := null;
+  end if;
+  nom := coalesce(nullif(trim(coalesce(p_concepto, '')), ''), (select nombre from public.categorias where id = cid));
+  -- En el historial de cambios queda como «atajo del iPhone»
+  perform set_config('request.jwt.claims', '{"email":"atajo del iPhone"}', true);
+  insert into public.movimientos (cuenta_id, fecha, mes_imputacion, concepto, notas, importe, tipo, categoria_id, origen)
+    values (cta, hoy, date_trunc('month', hoy)::date, left(nom, 200), 'Atajo del iPhone', -imp, 'gasto', cid, 'manual');
+  return jsonb_build_object('message', 'Apuntado ' || replace(to_char(imp, 'FM999999990.00'), '.', ',') || ' € · '
+    || (select nombre from public.categorias where id = pid) || coalesce(' › ' || sub, '') || ' · ' || cta_nom);
+end $$;
+revoke all on function public.atajo_categorias(text, text) from public;
+revoke all on function public.atajo_gasto(text, numeric, text, text, text) from public;
+grant execute on function public.atajo_categorias(text, text) to anon, authenticated;
+grant execute on function public.atajo_gasto(text, numeric, text, text, text) to anon, authenticated;
+notify pgrst, 'reload schema';
+
+
+-- #####################################################################
 --  COMPROBACIÓN FINAL (solo lectura)
 -- #####################################################################
 select 'Tabla ' || t as elemento,
@@ -940,6 +1023,9 @@ from (values ('inmuebles','metros_construidos'), ('inmuebles','precio_m2_venta')
              ('posiciones','participaciones'), ('posiciones','fecha_participaciones'),
              ('inmuebles','ccaa'), ('inmuebles','precio_m2_base'), ('seguros','capital_contenido'),
              ('movimientos','etiquetas'), ('vehiculos','km_inicial'), ('vehiculos','etiqueta')) as y(tb, col)
+union all
+select 'Función del atajo del iPhone',
+       case when to_regprocedure('public.atajo_gasto(text,numeric,text,text,text)') is not null then '✅ OK' else '❌ FALTA' end
 union all
 select 'Usuarios con acceso: ' || coalesce((select string_agg(email, ', ' order by email) from public.usuarios_permitidos), 'ninguno'),
        case when exists (select 1 from public.usuarios_permitidos) then '✅ revisa que sean solo los vuestros' else '❌ VACÍA: añade vuestros emails' end

@@ -110,7 +110,7 @@ function renderCuentas() {
     <div class="card" id="import-card" hidden></div>
     ${ultimosMovs(liq)}
     <div class="card">
-      <div class="card-head mv-head"><h3>Movimientos</h3><div class="btn-row">${chipPendientes()}
+      <div class="card-head mv-head"><h3>Movimientos</h3><div class="btn-row">${typeof chipRevision === 'function' ? chipRevision() : ''}${chipPendientes()}
         <button class="btn sm mf-orden" data-action="mf-orden" title="${S.movOrden === 'asc' ? 'Más antiguos primero · pulsa para ver los más recientes primero' : 'Más recientes primero · pulsa para ver los más antiguos primero'}" aria-label="${S.movOrden === 'asc' ? 'Orden: más antiguos primero' : 'Orden: más recientes primero'}">${S.movOrden === 'asc' ? '↑' : '↓'}</button></div></div>
       <div class="mov-filters">
         <div class="mf-mes"><button class="btn ghost" data-action="mf-mes-shift" data-d="-1" aria-label="Mes anterior" ${S.movFilter.mes ? '' : 'disabled'}>‹</button><button type="button" class="mpick" data-action="mf-mes-pick">${S.movFilter.mes ? ymLabel(S.movFilter.mes) + (mesNominaActivo() ? (r => `<small class="mf-rango">${r[1] ? `${fmtDate(r[0]).slice(0, 5)} – ${fmtDate(r[1]).slice(0, 5)}` : `desde el ${fmtDate(r[0]).slice(0, 5)}`}</small>`)(rangoMesMov(S.movFilter.mes)) : '') : 'Todos los meses'}</button><button class="btn ghost" data-action="mf-mes-shift" data-d="1" aria-label="Mes siguiente" ${S.movFilter.mes ? '' : 'disabled'}>›</button></div>
@@ -384,7 +384,9 @@ function openMovEdit(mv) {
     if (mesNominaActivo()) return { mes: ymOf(f), cuenta: cicloDe(f) };
     const m = tipo === 'ingreso' && reglaNominaAplica(f, imp) ? addMonths(ymOf(f), 1) : ymOf(f); return { mes: m, cuenta: m }; };
   const pintarMes = () => { const x = mesDeFecha(), el = $f('.me-mesinfo'); if (!el) return;
-    el.innerHTML = tipo === 'transferencia' ? '' : `${icono('calendar', 'i-s')}<span>Cuenta en <b>${ymLabel(x.cuenta)}</b>${mesNominaActivo() ? ' (mes de nómina, según la fecha)' : x.cuenta !== ymOf($f('[name=fecha]').value || mv.fecha) ? ' (nómina cobrada a final de mes)' : ''}</span>`; };
+    const cerr = typeof mesCerrado === 'function' && mesCerrado(x.cuenta);
+    el.classList.toggle('me-cerrado', !!cerr && tipo !== 'transferencia');
+    el.innerHTML = tipo === 'transferencia' ? '' : `${icono(cerr ? 'lock' : 'calendar', 'i-s')}<span>Cuenta en <b>${ymLabel(x.cuenta)}</b>${mesNominaActivo() ? ' (mes de nómina, según la fecha)' : x.cuenta !== ymOf($f('[name=fecha]').value || mv.fecha) ? ' (nómina cobrada a final de mes)' : ''}${cerr ? ' · <b>mes cerrado</b>: al guardar te pedirá confirmación' : ''}</span>`; };
   const pintarTipo = () => {
     $$f('.me-tipo').forEach(b => b.classList.toggle('on', b.dataset.t === tipo));
     const h = $f('.me-hero'); h.className = `me-hero me-${tipo === 'gasto' ? 'g' : tipo === 'ingreso' ? 'i' : 't'}`;

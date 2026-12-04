@@ -16,7 +16,7 @@ async function withSaving(btn, fn, okMsg, busyTxt = 'Guardando…') {
   if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${busyTxt}`; }
   setConn('busy', 'Guardando…');
   try { const r = await fn(); if (okMsg) toast(okMsg, 'ok'); setConn('ok', 'Conectado'); return r; }
-  catch (e) { console.error(e); setConn(S.connected ? 'ok' : 'err', S.connected ? 'Conectado' : 'Error'); toast('Error: ' + (e.message || e), 'err', 5000); return FAIL; }
+  catch (e) { setConn(S.connected ? 'ok' : 'err', S.connected ? 'Conectado' : 'Error'); if (e && e.cancelado) { toast(e.message, 'warn'); return FAIL; } console.error(e); toast('Error: ' + (e.message || e), 'err', 5000); return FAIL; }
   finally { if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = orig; } }
 }
 function modal(html, { onClose } = {}) {

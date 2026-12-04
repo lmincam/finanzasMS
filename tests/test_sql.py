@@ -44,3 +44,23 @@ def test_esquema_idempotente_y_seguro():
     assert 'luis@x.es|cambio' in out
     r = subprocess.run(['psql', DSN, '-c', "begin; set local role authenticated; insert into public.historial(tabla, accion) values ('x','y'); rollback;"], capture_output=True, text=True)
     assert 'permission denied' in r.stderr
+
+
+def test_atajo_del_iphone():
+    psql(PREPARAR)
+    psql(fichero=RAIZ / 'sql' / 'esquema_completo.sql')
+    anon = lambda sql: psql(f"begin; set local role anon; {sql}; rollback;").strip().splitlines()[-1]
+    psql("insert into public.ajustes(clave, valor) values ('atajo', jsonb_build_object('hash', encode(sha256(convert_to('clave-test','UTF8')),'hex'))) "
+         "on conflict (clave) do update set valor = excluded.valor")
+    try:
+        assert 'no es correcta' in anon("select public.atajo_categorias('mala')")
+        cats = anon("select public.atajo_categorias('clave-test')")
+        assert 'Alimentación' in cats
+        assert 'Supermercado' in anon("select public.atajo_categorias('clave-test', 'Alimentación')")
+        r = anon("select public.atajo_gasto('clave-test', 12.5, 'Alimentación', 'Supermercado')")
+        assert 'Apuntado 12,50 €' in r and 'Supermercado' in r, r
+        # La clave del atajo no abre el resto de tablas
+        res = subprocess.run(['psql', DSN, '-c', 'begin; set local role anon; select count(*) from public.movimientos; rollback;'], capture_output=True, text=True)
+        assert res.returncode != 0 or 'permission denied' in res.stderr
+    finally:
+        psql("delete from public.ajustes where clave = 'atajo'")

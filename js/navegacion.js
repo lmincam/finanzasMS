@@ -58,12 +58,14 @@ Actions['plus-menu'] = () => {
     <h3 class="mm-h">¿Qué queréis apuntar?</h3>
     <div class="mm-main">${MENU_MAS.slice(0, 3).map((x, i) => boton(x, i, 'mm-p')).join('')}</div>
     ${frec.length ? `<div class="mm-st">Repetir un gasto</div><div class="mm-rep">${frec.map((f, k) => `<button class="mm-chip" data-f="${k}"><span>${esc(fraseNombre(f.concepto))}</span><b>${fmtEUR(f.importe)}</b></button>`).join('')}</div>` : ''}
+    ${(n => n ? `<button class="mm-rev" data-rev="1"><span class="mm-ic">${icono('check')}</span><span class="mm-tx"><b>Revisar ${n} movimiento${n > 1 ? 's' : ''} nuevo${n > 1 ? 's' : ''}</b><span>Del banco o del atajo del iPhone</span></span><span class="mm-ch">${icono('chev')}</span></button>` : '')(typeof colaRevision === 'function' ? colaRevision().length : 0)}
     <div class="mm-st">Más</div>
     <div class="mm-list">${MENU_MAS.slice(3).map((x, i) => boton(x, i + 3, 'mm-r')).join('')}</div></div>`);
   m.el.classList.add('mm-modal');
   m.el.addEventListener('click', async e => {
     const f = e.target.closest('.mm-chip');
     if (f) { const x = frec[+f.dataset.f]; m.close(); return openQuick('gasto', { concepto: x.concepto, importe: x.importe }); }
+    if (e.target.closest('.mm-rev')) { m.close(); return abrirRevision(); }
     const b = e.target.closest('.mm-it'); if (!b) return;
     const a = MENU_MAS[+b.dataset.i][2]; m.close();
     const fn = Actions[a.action]; if (fn) await fn({ dataset: { tipo: a.tipo || '' } });

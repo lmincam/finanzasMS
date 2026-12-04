@@ -129,8 +129,10 @@ function renderCierre(el, ym) {
   const reg = cierres()[ym] || {}, hechos = reg.pasos || {};
   if (reg.cerrado) {
     el.innerHTML = `<div class="card period"><button class="btn sm" data-action="cierre-close">← Dashboard</button><div class="period-label">📋 Cierre de ${ymLabel(ym)}</div></div>
-      <div class="card"><div class="card-head"><h3>✅ Mes cerrado el ${fmtDate(reg.cerrado.slice(0, 10))}</h3><button class="btn sm ghost" data-action="cierre-reabrir" data-ym="${ym}">Reabrir</button></div>
-      <div class="small muted" style="margin-bottom:8px">Mes de nómina del ${fmtDate(rangoCiclo(ym).ini)} al ${cicloAbierto(ym) ? 'cobro de la próxima nómina' : fmtDate(rangoCiclo(ym).fin)}</div>${htmlResumen(ym, reg.resumen || resumenCierre(ym))}</div>`;
+      <div class="card"><div class="card-head"><h3>${icono('lock', 'i-s')} Mes cerrado el ${fmtDate(reg.cerrado.slice(0, 10))}</h3><button class="btn sm ghost" data-action="cierre-reabrir" data-ym="${ym}">Reabrir</button></div>
+      <div class="small muted" style="margin-bottom:8px">Mes de nómina del ${fmtDate(rangoCiclo(ym).ini)} al ${cicloAbierto(ym) ? 'cobro de la próxima nómina' : fmtDate(rangoCiclo(ym).fin)}. Cambiar sus movimientos pide confirmación.</div>
+      ${reg.cambiado && reg.cambiado > reg.cerrado ? `<div class="banner amber" style="margin-bottom:10px">${icono('alert', 'i-s')} <span>Se cambió algún movimiento el ${fmtDate(reg.cambiado.slice(0, 10))}, después de cerrarlo. Abajo, el resumen de ahora; para guardarlo, reabre y vuelve a cerrar.</span></div>` : ''}
+      ${htmlResumen(ym, reg.cambiado && reg.cambiado > reg.cerrado ? resumenCierre(ym) : (reg.resumen || resumenCierre(ym)))}</div>`;
     return;
   }
   const P = pasosCierre(ym), done = p => p.ok || !!hechos[p.k];
@@ -145,7 +147,7 @@ function renderCierre(el, ym) {
       <div class="cz-body">${p.html}</div></div>`).join('')}
     <div class="card"><div class="card-head"><h3>📊 Resumen de ${ymLabel(ym)}</h3></div>${htmlResumen(ym, resumenCierre(ym))}
       <div class="btn-row" style="margin-top:12px"><button class="btn primary" data-action="cierre-cerrar" data-ym="${ym}">${pend.length ? `Cerrar igualmente (${pend.length} pendiente${pend.length > 1 ? 's' : ''})` : '✅ Cerrar el mes'}</button></div>
-      <div class="small muted" style="margin-top:8px">Al cerrar se guarda este resumen. Puedes seguir corrigiendo movimientos después: el mes no se bloquea.</div></div>`;
+      <div class="small muted" style="margin-top:8px">Al cerrar se guarda este resumen y el mes queda protegido: cambiar o borrar sus movimientos pedirá confirmación. Se puede reabrir.</div></div>`;
 }
 
 Object.assign(Actions, {
@@ -154,7 +156,7 @@ Object.assign(Actions, {
   'cierre-close': () => { S.dashCierre = null; Actions.tab({ dataset: { tab: 'dashboard' } }); },
   'cierre-cerrar': async el => {
     const ym = el.dataset.ym, all = { ...cierres() };
-    all[ym] = { ...(all[ym] || {}), cerrado: new Date().toISOString(), resumen: resumenCierre(ym) };
+    all[ym] = { ...(all[ym] || {}), cerrado: new Date().toISOString(), cambiado: null, resumen: resumenCierre(ym) };
     const r = await withSaving(el, () => guardarCierres(all), `${ymLabel(ym)} cerrado ✓`);
     if (r !== FAIL) render();
   },
