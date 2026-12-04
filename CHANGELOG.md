@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 5.73.2 — 05/12/2026
+- «Elegir qué vigilar» (presupuestos): arreglado el solapamiento de las categorías con listas largas; filas más compactas, nombres en una línea y el presupuesto a la derecha.
+- Pertenencias, más compacta: arriba, tres recuadros pequeños en una línea (reponer, venta, en garantía); textos más cortos en el aviso del seguro y en cada categoría; tarjetas más bajas.
+
 ## 5.73.1 — 05/12/2026
 - Vehículos: el recuadro «Al mes» lleva un icono de recibo en vez del surtidor, porque suma todos los gastos (combustible, seguro, impuestos, taller…).
 

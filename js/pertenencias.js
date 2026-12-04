@@ -70,13 +70,14 @@ function renderPertenencias() {
   const T = pertTotales(), P = Calc.patrimonio();
   const casas = [...S.inmuebles.map(i => ({ id: i.id, nombre: i.nombre })), ...(T.lista.some(p => !p.inmueble_id) || !S.inmuebles.length ? [{ id: 'sin', nombre: S.inmuebles.length ? 'Sin vivienda asignada' : 'Casa' }] : [])];
   el.innerHTML = `
-    <div class="section-head"><div><h2>Pertenencias</h2><div class="small muted">No suman al patrimonio neto · ${T.n} objeto(s)</div></div>
+    <div class="section-head"><div><h2>Pertenencias</h2><div class="small muted">${T.n} objeto${T.n === 1 ? '' : 's'} · no suman al neto</div></div>
       <button class="btn sm primary" data-action="pert-new">+ Pertenencia</button></div>
-    ${T.n ? (G => `<div class="iv-stats dl-tot">
-      <div><span>Reponerlo todo costaría</span><b>${fmtEUR(T.repo, 0)}</b><small>lo que vale comprarlo nuevo hoy</small></div>
-      <div><span>Venderlo os daría</span><b>${fmtEUR(T.venta, 0)}</b><small>valor de segunda mano estimado</small></div>
-      <div><span>Patrimonio con pertenencias</span><b>${fmtEUR(P.neto + T.venta, 0)}</b><small>neto ${fmtEUR(P.neto, 0)} + venta</small></div>
-      <div><span>En garantía</span><b>${G.en.length}</b><small>${G.pronto.length ? `${esc(G.pronto[0].p.nombre)} acaba el ${fmtDate(G.pronto[0].x.garantia)}` : G.en.length ? 'ninguna acaba en 60 días' : 'ningún objeto'}</small></div></div>`)((() => { const xs = T.lista.map(p => ({ p, x: pertInfo(p) })), en = xs.filter(o => o.x.gDias !== null && o.x.gDias >= 0); return { en, pronto: en.filter(o => o.x.gDias <= 60).sort((a, b) => a.x.gDias - b.x.gDias) }; })()) : ''}
+    ${T.n ? (G => `<div class="vh-top pe-top">
+      <div class="vh-k"><span class="vh-ki" style="--c:#2563eb">${icono('tag')}</span><div><span>Reponer</span><b class="num">${fmtEUR(T.repo, 0)}</b></div></div>
+      <div class="vh-k"><span class="vh-ki" style="--c:#059669">${icono('wallet')}</span><div><span>Venta</span><b class="num">${fmtEUR(T.venta, 0)}</b></div></div>
+      <div class="vh-k"><span class="vh-ki" style="--c:${G.pronto.length ? '#d97706' : '#7c3aed'}">${icono('shield')}</span><div><span>Garantía</span><b>${G.en.length}</b></div></div>
+    </div>
+    <div class="pe-nota small muted">Patrimonio con pertenencias: <b class="num">${fmtEUR(P.neto + T.venta, 0)}</b>${G.pronto.length ? ` · garantía de ${esc(G.pronto[0].p.nombre)} hasta ${fmtDate(G.pronto[0].x.garantia)}` : ''}</div>`)((() => { const xs = T.lista.map(p => ({ p, x: pertInfo(p) })), en = xs.filter(o => o.x.gDias !== null && o.x.gDias >= 0); return { en, pronto: en.filter(o => o.x.gDias <= 60).sort((a, b) => a.x.gDias - b.x.gDias) }; })()) : ''}
     ${T.n ? casas.map(c => tarjetaCasa(c)).join('') : `<div class="card"><div class="empty">Apunta aquí lo que tenéis en casa (tecnología, electrodomésticos, muebles, cosas del bebé…) para saber cuánto vale y si el seguro de hogar lo cubre.<br><br><button class="btn primary" data-action="pert-new">+ Añadir la primera</button></div></div>`}`;
 }
 function tarjetaCasa(c) {
@@ -85,17 +86,17 @@ function tarjetaCasa(c) {
   let seguro = '';
   if (cob && T.n) {
     const st = (cls, ico, txt, btn = '') => `<div class="pert-seg ${cls}">${icono(ico)}<span>${txt}</span>${btn}</div>`;
-    if (!cob.seg.length) seguro = st('amber', 'shield', 'Sin seguro de hogar vinculado a esta vivienda.', '<button class="btn sm" data-action="tab" data-tab="seguros">Ir a Seguros</button>');
-    else if (cob.sinDato) seguro = st('blue', 'shield', `Pon el <b>capital de contenido</b> de tu seguro de hogar (en Seguros) para comprobar si cubre ${fmtEUR(cob.repo, 0)}.`);
-    else if (cob.falta > 0) seguro = st('red', 'alert', `El seguro cubre <b>${fmtEUR(cob.cont, 0)}</b> de contenido y reponerlo todo costaría <b>${fmtEUR(cob.repo, 0)}</b>: faltan <b>${fmtEUR(cob.falta, 0)}</b>. En un siniestro te pagarían en proporción.`);
-    else seguro = st('green', 'check', `Contenido bien asegurado: ${fmtEUR(cob.cont, 0)} para ${fmtEUR(cob.repo, 0)} de reposición.`);
+    if (!cob.seg.length) seguro = st('amber', 'shield', 'Sin seguro de hogar vinculado.', '<button class="btn sm" data-action="tab" data-tab="seguros">Seguros</button>');
+    else if (cob.sinDato) seguro = st('blue', 'shield', `Falta el <b>capital de contenido</b> del seguro (en Seguros).`);
+    else if (cob.falta > 0) seguro = st('red', 'alert', `Seguro: cubre <b>${fmtEUR(cob.cont, 0)}</b> de <b>${fmtEUR(cob.repo, 0)}</b> · faltan <b>${fmtEUR(cob.falta, 0)}</b>`);
+    else seguro = st('green', 'check', `Seguro: cubre <b>${fmtEUR(cob.cont, 0)}</b> de ${fmtEUR(cob.repo, 0)}`);
   }
   const porCat = Object.keys(CAT_PERT).map(k => [k, T.lista.filter(p => (CAT_PERT[p.categoria] ? p.categoria : 'otros') === k)]).filter(([, l]) => l.length);
   return `<div class="card pert-card">
-    <div class="pert-h"><div class="inm-ico">${icono('home')}</div><div class="inm-hn"><h3>${esc(c.nombre)}</h3><div class="small muted">${T.n} objeto${T.n === 1 ? '' : 's'} · reponerlo ${fmtEUR(T.repo, 0)} · venderlo ${fmtEUR(T.venta, 0)}</div></div></div>
+    <div class="pert-h"><div class="inm-ico">${icono('home')}</div><div class="inm-hn"><h3>${esc(c.nombre)}</h3><div class="small muted">${T.n} objeto${T.n === 1 ? '' : 's'} · ${fmtEUR(T.repo, 0)}</div></div></div>
     ${seguro}
     ${T.n ? `<div class="pert-cats">${porCat.map(([k, l]) => { const key = `pc-${c.id}-${k}`, repo = sum(l, p => pertInfo(p).repo);
-      return `<details class="pert-cd" data-pert="${key}" ${(S.pertAbierto || {})[key] ? 'open' : ''}><summary><span class="pert-ci">${icono(CAT_PERT[k].ico)}</span><span class="pert-cn"><b>${CAT_PERT[k].l}</b><small>${l.length} objeto${l.length === 1 ? '' : 's'}${T.repo ? ` · ${fmtPct(repo / T.repo, 0)} del total` : ''}</small></span><b class="pert-ct">${fmtEUR(repo, 0)}</b><span class="iv-pd-ch">›</span></summary>
+      return `<details class="pert-cd" data-pert="${key}" ${(S.pertAbierto || {})[key] ? 'open' : ''}><summary><span class="pert-ci">${icono(CAT_PERT[k].ico)}</span><span class="pert-cn"><b>${CAT_PERT[k].l}</b><small>${l.length} · ${T.repo ? fmtPct(repo / T.repo, 0) : ''}</small></span><b class="pert-ct">${fmtEUR(repo, 0)}</b><span class="iv-pd-ch">›</span></summary>
         <div class="pert-list">${l.sort((a, b) => num(b.precio_compra) - num(a.precio_compra)).map(filaPert).join('')}</div></details>`; }).join('')}</div>`
       : '<div class="small muted">Nada apuntado en esta vivienda todavía.</div>'}
   </div>`;

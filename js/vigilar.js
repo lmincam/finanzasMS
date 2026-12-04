@@ -83,9 +83,9 @@ function elegirVigilados() {
   const roots = S.categorias.filter(c => c.tipo === 'gasto' && !c.parent_id).sort(byOrden);
   const pres = c => { if (num(c.presupuesto_mensual) > 0) return `${fmtEUR(num(c.presupuesto_mensual), 0)}/mes`; if (presAnual(c)) return `${fmtEUR(presAnual(c), 0)}/año`;
     const h = c.parent_id ? 0 : sum(childrenOf(c.id), 'presupuesto_mensual'); return h > 0 ? `${fmtEUR(h, 0)}/mes <small>(suma)</small>` : ''; };
-  const fila = (c, sub) => `<label class="vg-op${sub ? ' sub' : ''}"><input type="checkbox" value="${c.id}" ${sel.has(c.id) ? 'checked' : ''}><i style="background:${esc(c.color || (c.parent_id && (catById(c.parent_id) || {}).color) || '#94a3b8')}"></i><span>${esc(c.nombre)}${!sub && childrenOf(c.id).length ? ' <small>(toda la categoría)</small>' : ''}</span><em>${pres(c) || '<span class="muted">sin presupuesto</span>'}</em></label>`;
+  const fila = (c, sub) => `<label class="vg-op${sub ? ' sub' : ''}"><input type="checkbox" value="${c.id}" ${sel.has(c.id) ? 'checked' : ''}><i style="background:${esc(c.color || (c.parent_id && (catById(c.parent_id) || {}).color) || '#94a3b8')}"></i><span>${esc(c.nombre)}</span><em>${pres(c) || '<span class="muted">—</span>'}</em></label>`;
   const md = modal(`<div class="vg-el"><h3>${icono('target', 'i-s')} ¿Qué quieres vigilar?</h3>
-    <p class="small muted">Marca las categorías o subcategorías que quieres tener a la vista en Inicio. Lo fijo (hipoteca, pienso, seguros…) no hace falta: siempre llega al 100 %.</p>
+    <p class="small muted">Marca lo que quieres seguir en Inicio. Marcar una categoría incluye todas sus subcategorías. Lo fijo (hipoteca, seguros…) no hace falta.</p>
     <input type="search" class="vg-q" placeholder="Buscar categoría…">
     <div class="vg-list">${roots.map(r => `<div class="vg-grp">${fila(r)}${childrenOf(r.id).sort(byOrden).map(c => fila(c, true)).join('')}</div>`).join('')}</div>
     <div class="actions"><span class="vg-cnt small muted"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn primary vg-save">Guardar</button></div></div>`);

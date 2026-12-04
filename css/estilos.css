@@ -3158,3 +3158,18 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .veh-card2>.asset-body{padding:4px 14px 16px}
 }
 @media (max-width:640px){ .vh-lt small{display:none} }
+.vg-grp{flex:none}.vg-list>.vg-grp[hidden]{display:none}
+/* Pertenencias más compactas (v5.73.2) */
+.pe-top{margin-bottom:6px}
+.pe-nota{margin:0 4px 14px}.pe-nota b{color:var(--txt)}
+.pert-card{padding:14px 16px}
+.pert-h{margin-bottom:10px}.pert-h .inm-ico{width:38px;height:38px}
+.pert-seg{padding:8px 12px;margin-bottom:10px}
+.pert-cats{gap:6px}
+.pert-cd>summary{padding:8px 12px;gap:10px}
+.pert-ci{width:28px;height:28px;border-radius:8px}
+.pert-cn{flex-direction:row;align-items:baseline;gap:8px;min-width:0}
+.pert-cn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pert-cn small{white-space:nowrap}
+.pert-ct{font-size:14.5px}
+.vg-op{padding:7px 12px;font-size:13.5px;line-height:1.3}.vg-op.sub{padding-left:32px}.vg-op span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vg-op em{white-space:nowrap;flex:none}.vg-op em small{display:none}
