@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.73.1 — 05/12/2026
+- Vehículos: el recuadro «Al mes» lleva un icono de recibo en vez del surtidor, porque suma todos los gastos (combustible, seguro, impuestos, taller…).
+
 ## 5.73.0 — 04/12/2026
 - **Inmuebles, en dos secciones:**
   - **Vivienda principal:** la que elegís (con un solo inmueble se toma ese). Valor, lo que es vuestro, lo que cuesta vivir en ella, libro de la casa…

@@ -178,7 +178,7 @@ function renderVehiculos() {
       <button class="btn sm primary" data-action="veh-new">+ Vehículo</button></div>
     ${S.vehiculos.length ? `<div class="vh-top">
       <div class="vh-k"><span class="vh-ki" style="--c:#2563eb">${icono('tag')}</span><div><span>Valor</span><b class="num">${fmtEUR(totVeh, 0)}</b></div></div>
-      <div class="vh-k"><span class="vh-ki" style="--c:#d97706">${icono('fuel')}</span><div><span>Al mes</span><b class="num">${fmtEUR(totMes, 0)}</b></div></div>
+      <div class="vh-k"><span class="vh-ki" style="--c:#d97706">${icono('receipt')}</span><div><span>Al mes</span><b class="num">${fmtEUR(totMes, 0)}</b></div></div>
       <div class="vh-k ${proxAll.some(p => p.nivel === 'red') ? 'red' : ''}"><span class="vh-ki" style="--c:${proxAll.length ? '#dc2626' : '#059669'}">${icono(proxAll.length ? 'wrench' : 'check')}</span><div><span>Pendiente</span><b>${proxAll.length || 'Nada'}</b></div></div>
     </div>
     <div class="vh-lt">Vuestros vehículos <small>precio de venta, lo que cuestan y lo próximo del taller</small></div>` : ''}
