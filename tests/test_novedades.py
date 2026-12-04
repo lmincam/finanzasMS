@@ -272,3 +272,25 @@ def test_atajo_del_iphone_en_ajustes(app):
     assert a.ev(f"sha256Hex('{clave}')") == h
     t = a.texto('.at-guia')
     assert 'rpc/atajo_gasto' in t and 'p_subcategoria' in t
+
+
+def test_revision_de_cada_usuario(app):
+    a = app
+    # Julia ya aceptó dos y cambió la categoría de uno; a mí me siguen saliendo, con el aviso
+    a.ev("""(() => { const now = new Date().toISOString(), xs = S.movimientos.filter(m => m.tipo === 'gasto').slice(-2);
+        xs.forEach((m, i) => { m.hash_import = 'banco|u' + i; m.created_at = now; });
+        const por = { [xs[0].id]: [{ e: 'julia.sanchez@x.es', f: now }], [xs[1].id]: [{ e: 'julia.sanchez@x.es', f: now, c: xs[1].categoria_id, de: null }] };
+        S.ajustesRows = S.ajustesRows.filter(r => r.clave !== 'revision').concat([{ clave: 'revision', valor: { u: { 'julia.sanchez@x.es': { desde: now, ok: [] } }, por } }]);
+        S.tab = 'cuentas'; render(); })()""")
+    assert a.ev("colaRevision().length") == 2
+    assert 'ya aceptados por Julia' in a.ev("textoRevision(resumenRevision())")
+    a.page.click('.chip-rev'); a.page.wait_for_timeout(200)
+    t = a.texto('.rv')
+    assert '2 movimientos nuevos, ya aceptados por Julia' in t and 'Julia ya lo aceptó' in t
+    a.page.click('[data-rv="todos"]'); a.page.wait_for_timeout(300)
+    assert 'Todo revisado' in a.texto('.rv-fin')
+    a.page.click('[data-rv="cerrar"]'); a.page.wait_for_timeout(300)
+    assert a.ev("colaRevision().length") == 0
+    v = a.ev("ajV('revision')")
+    assert miE in v['u'] if (miE := a.ev("miEmail()")) else False
+    assert 'julia.sanchez@x.es' in v['u'] and len(v['por'][list(v['por'])[0]]) == 2

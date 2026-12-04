@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 5.70.1 — 04/12/2026
+- Revisar los movimientos nuevos, cada uno por su cuenta:
+  - Lo que acepta Luis ya no desaparece para Julia (ni al revés). A cada uno le salen los movimientos nuevos hasta que los acepta él mismo.
+  - Si el otro ya los aceptó, se avisa: «2 movimientos nuevos, ya aceptados por Julia», en el botón de Movimientos, en el «+» y arriba de la revisión.
+  - En cada movimiento se ve «Julia ya lo aceptó» o «Julia lo cambió de X a Y», con la fecha.
+  - Botón «Aceptar los N» para dar por buenos de una vez los que ya aceptó el otro.
+- Ajustes › Tu cuenta: cada uno puede poner su nombre («En la app te llamas Luis · cambiar»). Si no, se saca del email.
+
 ## 5.70.0 — 04/12/2026
 - Revisar los movimientos nuevos:
   - Lo que entra solo (banco conectado y atajo del iPhone) se revisa de uno en uno, con la categoría que ha puesto la app.

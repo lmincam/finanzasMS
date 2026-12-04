@@ -161,7 +161,7 @@ function renderSesionCard() {
   const op = (k, l, i) => `<button class="seg-btn ${t === k ? 'active' : ''}" data-action="tema" data-v="${k}">${icono(i)}<span>${l}</span></button>`;
   return `<div class="card"><div class="card-head"><h3>👤 Tu cuenta</h3></div>
     <div class="aj-user"><label class="aj-av av-edit" title="Cambiar foto de perfil">${avatarHTML()}<span class="av-cam" aria-hidden="true">📷</span><input type="file" accept="image/*" id="av-file" hidden></label>
-      <div><b>${esc(u ? u.email : '—')}</b><small>Sesión iniciada en este dispositivo</small>
+      <div><b>${esc(u ? u.email : '—')}</b><small>Sesión iniciada en este dispositivo</small><small class="aj-nom">En la app te llamas <b>${esc(typeof nombreUsuario === 'function' && u ? nombreUsuario(u.email) : '')}</b> · <button class="link-btn" data-action="mi-nombre">cambiar</button></small>
       <div class="av-acts"><label class="link-btn" for="av-file">${miAvatar() ? 'Cambiar foto' : 'Subir foto de perfil'}</label>${miAvatar() ? '<button class="link-btn muted" data-action="av-quitar">Quitar</button>' : ''}</div></div></div>
     <div class="btn-row" style="margin:12px 0 16px"><button class="btn sm" data-action="auth-cambiar">Cambiar contraseña</button><button class="btn sm ghost" data-action="auth-logout">Cerrar sesión</button></div>
     <div class="sub-title" style="margin-top:0">Apariencia</div>
@@ -176,6 +176,9 @@ Object.assign(Actions, {
     const r = await withSaving(null, async () => { const { error } = await DB.client.from('usuarios_permitidos').delete().eq('email', el.dataset.email); if (error) throw error; }, 'Acceso retirado');
     if (r !== FAIL) cargarAccesos();
   },
+  'mi-nombre': () => openForm({ title: 'Tu nombre en la app', intro: '<p class="small muted">Es el que verá el otro usuario, por ejemplo en «ya aceptado por Luis» al revisar los movimientos nuevos.</p>',
+    fields: [{ name: 'nombre', label: 'Nombre', required: true }], values: { nombre: nombreUsuario(Auth.user.email) },
+    onSubmit: async v => { const n = { ...nombresUsuarios(), [Auth.user.email.toLowerCase()]: v.nombre.trim().slice(0, 30) }; await ajGuardar('nombres', n); render(); } }),
   'auth-modo': el => renderLogin(el.dataset.m),
   'auth-logout': async () => {
     if (!(await confirmDlg('¿Cerrar sesión en este dispositivo?', 'Cerrar sesión', false))) return;

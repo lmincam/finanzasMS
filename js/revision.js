@@ -13,44 +13,82 @@
 const ATAJO_NOTA = 'Atajo del iPhone';
 const esDelAtajo = m => m.notas === ATAJO_NOTA;
 const esDelBanco = m => String(m.hash_import || '').startsWith('banco|');
+/* ---------- Quién es quién ---------- */
+const miEmail = () => String((typeof Auth !== 'undefined' && Auth.user && Auth.user.email) || 'yo').toLowerCase();
+const nombresUsuarios = () => (typeof ajV === 'function' ? ajV('nombres') : null) || {};
+/** Nombre para mostrar: el que cada uno se pone en Ajustes › Tu cuenta, o el del email («luis.minan@…» → «Luis»). */
+function nombreUsuario(email) {
+  email = String(email || '').toLowerCase();
+  const n = nombresUsuarios()[email]; if (n) return n;
+  const base = email.split('@')[0].split(/[._\-+0-9]/).filter(Boolean)[0] || email;
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+const listaNombres = es => { const n = [...new Set(es)].map(nombreUsuario); return n.length <= 1 ? (n[0] || '') : n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1]; };
+
+/* ---------- Estado de la revisión (uno por usuario) ----------
+   ajustes 'revision' = { u: { email: { desde, ok: [ids] } }, por: { movId: [{ e: email, f: ISO, c: categoría nueva si la cambió, de: la anterior }] } } */
+function revTodo() {
+  const v = (typeof ajV === 'function' ? ajV('revision') : null) || {};
+  if (v.desde && !v.u) return { u: { [miEmail()]: { desde: v.desde, ok: v.ok || [] } }, por: {} }; // formato de la 5.70.0
+  return { u: v.u || {}, por: v.por || {} };
+}
 function revCfg() {
-  const v = typeof ajV === 'function' ? ajV('revision') : null;
-  // La primera vez se revisa lo que haya entrado en las dos últimas semanas
-  return v && v.desde ? v : { desde: new Date(Date.now() - 14 * 864e5).toISOString(), ok: [] };
+  const t = revTodo(), mio = t.u[miEmail()];
+  if (mio && mio.desde) return mio;
+  // La primera vez de cada uno: lo que haya entrado en las dos últimas semanas
+  return { desde: new Date(Date.now() - 14 * 864e5).toISOString(), ok: [] };
 }
 const msDe = iso => { const t = Date.parse(iso || ''); return isNaN(t) ? 0 : t; };
-/** Movimientos por revisar, del más antiguo al más nuevo. */
+/** Quién más ha aceptado ya este movimiento (sin contarme a mí). */
+const aceptadoPor = m => (revTodo().por[m.id] || []).filter(x => x.e !== miEmail());
+/** Movimientos por revisar por mí, del más antiguo al más nuevo. */
 function colaRevision() {
   if (!S.loaded) return [];
   const c = revCfg(), desde = msDe(c.desde), ok = new Set(c.ok || []);
   return S.movimientos.filter(m => (m.tipo === 'gasto' || m.tipo === 'ingreso') && !ok.has(m.id) && (esDelBanco(m) || esDelAtajo(m)) && msDe(m.created_at) > desde)
     .sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : msDe(a.created_at) - msDe(b.created_at));
 }
-async function guardarRevisados(ids) {
-  if (!ids.length) return;
-  const c = revCfg(), ok = new Set([...(c.ok || []), ...ids]);
+/** Resumen para avisos: cuántos hay y cuántos ya aceptó otra persona. */
+function resumenRevision() {
+  const cola = colaRevision(), otros = cola.filter(m => aceptadoPor(m).length);
+  return { n: cola.length, otros: otros.length, quien: listaNombres(otros.flatMap(m => aceptadoPor(m).map(x => x.e))) };
+}
+const textoRevision = r => !r.n ? '' : r.otros === r.n
+  ? `${r.n} movimiento${r.n > 1 ? 's' : ''} nuevo${r.n > 1 ? 's' : ''}, ya ${r.n > 1 ? 'aceptados' : 'aceptado'} por ${r.quien}`
+  : `${r.n} movimiento${r.n > 1 ? 's' : ''} nuevo${r.n > 1 ? 's' : ''}${r.otros ? ` · ${r.otros} ya ${r.otros > 1 ? 'aceptados' : 'aceptado'} por ${r.quien}` : ''}`;
+
+/** Guarda lo revisado. hechos: [{ id, c?, de? }]. Se lee antes de escribir para no pisar lo que haya guardado el otro usuario. */
+async function guardarRevisados(hechos) {
+  if (!hechos.length) return;
+  if (typeof ajLeer === 'function') { try { await ajLeer('revision'); } catch (e) { /* se usa lo que haya en memoria */ } }
+  const t = revTodo(), yo = miEmail(), ahora = new Date().toISOString();
+  const c = t.u[yo] && t.u[yo].desde ? t.u[yo] : revCfg(), ok = new Set([...(c.ok || []), ...hechos.map(h => h.id)]);
+  // Quién aceptó qué (y si cambió la categoría), para que lo vea el otro
+  const por = { ...t.por };
+  for (const h of hechos) por[h.id] = (por[h.id] || []).filter(x => x.e !== yo).concat([{ e: yo, f: ahora, ...(h.c !== undefined ? { c: h.c, de: h.de || null } : {}) }]);
+  // Limpieza: solo se recuerda lo de los últimos 60 días
+  const vivos = new Map(S.movimientos.map(m => [m.id, m])), lim = Date.now() - 60 * 864e5;
+  for (const id of Object.keys(por)) { const m = vivos.get(id); if (!m || msDe(m.created_at) < lim) delete por[id]; }
   const pend = colaRevision().filter(m => !ok.has(m.id));
-  let valor;
+  let mio;
   if (!pend.length) {
     // Todo revisado: la marca avanza hasta el último movimiento y la lista se vacía
     const ult = S.movimientos.reduce((a, m) => Math.max(a, msDe(m.created_at)), msDe(c.desde));
-    valor = { desde: new Date(ult).toISOString(), ok: [] };
-  } else {
-    const vivos = new Set(S.movimientos.map(m => m.id));
-    valor = { desde: c.desde, ok: [...ok].filter(id => vivos.has(id)) };
-  }
-  await ajGuardar('revision', valor);
+    mio = { desde: new Date(ult).toISOString(), ok: [] };
+  } else mio = { desde: c.desde, ok: [...ok].filter(id => vivos.has(id)) };
+  await ajGuardar('revision', { u: { ...t.u, [yo]: mio }, por });
 }
 function chipRevision() {
-  const n = colaRevision().length;
-  return n ? `<button class="btn sm chip-rev" data-action="rev-abrir" title="Revisar las categorías de lo que ha entrado del banco o del atajo">${icono('check', 'i-s')} Revisar ${n} nuevo${n > 1 ? 's' : ''}</button>` : '';
+  const r = resumenRevision();
+  if (!r.n) return '';
+  return `<button class="btn sm chip-rev" data-action="rev-abrir" title="${esc(textoRevision(r))}">${icono('check', 'i-s')} Revisar ${r.n} nuevo${r.n > 1 ? 's' : ''}${r.otros === r.n ? `<span class="chip-rev-q"> · ya ${r.n > 1 ? 'aceptados' : 'aceptado'} por ${esc(r.quien)}</span>` : ''}</button>`;
 }
 
 /* ---------- La tarjeta de revisión ---------- */
 function abrirRevision() {
   const cola = colaRevision();
   if (!cola.length) { toast('No hay movimientos nuevos por revisar ✓', 'ok'); return; }
-  const total = cola.length, hechos = [], cuenta = { bien: 0, cambiados: 0, reglas: 0 };
+  let total = cola.length; const hechos = [], cuenta = { bien: 0, cambiados: 0, reglas: 0 };
   let i = 0, cat = '', recordar = true, guardando = false;
   const md = modal('<div class="rv"></div>', { onClose: async () => { if (hechos.length) await guardarRevisados(hechos.splice(0)).catch(e => console.warn(e)); render(); } });
   md.el.classList.add('rv-modal');
@@ -69,9 +107,14 @@ function abrirRevision() {
     const cambiado = (cat || '') !== (m.categoria_id || ''), imp = num(m.importe), cu = cuentaById(m.cuenta_id);
     const patron = esDelBanco(m) && !esBizum(m.concepto, m.notas) ? normPatron(proponerPatron(m.notas, m.concepto)) : '';
     const propuesta = m.categoria_id ? `<span class="rv-prop" style="--cc:${esc((c => c ? c.color || (c.parent_id && (catById(c.parent_id) || {}).color) || '#94a3b8' : '#94a3b8')(catById(m.categoria_id)))}"><i></i>${esc(catName(m.categoria_id))}</span>` : '<span class="rv-prop rv-sin">Sin categoría</span>';
+    const otros = aceptadoPor(m), restoOtros = cola.slice(i).filter(x => aceptadoPor(x).length).length;
+    const quienTxt = otros.map(x => x.c !== undefined && x.c !== x.de
+      ? `${esc(nombreUsuario(x.e))} lo cambió${x.de ? ` de ${esc(catName(x.de) || '—')}` : ''} a <b>${esc(catName(x.c) || 'sin categoría')}</b>`
+      : `${esc(nombreUsuario(x.e))} ya lo aceptó`).join(' · ');
     box.innerHTML = `
       <div class="rv-top"><h3>Revisar movimientos</h3><span class="rv-n">${i + 1} de ${total}</span></div>
       ${pctBar(i / total)}
+      ${i === 0 && restoOtros ? `<div class="rv-otros">${icono('users', 'i-s')}<span>${esc(textoRevision(resumenRevision()))}.</span>${restoOtros > 1 ? `<button class="btn sm" data-rv="todos">Aceptar los ${restoOtros}</button>` : ''}</div>` : ''}
       <div class="rv-card rv-${imp < 0 ? 'g' : 'i'}">
         <div class="rv-org">${esDelAtajo(m) ? `${icono('phone', 'i-s')} Atajo del iPhone` : `${icono('bank', 'i-s')} Del banco`}</div>
         <span class="me-logo">${iconoMovimiento(m)}</span>
@@ -79,7 +122,8 @@ function abrirRevision() {
         ${m.notas && !esDelAtajo(m) && m.notas !== m.concepto ? `<div class="rv-notas">${esc(m.notas)}</div>` : ''}
         <div class="rv-imp num">${fmtEUR(imp)}</div>
         <div class="rv-sub">${fmtDate(m.fecha)} · ${esc(cu ? cu.nombre : '')}</div>
-        <div class="rv-pq">${esDelAtajo(m) ? 'Lo apuntaste en' : m.categoria_id ? 'La app lo ha puesto en' : 'La app no ha sabido categorizarlo'} ${propuesta}</div>
+        ${otros.length ? `<div class="rv-ya">${icono('check', 'i-s')}<span>${quienTxt} · ${fmtDate(otros[otros.length - 1].f.slice(0, 10))}</span></div>` : ''}
+        <div class="rv-pq">${otros.some(x => x.c !== undefined) ? 'Ahora está en' : esDelAtajo(m) ? 'Lo apuntaste en' : m.categoria_id ? 'La app lo ha puesto en' : 'La app no ha sabido categorizarlo'} ${propuesta}</div>
       </div>
       <div class="me-cats rv-cats">
         <label class="me-sel" style="--cc:${esc(raiz ? raiz.color || '#94a3b8' : 'transparent')}"><span>Categoría</span><i></i><select class="rv-c1" data-catpick="x">
@@ -103,10 +147,18 @@ function abrirRevision() {
     const m = cola[i], a = b.dataset.rv;
     if (a === 'cerrar') { md.close(); return; }
     if (a === 'saltar') { siguiente(); return; }
-    if (a === 'editar') { hechos.push(m.id); md.close(); openMovEdit(m); return; }
+    if (a === 'todos') {
+      // Dar por buenos de una vez los que ya aceptó otra persona (con la categoría que tienen ahora)
+      const ya = cola.slice(i).filter(x => aceptadoPor(x).length), ids = new Set(ya.map(x => x.id));
+      ya.forEach(x => hechos.push({ id: x.id })); cuenta.bien += ya.length;
+      const resto = cola.slice(i).filter(x => !ids.has(x.id)); cola.splice(i, cola.length - i, ...resto); total = cola.length;
+      cat = cola[i] ? cola[i].categoria_id || '' : ''; recordar = true; pintar();
+      await guardarRevisados(hechos.splice(0)).catch(err => console.warn(err)); return;
+    }
+    if (a === 'editar') { hechos.push({ id: m.id }); md.close(); openMovEdit(m); return; }
     if (a === 'ok') {
-      const nueva = cat || null;
-      if (nueva !== (m.categoria_id || null)) {
+      const nueva = cat || null, antes = m.categoria_id || null, cambia = nueva !== antes;
+      if (cambia) {
         guardando = true;
         const patron = esDelBanco(m) && !esBizum(m.concepto, m.notas) ? proponerPatron(m.notas, m.concepto) : '';
         const r = await withSaving(b, async () => {
@@ -117,7 +169,7 @@ function abrirRevision() {
         if (r === FAIL) return;
         cuenta.cambiados++;
       } else cuenta.bien++;
-      hechos.push(m.id); siguiente();
+      hechos.push(cambia ? { id: m.id, c: nueva, de: antes } : { id: m.id }); siguiente();
     }
   });
   // En el ordenador: Intro = correcto, → = saltar

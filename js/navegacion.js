@@ -58,7 +58,7 @@ Actions['plus-menu'] = () => {
     <h3 class="mm-h">¿Qué queréis apuntar?</h3>
     <div class="mm-main">${MENU_MAS.slice(0, 3).map((x, i) => boton(x, i, 'mm-p')).join('')}</div>
     ${frec.length ? `<div class="mm-st">Repetir un gasto</div><div class="mm-rep">${frec.map((f, k) => `<button class="mm-chip" data-f="${k}"><span>${esc(fraseNombre(f.concepto))}</span><b>${fmtEUR(f.importe)}</b></button>`).join('')}</div>` : ''}
-    ${(n => n ? `<button class="mm-rev" data-rev="1"><span class="mm-ic">${icono('check')}</span><span class="mm-tx"><b>Revisar ${n} movimiento${n > 1 ? 's' : ''} nuevo${n > 1 ? 's' : ''}</b><span>Del banco o del atajo del iPhone</span></span><span class="mm-ch">${icono('chev')}</span></button>` : '')(typeof colaRevision === 'function' ? colaRevision().length : 0)}
+    ${(r => r && r.n ? `<button class="mm-rev" data-rev="1"><span class="mm-ic">${icono('check')}</span><span class="mm-tx"><b>Revisar ${r.n} movimiento${r.n > 1 ? 's' : ''} nuevo${r.n > 1 ? 's' : ''}</b><span>${r.otros ? `Ya ${r.otros === r.n ? (r.n > 1 ? 'aceptados' : 'aceptado') : `${r.otros} aceptado${r.otros > 1 ? 's' : ''}`} por ${esc(r.quien)}` : 'Del banco o del atajo del iPhone'}</span></span><span class="mm-ch">${icono('chev')}</span></button>` : '')(typeof resumenRevision === 'function' ? resumenRevision() : null)}
     <div class="mm-st">Más</div>
     <div class="mm-list">${MENU_MAS.slice(3).map((x, i) => boton(x, i + 3, 'mm-r')).join('')}</div></div>`);
   m.el.classList.add('mm-modal');
