@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.71.0 — 04/12/2026
+- Ajustes rediseñado:
+  - Arriba, tu perfil en una sola tarjeta: foto, nombre, email, apariencia (automático, claro u oscuro), cambiar contraseña y cerrar sesión.
+  - Debajo, cada apartado es una tarjeta plegable con su icono y una línea con cómo está («Activo», «Última copia: …», «2026: 6 de 11 meses cerrados»…). Si algo necesita atención, sale una etiqueta (permiso del banco a punto de caducar, sin copia reciente, año sin cerrar…).
+  - Agrupados en: Bancos y movimientos, Cómo cuenta la app, Este dispositivo, Copias y exportar, y Acceso y control.
+  - En el ordenador van en dos columnas; al abrir uno ocupa todo el ancho.
+
 ## 5.70.1 — 04/12/2026
 - Revisar los movimientos nuevos, cada uno por su cuenta:
   - Lo que acepta Luis ya no desaparece para Julia (ni al revés). A cada uno le salen los movimientos nuevos hasta que los acepta él mismo.

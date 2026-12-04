@@ -28,7 +28,8 @@ class App:
         return self.page.evaluate(js)
 
     def ir(self, tab):
-        self.page.evaluate(f"S.tab='{tab}'; S.dashCierre=null; S.dashCal=false; S.dashDet=null; S.invSel=null; render()")
+        # En Ajustes, los apartados plegables se abren todos para poder leerlos
+        self.page.evaluate(f"if ('{tab}' === 'ajustes') S.ajOpen = new Proxy({{}}, {{ get: () => true }}); S.tab='{tab}'; S.dashCierre=null; S.dashCal=false; S.dashDet=null; S.invSel=null; render()")
         self.page.wait_for_timeout(150)
 
     def texto(self, sel):

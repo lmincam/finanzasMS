@@ -159,13 +159,12 @@ function renderSesionCard() {
   const u = Auth.user;
   const t = typeof Tema !== 'undefined' ? Tema.pref() : 'auto';
   const op = (k, l, i) => `<button class="seg-btn ${t === k ? 'active' : ''}" data-action="tema" data-v="${k}">${icono(i)}<span>${l}</span></button>`;
-  return `<div class="card"><div class="card-head"><h3>👤 Tu cuenta</h3></div>
+  return `<div class="card aj-perfil">
     <div class="aj-user"><label class="aj-av av-edit" title="Cambiar foto de perfil">${avatarHTML()}<span class="av-cam" aria-hidden="true">📷</span><input type="file" accept="image/*" id="av-file" hidden></label>
-      <div><b>${esc(u ? u.email : '—')}</b><small>Sesión iniciada en este dispositivo</small><small class="aj-nom">En la app te llamas <b>${esc(typeof nombreUsuario === 'function' && u ? nombreUsuario(u.email) : '')}</b> · <button class="link-btn" data-action="mi-nombre">cambiar</button></small>
-      <div class="av-acts"><label class="link-btn" for="av-file">${miAvatar() ? 'Cambiar foto' : 'Subir foto de perfil'}</label>${miAvatar() ? '<button class="link-btn muted" data-action="av-quitar">Quitar</button>' : ''}</div></div></div>
-    <div class="btn-row" style="margin:12px 0 16px"><button class="btn sm" data-action="auth-cambiar">Cambiar contraseña</button><button class="btn sm ghost" data-action="auth-logout">Cerrar sesión</button></div>
-    <div class="sub-title" style="margin-top:0">Apariencia</div>
-    <div class="seg">${op('auto', 'Automático', 'phone')}${op('light', 'Claro', 'eye')}${op('dark', 'Oscuro', 'moon')}</div></div>`;
+      <div class="aj-who"><b class="aj-nm">${esc(typeof nombreUsuario === 'function' && u ? nombreUsuario(u.email) : '')}</b><small>${esc(u ? u.email : '—')}</small>
+      <div class="av-acts"><button class="link-btn" data-action="mi-nombre">Cambiar nombre</button><label class="link-btn" for="av-file">${miAvatar() ? 'Cambiar foto' : 'Poner foto'}</label>${miAvatar() ? '<button class="link-btn muted" data-action="av-quitar">Quitar foto</button>' : ''}</div></div></div>
+    <div class="aj-pf-r"><div class="seg">${op('auto', 'Automático', 'phone')}${op('light', 'Claro', 'sun')}${op('dark', 'Oscuro', 'moon')}</div>
+      <div class="btn-row"><button class="btn sm" data-action="auth-cambiar">Cambiar contraseña</button><button class="btn sm ghost" data-action="auth-logout">Cerrar sesión</button></div></div></div>`;
 }
 
 Object.assign(Actions, {

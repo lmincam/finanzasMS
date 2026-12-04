@@ -264,7 +264,7 @@ def test_mes_cerrado_pide_confirmacion(app):
 def test_atajo_del_iphone_en_ajustes(app):
     a = app
     a.ir('ajustes')
-    assert 'Atajo del iPhone' in a.texto('.at-card')
+    assert 'Atajo del iPhone' in a.texto('details[data-aj="atajo"]')
     a.page.click('[data-action="atajo-activar"]'); a.page.wait_for_timeout(600)
     h = a.ev("ajV('atajo').hash")
     assert h and len(h) == 64

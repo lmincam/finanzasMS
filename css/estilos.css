@@ -2884,3 +2884,51 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rv-ya{color:#34d399} :root:not([data-theme="light"]) .rv-otros>svg{color:#60a5fa} }
 .aj-user small.aj-nom{display:block;margin-top:3px}.aj-nom b{color:var(--txt)}.aj-nom .link-btn{display:inline;padding:0;font-size:inherit}
 .aj-user .aj-nom b,.aj-user .aj-nom .link-btn{display:inline;font-size:inherit}
+
+/* ===== v5.71.0 · Ajustes con tarjetas plegables ===== */
+#tab-ajustes{max-width:1180px}
+.aj-perfil{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
+.aj-perfil .aj-user{gap:14px;min-width:0}
+.aj-perfil .aj-av{width:58px;height:58px;font-size:24px}
+.aj-who{min-width:0}
+.aj-who .aj-nm{font-size:18px;line-height:1.2}
+.aj-who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aj-who .av-acts{flex-wrap:wrap;gap:4px 14px}
+.aj-pf-r{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.aj-pf-r .seg{margin:0}
+.aj-pf-r .btn-row{justify-content:flex-end}
+.aj-gt{margin:22px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.aj-gr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.aj-gr>.aj-d{margin:0}
+.aj-d[open]{grid-column:1/-1}
+.aj-sum{gap:13px;padding:14px 16px}
+.aj-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--card))}
+.aj-d .aj-ic{color:var(--ac)}
+.aj-ic svg{width:21px;height:21px}
+.aj-tt{flex:1;min-width:0}
+.aj-tt h3{margin:0;font-size:15.5px}
+.aj-tt .small{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aj-sum .asset-al{flex:none;white-space:nowrap}
+.aj-d[open]>.aj-sum .iv-pd-ch{margin-left:0}
+.aj-body{padding:14px 18px 18px}
+/* Las tarjetas de siempre, dentro del desplegable sin su marco ni su título */
+.aj-body>.card{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important}
+.aj-body>.card>.card-head>h3,.aj-body>.card>.card-head>div>h3{display:none}
+.aj-body>.card>.card-head>.badge,.aj-body>.card>.card-head>.info-btn+h3{display:none}
+.aj-body>.card>.card-head:has(>h3:only-child){display:none}
+.aj-body>.card>.card-head{margin-bottom:10px;justify-content:flex-start}
+.aj-body>.cm-card .card-head .small{margin-top:0}
+.aj-ver{text-align:center;margin:22px 0 8px}
+:root[data-theme="dark"] .aj-ic{background:color-mix(in srgb,var(--ac) 22%,var(--card));filter:brightness(1.35)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .aj-ic{background:color-mix(in srgb,var(--ac) 22%,var(--card));filter:brightness(1.35)} }
+@media (max-width:760px){
+  .aj-gr{grid-template-columns:minmax(0,1fr);gap:8px}
+  .aj-sum{flex-wrap:nowrap;padding:12px 14px}
+  .aj-sum .asset-al{font-size:11px;padding:2px 7px}
+  .aj-body{padding:12px 14px 16px}
+  .aj-perfil{flex-direction:column;align-items:stretch}
+  .aj-pf-r{align-items:stretch}
+  .aj-pf-r .seg{display:grid;grid-template-columns:repeat(3,1fr)}
+  .aj-pf-r .btn-row{display:grid;grid-template-columns:1fr 1fr}.aj-pf-r .btn-row .btn{justify-content:center}
+  .aj-gt{margin-top:18px}
+}

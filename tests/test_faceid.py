@@ -25,7 +25,7 @@ def test_faceid_activar_bloquear_y_desbloquear(navegador):
     cdp.send('WebAuthn.addVirtualAuthenticator', {'options': {'protocol': 'ctap2', 'transport': 'internal', 'hasResidentKey': True, 'hasUserVerification': True, 'isUserVerified': True, 'automaticPresenceSimulation': True}})
     page.goto('http://localhost:8765/index.html#ajustes')
     page.wait_for_function("typeof S !== 'undefined' && S.connected", timeout=15000)
-    page.evaluate("S.tab='ajustes'; render()"); page.wait_for_timeout(200)
+    page.evaluate("S.ajOpen={faceid:true}; S.tab='ajustes'; render()"); page.wait_for_timeout(200)
     page.click('[data-action="fid-on"]'); page.wait_for_timeout(800)
     assert page.evaluate("!!lockCfg() && !!lockCfg().id")
     page.evaluate("mostrarBloqueo()"); page.wait_for_timeout(1200)   # se lanza solo y el autenticador virtual verifica
