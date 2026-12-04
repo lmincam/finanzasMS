@@ -2932,3 +2932,26 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
   .aj-pf-r .btn-row{display:grid;grid-template-columns:1fr 1fr}.aj-pf-r .btn-row .btn{justify-content:center}
   .aj-gt{margin-top:18px}
 }
+/* Guía del atajo, paso a paso (v5.71.1) */
+.at-idea,.at-ojo{font-size:14px;line-height:1.5;padding:11px 13px;border-radius:12px;margin-bottom:10px}
+.at-idea{background:var(--card2);border:1px solid var(--line)}
+.at-ojo{display:flex;gap:9px;align-items:flex-start;background:color-mix(in srgb,#f59e0b 12%,var(--card));border:1px solid color-mix(in srgb,#f59e0b 35%,var(--line))}
+.at-ojo svg{flex:none;margin-top:3px;color:#d97706}
+.at-paso{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden;background:var(--card)}
+.at-paso>summary{list-style:none;display:flex;align-items:center;gap:11px;padding:11px 13px;cursor:pointer;font-size:14.5px}
+.at-paso>summary::-webkit-details-marker{display:none}
+.at-paso>summary b{flex:1}
+.at-paso[open]>summary{border-bottom:1px solid var(--line)}
+.at-paso[open] .iv-pd-ch{transform:rotate(90deg)}
+.at-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13.5px;color:#fff;background:#7c3aed}
+.at-pb{padding:10px 14px 12px;font-size:14px;line-height:1.55}
+.at-pb ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.at-pb u{text-decoration:none;color:#2563eb;font-weight:600}
+.at-tb{width:100%;border-collapse:collapse;margin:8px 0 2px;font-size:13px}
+.at-tb th,.at-tb td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.at-tb th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.at-fallos{margin:14px 0 12px;padding:11px 13px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:14px}
+.at-fallos .at-tb td:first-child{width:45%;font-weight:600}
+:root[data-theme="dark"] .at-pb u{color:#93c5fd}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .at-pb u{color:#93c5fd} }
+@media (max-width:520px){ .at-fallos .at-tb tr{display:flex;flex-direction:column}.at-fallos .at-tb td{border:0;padding:4px 0}.at-fallos .at-tb tr{border-bottom:1px solid var(--line);padding:6px 0}.at-fallos .at-tb td:first-child{width:auto} }

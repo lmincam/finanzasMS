@@ -270,7 +270,7 @@ def test_atajo_del_iphone_en_ajustes(app):
     assert h and len(h) == 64
     clave = a.ev("localStorage.getItem('pf_atajo_clave')")
     assert a.ev(f"sha256Hex('{clave}')") == h
-    t = a.texto('.at-guia')
+    t = a.ev("document.querySelector('.at-guia').textContent")
     assert 'rpc/atajo_gasto' in t and 'p_subcategoria' in t
 
 

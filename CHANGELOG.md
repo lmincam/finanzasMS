@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 5.71.1 — 04/12/2026
+- Guía del atajo del iPhone, reescrita paso a paso:
+  - 13 pasos plegables, cada uno con lo que hay que tocar y escribir exactamente.
+  - Usa variables con nombre (Importe, Categoria, Subcategoria) para no confundir los «Elemento seleccionado».
+  - Tabla con los cuatro campos del envío del gasto y una sección «Si algo falla» con los errores típicos y cómo arreglarlos.
+
 ## 5.71.0 — 04/12/2026
 - Ajustes rediseñado:
   - Arriba, tu perfil en una sola tarjeta: foto, nombre, email, apariencia (automático, claro u oscuro), cambiar contraseña y cerrar sesión.
