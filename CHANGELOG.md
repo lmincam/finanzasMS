@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 5.73.0 — 04/12/2026
+- **Inmuebles, en dos secciones:**
+  - **Vivienda principal:** la que elegís (con un solo inmueble se toma ese). Valor, lo que es vuestro, lo que cuesta vivir en ella, libro de la casa…
+  - **Real estate:** el resto, gestionado como inversión. Contrato de alquiler (inquilino, renta, día de cobro, fianza, fechas), cobros de los últimos 12 meses sacados de los movimientos (cobrado, a medias o falta), gastos reales, rentabilidad neta, lo que queda al mes tras la cuota, aviso de meses sin cobrar, fin del contrato y actualización de la renta.
+- **Menú de una cuenta** (Movimientos → tocar una cuenta) rediseñado: logo, saldo en grande, estado de la conciliación, lo que entra y sale este mes y las opciones en filas con icono.
+- **Vehículos:** arriba, tres recuadros pequeños en una línea (valor, al mes, pendiente). Cada vehículo, con su icono, año, km y matrícula, precio de venta y una franja con lo que cuesta al mes, por km y lo próximo del taller.
+
 ## 5.72.0 — 04/12/2026
 - **Presupuestos que vigilas** (Inicio), en lugar de la tabla de «Presupuesto vs. gastado»:
   - Con «Elegir» marcas las categorías o subcategorías que quieres seguir (comida a domicilio, ocio…).

@@ -176,11 +176,12 @@ function renderVehiculos() {
   el.innerHTML = `
     <div class="section-head"><div><h2>Vehículos</h2><div class="small muted">${S.vehiculos.length} vehículo${S.vehiculos.length === 1 ? '' : 's'}</div></div>
       <button class="btn sm primary" data-action="veh-new">+ Vehículo</button></div>
-    ${S.vehiculos.length ? `<div class="iv-stats veh-tot">
-      <div><span>Precio de venta de todos</span><b>${fmtEUR(totVeh, 0)}</b><small>lo que os darían hoy</small></div>
-      <div><span>Os cuestan al mes</span><b>${fmtEUR(totMes, 0)}</b><small>combustible, seguros, impuestos, taller y más</small></div>
-      <div><span>Pendiente de hacer</span><b class="${proxAll.some(p => p.nivel === 'red') ? 'neg' : ''}">${proxAll.length || 'Nada'}</b><small>${proxAll.length ? proxAll.slice(0, 2).map(p => `${esc(p.v.nombre)}: ${esc(etiquetaMant(p.tipos))}`).join(' · ') : 'ITV y revisiones al día'}</small></div>
-    </div>` : ''}
+    ${S.vehiculos.length ? `<div class="vh-top">
+      <div class="vh-k"><span class="vh-ki" style="--c:#2563eb">${icono('tag')}</span><div><span>Valor</span><b class="num">${fmtEUR(totVeh, 0)}</b></div></div>
+      <div class="vh-k"><span class="vh-ki" style="--c:#d97706">${icono('fuel')}</span><div><span>Al mes</span><b class="num">${fmtEUR(totMes, 0)}</b></div></div>
+      <div class="vh-k ${proxAll.some(p => p.nivel === 'red') ? 'red' : ''}"><span class="vh-ki" style="--c:${proxAll.length ? '#dc2626' : '#059669'}">${icono(proxAll.length ? 'wrench' : 'check')}</span><div><span>Pendiente</span><b>${proxAll.length || 'Nada'}</b></div></div>
+    </div>
+    <div class="vh-lt">Vuestros vehículos <small>precio de venta, lo que cuestan y lo próximo del taller</small></div>` : ''}
     ${sinTabla ? '<div class="banner amber">Ejecuta el SQL actualizado (<code>sql/esquema_completo.sql</code>, bloque 14) para activar el libro de mantenimiento.</div>' : ''}
     ${S.vehiculos.map(v => tarjetaVehiculo(v, sinTabla)).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún vehículo.<br><br><button class="btn primary" data-action="veh-new">+ Añadir el primero</button></div></div>`}`;
   el.querySelectorAll('details[data-veh]').forEach(d => d.addEventListener('toggle', () => { (S.vehDet = S.vehDet || {})[d.dataset.veh] = d.open; }));
@@ -257,10 +258,16 @@ function tarjetaVehiculo(v, sinTabla) {
   const det = S.vehDet || {};
   const malas = prox.filter(p => p.nivel !== 'ok'), key = 'veh-' + v.id;
   return `<details class="card veh-card2 asset-d" data-asset="${key}" ${(S.assetOpen || {})[key] ? 'open' : ''}>
-    <summary class="asset-sum"><div class="inm-ico veh-ico">${icono({ autocaravana: 'van', moto: 'moto' }[v.tipo] || 'car')}</div>
-      <div class="inm-hn"><h3>${esc(v.nombre)}${malas.length ? ` <span class="asset-al ${malas.some(p => p.nivel === 'red') ? 'red' : ''}">${malas.length === 1 ? esc(etiquetaMant(malas[0].tipos)) : malas.length + ' pendientes'}</span>` : ''}</h3><div class="small muted">${[v.marca_modelo, v.matricula, v.anio, v.km ? fmtNum(v.km, 0) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || 'Completa la ficha (✎)'}</div></div>
-      <div class="asset-mini"><div><span>Venta</span><b>${num(v.valor_actual) ? fmtEUR(v.valor_actual, 0) : '—'}</b></div><div><span>Al mes</span><b>${fmtEUR(M.mes, 0)}</b></div><div><span>Por km</span><b>${K.porKm ? fmtNum(K.porKm, 2) + ' €' : '—'}</b></div></div>
-      <span class="iv-pd-ch" aria-hidden="true">›</span></summary>
+    <summary class="asset-sum vh-sum">${(() => {
+      const tipo = { autocaravana: 'van', moto: 'moto' }[v.tipo] || 'car', p0 = prox[0];
+      const proxTxt = p0 ? (p0.dias !== null && p0.dias !== undefined ? (p0.dias < 0 ? `${etiquetaMant(p0.tipos)} pasada` : `${etiquetaMant(p0.tipos)} en ${p0.dias} días`) : p0.kmRest !== null && p0.kmRest !== undefined ? `${etiquetaMant(p0.tipos)} en ${fmtNum(p0.kmRest, 0)} km` : etiquetaMant(p0.tipos)) : 'Todo al día';
+      const chips = [v.anio, v.km ? fmtNum(v.km, 0) + ' km' : '', v.matricula].filter(Boolean);
+      return `<div class="vh-ic vh-${tipo}">${icono(tipo)}</div>
+      <div class="vh-hn"><h3>${esc(v.nombre)}</h3><div class="vh-sub">${esc(v.marca_modelo || '')}${chips.length ? chips.map(c => `<span>${esc(c)}</span>`).join('') : (v.marca_modelo ? '' : '<span>Completa la ficha (✎)</span>')}</div></div>
+      <div class="vh-val"><b class="num">${num(v.valor_actual) ? fmtEUR(v.valor_actual, 0) : '—'}</b><small>precio de venta</small></div>
+      <span class="iv-pd-ch" aria-hidden="true">›</span>
+      <div class="vh-strip"><div><span>Al mes</span><b class="num">${fmtEUR(M.mes, 0)}</b></div><div><span>Por km</span><b class="num">${K.porKm ? fmtNum(K.porKm, 2) + ' €' : '—'}</b></div>
+        <div class="vh-px ${malas.some(p => p.nivel === 'red') ? 'red' : malas.length ? 'amb' : 'ok'}"><span>Próximo</span><b>${icono(malas.length ? 'alert' : 'check', 'i-s')}${esc(proxTxt)}</b></div></div>`; })()}</summary>
     <div class="asset-body">
     <div class="inm-h asset-acts">
       <div class="inm-acts">${S.v14 ? `<button class="btn sm" data-action="veh-km" data-id="${v.id}" title="Actualizar los kilómetros">Km</button>` : ''}<button class="btn sm" data-action="veh-gastos" data-id="${v.id}">Gastos</button><button class="btn sm" data-action="veh-valor" data-id="${v.id}">Precio de venta</button><button class="mini" data-action="veh-edit" data-id="${v.id}" title="Editar">✎</button><button class="mini" data-action="veh-del" data-id="${v.id}" title="Eliminar">🗑</button></div></div>

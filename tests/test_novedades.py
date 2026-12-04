@@ -322,3 +322,30 @@ def test_aviso_nuevos_y_cambio_puntual(app):
     antes = a.ev("S.reglas_categoria.find(r => r.id === 'rg1').categoria_id")
     a.page.click('[data-rv="ok"]'); a.page.wait_for_timeout(400)
     assert a.ev("S.reglas_categoria.find(r => r.id === 'rg1').categoria_id") == antes
+
+
+def test_inmuebles_principal_y_real_estate(app):
+    a = app
+    a.ir('inmuebles')
+    assert 'Vivienda principal' in a.texto('.re-seg') and a.page.locator('.inm-card').count() == 1
+    a.ev("""(async () => { S.inmuebles.push({ id: 'inv1', nombre: 'Piso Zaidín', valor_mercado: 150000, precio_compra: 120000, renta_mensual: 750 });
+      const ym = addMonths(ymOf(todayISO()), -1);
+      S.movimientos.push({ id: 'alq1', cuenta_id: S.cuentas[0].id, fecha: ym + '-03', mes_imputacion: ym + '-01', concepto: 'ALQUILER ZAIDIN', importe: 750, tipo: 'ingreso' });
+      await anGuardar('inm_alquiler', { inv1: { inquilino: 'Pedro', renta: 750, dia: 5, desde: addMonths(ym, -2) + '-01', patron: 'alquiler zaidin' } });
+      S.inmSec = 'inversion'; render(); })()""")
+    a.page.wait_for_timeout(400)
+    t = a.texto('#tab-inmuebles')
+    assert 'Piso Zaidín' in t and 'Vivienda habitual' not in t and 'Alquilado' in t
+    assert a.page.locator('.re-m.ok').count() == 1
+    a.ev("S.inmSec = 'principal'; render()"); a.page.wait_for_timeout(200)
+    assert 'Piso Zaidín' not in a.texto('#tab-inmuebles')
+
+
+def test_menu_cuenta_y_vehiculos(app):
+    a = app
+    a.ir('cuentas')
+    a.page.locator('.acc-card').first.click(); a.page.wait_for_timeout(300)
+    assert a.page.locator('.am-op').count() == 4 and 'Conciliar saldo' in a.texto('.am')
+    a.page.keyboard.press('Escape')
+    a.ir('vehiculos')
+    assert a.page.locator('.vh-top .vh-k').count() == 3 and a.page.locator('.vh-strip').count() == len(a.ev('S.vehiculos'))

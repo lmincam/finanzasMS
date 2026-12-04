@@ -109,19 +109,7 @@ function chartEvolInm(id, pts) {
       scales: { y: euroAxis, x: { grid: { display: false } } } } });
 }
 
-function renderInmuebles() {
-  const el = $('#tab-inmuebles');
-  const infos = S.inmuebles.map(i => ({ i, x: inmuebleInfo(i) }));
-  const totVM = sum(infos, o => o.x.vm), totPlus = sum(infos, o => o.x.plusvalia), totNeto = sum(infos, o => o.x.neto);
-  el.innerHTML = `
-    <div class="section-head"><div><h2>Inmuebles</h2><div class="small muted">${S.inmuebles.length} inmueble${S.inmuebles.length === 1 ? '' : 's'}${ipvInfo() ? ` · precios de la zona actualizados a ${ipvInfo().ultimo}` : ''}</div></div>
-      <button class="btn sm primary" data-action="inm-new">+ Inmueble</button></div>
-    ${infos.length > 1 ? `<div class="inv-res iv-stats inm-tot"><div><span>Valor de los inmuebles</span><b>${fmtEUR(totVM, 0)}</b></div><div><span>Plusvalía</span><b class="${totPlus >= 0 ? 'pos' : 'neg'}">${signed(totPlus, 0)}</b></div><div><span>Vuestro de verdad</span><b>${fmtEUR(totNeto, 0)}</b></div></div>` : ''}
-    ${infos.map(({ i, x }, k) => tarjetaInmueble(i, x, k)).join('') || `<div class="card"><div class="empty">Aún no has añadido ningún inmueble.<br><br><button class="btn primary" data-action="inm-new">+ Añadir el primero</button></div></div>`}`;
-  infos.forEach(({ i, x }, k) => { chartEvolInm(`ch-inm-${k}`, evolucionInm(i, x)); chartM2(`ch-m2-${k}`, i); });
-  el.querySelectorAll('details[data-inm]').forEach(d => d.addEventListener('toggle', () => { (S.inmAbierto = S.inmAbierto || {})[d.dataset.inm] = d.open; }));
-  el.querySelectorAll('details[data-asset]').forEach(d => d.addEventListener('toggle', () => { (S.assetOpen = S.assetOpen || {})[d.dataset.asset] = d.open; if (d.open) { const k = [...el.querySelectorAll('details[data-asset]')].indexOf(d), x = S.inmuebles[k]; if (x) chartEvolInm(`ch-inm-${k}`, evolucionInm(x, inmuebleInfo(x))); } }));
-}
+/* renderInmuebles: en realestate.js (vivienda principal y real estate) */
 const abiertoInm = (k, def = false) => (S.inmAbierto || {})[k] ?? def;
 
 function tarjetaInmueble(i, x, k) {
@@ -332,7 +320,6 @@ const FIELDS_INM = [
   { name: 'gastos_seguro', label: 'Seguro anual (€)', type: 'number' }, { name: 'gastos_mantenimiento', label: 'Mantenimiento anual (€)', type: 'number' },
   { name: 'notas', label: 'Notas', type: 'textarea', full: true }
 ];
-Views.inmuebles = renderInmuebles;
 
 /** Campos del formulario: los de m² solo si la migración v4 está aplicada. */
 const camposInm = () => camposV4([...FIELDS_INM.slice(0, 3), ...FIELDS_INM_M2, ...FIELDS_INM.slice(3)]);

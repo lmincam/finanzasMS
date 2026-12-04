@@ -17,19 +17,32 @@ const FIELDS_CUENTA = [
 function abrirMenuCuenta(id) {
   const c = cuentaById(id); if (!c) return; const inv = c.tipo === 'inversion';
   const saldo = Calc.valor(c), k = conciliacionDe(c.id);
-  const op = (a, ic, t, st = '') => `<button class="mv-op" data-op="${a}" ${st}><span>${ic}</span>${t}</button>`;
-  const md = modal(`<h3 style="margin-bottom:2px">${esc(c.nombre)}</h3>
-    <div class="small muted" style="margin-bottom:12px">${esc(c.entidad || '')}${c.entidad ? ' · ' : ''}${TIPO_CUENTA[c.tipo] || c.tipo} · <b class="${saldo < 0 ? 'neg' : ''}">${fmtEUR(saldo)}</b></div>
-    ${k ? `<div class="acc-det ${Math.abs(num(k.dif)) < 0.01 ? 'ok' : 'warn'}">🏦 ${Math.abs(num(k.dif)) < 0.01 ? '✅ Cuadra con el banco' : `⚠ Descuadre de ${signed(num(k.dif))} con el banco`} <span class="muted">· ${fmtDate(k.fecha)}</span></div>` : ''}
-    ${(fuera => fuera.length ? `<div class="acc-det warn acc-fuera"><b>⚠ ${fuera.length} movimiento${fuera.length > 1 ? 's' : ''} no suma${fuera.length > 1 ? 'n' : ''} al saldo</b>
+  // Este mes (de nómina): lo que entró y salió de la cuenta, y su último movimiento
+  const ym = mesActual(), movs = S.movimientos.filter(m => m.cuenta_id === c.id);
+  const delMes = movs.filter(m => mesDe(m) === ym), entra = sum(delMes.filter(m => num(m.importe) > 0), 'importe'), sale = -sum(delMes.filter(m => num(m.importe) < 0), 'importe');
+  const ult = movs.reduce((x, m) => !x || m.fecha > x.fecha ? m : x, null);
+  const cuadra = k && Math.abs(num(k.dif)) < 0.01;
+  const estado = k ? `<span class="am-est ${cuadra ? 'ok' : 'warn'}">${icono(cuadra ? 'check' : 'alert', 'i-s')}${cuadra ? 'Cuadra con el banco' : `Descuadre de ${signed(num(k.dif))}`} · ${fmtDate(k.fecha)}</span>`
+    : `<span class="am-est">${icono('alert', 'i-s')}Sin conciliar todavía</span>`;
+  const op = (a, ic, t, sub, cls = '') => `<button class="mm-it mm-r am-op ${cls}" data-op="${a}"><span class="mm-ic">${icono(ic)}</span><span class="mm-tx"><b>${t}</b><span>${sub}</span></span><span class="mm-ch">${icono('chev')}</span></button>`;
+  const md = modal(`<div class="am">
+    <div class="am-hero" style="--acc:${esc(c.color || '#1e3a5f')}">${logoCuenta(c)}
+      <div class="am-n">${esc(c.nombre)}</div><div class="am-t">${esc(nombreEntidad(c))}${nombreEntidad(c) ? ' · ' : ''}${TIPO_CUENTA[c.tipo] || c.tipo}${c.activa === false ? ' · archivada' : ''}</div>
+      <div class="am-s num ${saldo < 0 ? 'neg' : ''}">${fmtEUR(saldo)}</div>${estado}</div>
+    ${inv ? '' : `<div class="iv-stats dl-tot c3 am-stats"><div><span>Entra este mes</span><b class="pos">${fmtEUR(entra, 0)}</b></div><div><span>Sale este mes</span><b class="neg">${fmtEUR(sale, 0)}</b></div>
+      <div><span>Último apunte</span><b>${ult ? fmtDate(ult.fecha).slice(0, 5) : '—'}</b></div></div>`}
+    ${(fuera => fuera.length ? `<div class="acc-det warn acc-fuera"><b>${icono('alert', 'i-s')} ${fuera.length} movimiento${fuera.length > 1 ? 's' : ''} no suma${fuera.length > 1 ? 'n' : ''} al saldo</b>
       <div class="small" style="margin:4px 0 8px">Los apuntaste después de conciliar la cuenta (el ${fmtDate(k ? k.fecha : c.fecha_saldo_inicial)}), pero con una fecha anterior, así que la app entiende que el saldo que diste ya los incluía. Si no los incluía (un reajuste, algo que apuntaste tarde), haz que cuenten:</div>
       ${fuera.map(m => `<div class="acc-fuera-r"><span>${fmtDate(m.fecha).slice(0, 5)} · ${esc(m.concepto || '—')}</span><b class="${num(m.importe) < 0 ? 'neg' : 'pos'}">${fmtEUR(num(m.importe))}</b></div>`).join('')}
       <button class="btn sm" data-op="cuenta-contar-fuera" style="margin-top:8px">Que cuenten en el saldo (${signed(sum(fuera, 'importe'))})</button></div>` : '')(S.movimientos.filter(m => m.cuenta_id === c.id && Calc.fueraDeSaldo(m)))}
     ${resumenAnualidades(c)}
-    <div class="mv-ops">
-    ${inv ? op('cuenta-valor', '⚖️', 'Conciliar valor con el bróker') : op('cuenta-conciliar', '🏦', 'Conciliar saldo con el banco')}
-    ${op('mov-filtrar-cuenta', '🔎', 'Ver sus movimientos')}
-    ${op('cuenta-edit', '✎', 'Editar')}${op('cuenta-del', '🗑', 'Eliminar', 'style="color:var(--red)"')}</div>`);
+    <div class="am-ops">
+      ${inv ? op('cuenta-valor', 'scale', 'Conciliar valor', 'Pon el valor que marca el bróker') : op('cuenta-conciliar', 'bank', 'Conciliar saldo', 'Pon el saldo que marca el banco y se cuadra')}
+      ${op('mov-filtrar-cuenta', 'list', 'Ver sus movimientos', `${movs.length} en total`)}
+      ${op('cuenta-edit', 'edit', 'Editar cuenta', 'Nombre, entidad, tipo, saldo inicial…')}
+      ${op('cuenta-del', 'trash', 'Eliminar', 'Borra la cuenta y sus movimientos', 'am-del')}
+    </div></div>`);
+  md.el.classList.add('am-modal');
   md.el.addEventListener('click', async e => { if (e.target.closest('[data-action="anual-ver"]')) { md.close(); return; } const b = e.target.closest('[data-op]'); if (!b) return; md.close();
     if (b.dataset.op === 'cuenta-contar-fuera') {
       const fuera = S.movimientos.filter(m => m.cuenta_id === id && Calc.fueraDeSaldo(m)), c2 = cuentaById(id);

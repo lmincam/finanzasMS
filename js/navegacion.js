@@ -6,7 +6,7 @@
    - «Ir a…» (lupa o Ctrl/⌘ K): buscador de cualquier pantalla o acción de la app.
    ===================================================================== */
 
-Object.assign(ICONOS, { search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' });
+Object.assign(ICONOS, { search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>' });
 
 /* ---------- Pestañas nuevas ---------- */
 Views.calendario = () => renderCalendario($('#tab-calendario'), periodMonths());
