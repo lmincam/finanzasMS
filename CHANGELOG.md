@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.69.6 — 04/12/2026
+- Fuera la lupa de buscar de la barra de arriba. En el ordenador sigue funcionando el atajo Ctrl K.
+
 ## 5.69.5 — 03/12/2026
 - Patrimonio en el móvil: al desplegar «Puntos a revisar», el resto de la pantalla ya no cambia de tamaño. El ajuste se calcula siempre con esa tarjeta plegada, y al desplegarla lo de abajo solo baja.
 - Inicio en el móvil: vuelve a acabar justo encima de la barra de abajo. Se usa el alto real de la pantalla en lugar de la medida del navegador, que en la app instalada en el iPhone es menor y dejaba hueco.
