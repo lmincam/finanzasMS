@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.74.0 — 05/12/2026
+- Presupuestos: botón «Exportar para Claude». Saca todas las categorías y subcategorías (también las que no tienen gasto) con su presupuesto, lo que equivale al mes, la media real de los meses de nómina cerrados, el total de 12 meses, si son fijas y las reglas de clasificación. Se puede copiar o descargar como archivo .md para pegarlo en Claude.
+
 ## 5.73.2 — 05/12/2026
 - «Elegir qué vigilar» (presupuestos): arreglado el solapamiento de las categorías con listas largas; filas más compactas, nombres en una línea y el presupuesto a la derecha.
 - Pertenencias, más compacta: arriba, tres recuadros pequeños en una línea (reponer, venta, en garantía); textos más cortos en el aviso del seguro y en cada categoría; tarjetas más bajas.

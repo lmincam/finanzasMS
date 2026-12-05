@@ -349,3 +349,12 @@ def test_menu_cuenta_y_vehiculos(app):
     a.page.keyboard.press('Escape')
     a.ir('vehiculos')
     assert a.page.locator('.vh-top .vh-k').count() == 3 and a.page.locator('.vh-strip').count() == len(a.ev('S.vehiculos'))
+
+
+def test_exportar_categorias(app):
+    a = app
+    a.ir('categorias')
+    a.page.click('[data-action="cat-exportar"]'); a.page.wait_for_timeout(200)
+    t = a.ev("informeCategorias()")
+    assert '## Gastos' in t and '## Ingresos' in t and 'Supermercado' in t and 'Media real/mes' in t
+    assert a.ev("S.categorias.every(c => informeCategorias().includes(c.nombre))")
