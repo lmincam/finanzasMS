@@ -5,10 +5,10 @@ def test_banco_importa_clasifica_y_no_duplica(app):
     a = app
     a.ev("""(() => {
       __T.banco_cuentas.push({uid:'u1', banco:'Unicaja Banco', iban:'ES12...1234', nombre:'Cuenta Unicaja', cuenta_id:null, desde:null, saldo:1234.56, created_at:'2026-11-01'});
-      const hoy = todayISO(), ayer = addDias(hoy, -1);
+      const hoy = todayISO();   // con fecha de hoy: lo de ayer puede quedar antes de «desde» si el último movimiento de prueba es de ayer
       const existente = S.movimientos.filter(m => m.cuenta_id === 'a').sort((x, y) => x.fecha < y.fecha ? 1 : -1)[0];
       __T.banco_mov.push(
-        {id:'u1:1', cuenta_uid:'u1', fecha: ayer, importe:-62.40, concepto:'/TXT/COMPRA MERCADONA GRANADA', estado:'nuevo'},
+        {id:'u1:1', cuenta_uid:'u1', fecha: hoy, importe:-62.40, concepto:'/TXT/COMPRA MERCADONA GRANADA', estado:'nuevo'},
         {id:'u1:2', cuenta_uid:'u1', fecha: hoy, importe:-12.99, concepto:'NETFLIX.COM', estado:'nuevo'},
         {id:'u1:3', cuenta_uid:'u1', fecha: existente.fecha, importe: num(existente.importe), concepto: existente.concepto, estado:'nuevo'},
         {id:'u1:4', cuenta_uid:'u1', fecha:'2020-01-01', importe:-5, concepto:'ANTIGUO', estado:'nuevo'});
