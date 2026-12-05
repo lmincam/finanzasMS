@@ -356,5 +356,5 @@ def test_exportar_categorias(app):
     a.ir('categorias')
     a.page.click('[data-action="cat-exportar"]'); a.page.wait_for_timeout(200)
     t = a.ev("informeCategorias()")
-    assert '## Gastos' in t and '## Ingresos' in t and 'Supermercado' in t and 'Media real/mes' in t
+    assert '## Gastos' in t and '## Ingresos' in t and '  - Supermercado' in t and 'Media real' not in t
     assert a.ev("S.categorias.every(c => informeCategorias().includes(c.nombre))")

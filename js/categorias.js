@@ -70,7 +70,7 @@ function renderCategorias() {
       <div class="btn-row"><button class="btn sm ghost" data-action="cat-plegar-todo" data-tipo="${tipo}">${roots.some(r => childrenOf(r.id).length && catAbierta(r.id)) ? '▴ Plegar todo' : '▾ Desplegar todo'}</button><button class="btn sm" data-action="cat-new" data-tipo="${tipo}">+ Categoría</button></div></div>
       <div class="cat-list" data-sort="categorias">${roots.map(r => `<div class="cat-grp ${catAbierta(r.id) ? 'abierta' : 'plegada'}" data-sort-id="${r.id}" data-sort="categorias">${row(r, 0)}${childrenOf(r.id).map(c => row(c, 1)).join('')}</div>`).join('') || '<div class="empty">Sin categorías</div>'}</div>${roots.length > 1 ? '<div class="ord-hint">↕ Mantén pulsado y arrastra para cambiar el orden (categorías y subcategorías)</div>' : ''}</div>`;
   };
-  el.innerHTML = `<div class="section-head"><div><h2>Presupuestos</h2></div><button class="btn sm" data-action="cat-exportar" title="Todas las categorías y subcategorías con presupuesto y gasto real, para analizarlas con Claude">${icono('upload', 'i-s')} Exportar para Claude</button></div>
+  el.innerHTML = `<div class="section-head"><div><h2>Presupuestos</h2></div><button class="btn sm" data-action="cat-exportar" title="El árbol de categorías y subcategorías con su presupuesto, sin movimientos">${icono('upload', 'i-s')} Exportar categorías</button></div>
     ${renderGuiaCatCard()}
     <div class="grid-2e">${col('gasto')}${col('ingreso')}</div>
     ${renderReglasCard()}`;
