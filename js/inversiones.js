@@ -136,14 +136,17 @@ function chartEvolucion(id, cuentas) {
     let lv = null, la = null; const val = [], ap = [];
     for (const f of fechas) { const h = vs.filter(v => v.fecha === f).pop(); if (h) { lv = num(h.valor); la = apVal(h); } val.push(lv); ap.push(la); }
     return { c, val, ap, color: INV_COLORES[(i + 1) % INV_COLORES.length] };
-  }).filter(s => s.val.some(v => v !== null));
+  }).filter(s => s.val.some(v => v));   // las cuentas a 0 no se dibujan: bajarían el eje hasta 0 y aplanarían las líneas
   const tot = fechas.map((_, k) => sum(series, s => s.val[k] || 0)), totA = fechas.map((_, k) => sum(series, s => s.ap[k] || 0));
   mkChart(id, { type: 'line', data: { labels: fechas.map(fmtDate), datasets: [
     { label: 'Valor', data: tot.map(round2), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.10)', fill: true, borderWidth: 2.5, pointRadius: 2, tension: .3 },
-    { label: 'Invertido', data: totA.map(round2), borderColor: '#94a3b8', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: .3 },
+    { label: 'Invertido', data: totA.map(round2), borderColor: '#94a3b8', borderWidth: 2, pointRadius: 0, tension: .3 },
     ...(series.length > 1 ? series.map(s => ({ label: s.c.nombre, data: s.val, borderColor: s.color, backgroundColor: s.color, borderWidth: 1.5, pointRadius: 0, tension: .3, spanGaps: true })) : [])
   ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } }, scales: { y: euroAxis, x: { grid: { display: false } } } } });
+    plugins: { legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } },
+    // El eje se ajusta a los datos (no empieza en 0) con un pequeño margen, para que se vea bien la subida y la bajada
+    scales: { y: { ...euroAxis, ...(r => ({ suggestedMin: Math.max(0, r.min - r.pad), suggestedMax: r.max + r.pad }))((xs => { const min = Math.min(...xs), max = Math.max(...xs); return { min, max, pad: Math.max((max - min) * 0.15, max * 0.01, 5) }; })([...tot, ...totA, ...series.flatMap(x => x.val)].filter(v => v))) },
+      x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } } } } });
   return true;
 }
 function listaAportPeriodicas(planes, conCuenta) {
@@ -197,7 +200,7 @@ function renderInversiones() {
 
     <div class="iv-grid2">
       <div class="card iv-card"><div class="card-head"><div><h3>Evolución</h3><span class="sub">Valor frente a lo invertido: la distancia es tu ganancia</span></div></div>
-        ${S.valoraciones.some(v => act.some(c => c.id === v.cuenta_id)) ? '<div class="chart-box"><canvas id="ch-inv-evo"></canvas></div>' : '<div class="empty">Se irá dibujando con cada valoración diaria.</div>'}</div>
+        ${S.valoraciones.some(v => act.some(c => c.id === v.cuenta_id)) ? '<div class="chart-box iv-evo"><canvas id="ch-inv-evo"></canvas></div>' : '<div class="empty">Se irá dibujando con cada valoración diaria.</div>'}</div>
       ${tarjetaDistribucion('ch-inv-dist', dist, dimDist, '¿En qué está invertido?')}
     </div>
 
@@ -324,7 +327,7 @@ function renderInversionDetalle(c) {
     </div>
 
     <div class="iv-grid2">
-      <div class="card iv-card"><div class="card-head"><div><h3>Evolución</h3><span class="sub">Valor frente a lo invertido</span></div></div>${vals.length ? '<div class="chart-box"><canvas id="ch-acc-evo"></canvas></div>' : '<div class="empty">Se irá dibujando con cada valoración diaria.</div>'}</div>
+      <div class="card iv-card"><div class="card-head"><div><h3>Evolución</h3><span class="sub">Valor frente a lo invertido</span></div></div>${vals.length ? '<div class="chart-box iv-evo"><canvas id="ch-acc-evo"></canvas></div>' : '<div class="empty">Se irá dibujando con cada valoración diaria.</div>'}</div>
       ${tarjetaDistribucion('ch-acc-dist', dist, dimDist, 'Diversificación')}
     </div>
 

@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.74.2 — 06/12/2026
+- Inversiones: el gráfico de evolución es más alto y el eje se ajusta a vuestros valores en vez de empezar en 0, así se ven bien las subidas y bajadas. Las cuentas que valen 0 (como «Inversión Familia» vacía) ya no se dibujan, porque aplastaban las demás líneas contra el suelo. «Invertido» va con línea continua.
+
 ## 5.74.1 — 05/12/2026
 - Presupuestos: botón «Exportar categorías». Saca el árbol completo de categorías y subcategorías (también las que no tienen gasto) con su presupuesto y si son fijas, sin ningún movimiento. Se puede copiar o descargar como archivo .md para pegarlo en Claude.
 

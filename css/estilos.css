@@ -3173,3 +3173,4 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .pert-cn small{white-space:nowrap}
 .pert-ct{font-size:14.5px}
 .vg-op{padding:7px 12px;font-size:13.5px;line-height:1.3}.vg-op.sub{padding-left:32px}.vg-op span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vg-op em{white-space:nowrap;flex:none}.vg-op em small{display:none}
+.chart-box.iv-evo{height:400px}@media (max-width:640px){.chart-box.iv-evo{height:320px}}
