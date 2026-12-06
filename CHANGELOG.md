@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.74.4 — 06/12/2026
+- Inicio: con 2, 3 o 6 meses elegidos, el selector ya no se sale del recuadro. El periodo va en grande («Oct 26 – Nov 26 · 2 meses») y debajo solo las fechas de nómina; si aun así no cabe, se corta con «…». En el ordenador ya no sale el periodo repetido al lado.
+
 ## 5.74.3 — 06/12/2026
 - Inversiones: el gráfico de evolución por fin sale grande (380 px en el móvil, 440 en el ordenador). La tarjeta lo encogía para igualar la altura con la de al lado. El eje deja menos margen arriba y abajo para que las líneas ocupen casi todo el alto.
 

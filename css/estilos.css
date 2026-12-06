@@ -3175,3 +3175,5 @@ body.privado .topbar .logo{box-shadow:0 0 0 2px #f59e0b}
 .vg-op{padding:7px 12px;font-size:13.5px;line-height:1.3}.vg-op.sub{padding-left:32px}.vg-op span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vg-op em{white-space:nowrap;flex:none}.vg-op em small{display:none}
 .chart-box.iv-evo,.iv-grid2>.iv-card>.chart-box.iv-evo{flex:none;height:440px}
 @media (max-width:640px){ .chart-box.iv-evo,.iv-grid2>.iv-card>.chart-box.iv-evo{height:380px} }
+.mpick.mp2{max-width:100%;min-width:0}.mpick.mp2>span,.mpick.mp2 .mp-sub{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpick.mp2>span{text-transform:none}.per-rng span{white-space:nowrap}

@@ -36,10 +36,12 @@ function renderDashboard() {
   // Selector de mes: ‹ [noviembre 2026] ›. El texto es un botón; encima va un <input type=month> invisible que abre el selector nativo.
   const mesPick = (id, val, txt, sub = '') => `<button type="button" class="mpick${sub ? ' mp2' : ''}" data-action="mes-pick" data-id="${id}" data-v="${val}" aria-label="Elegir mes"><span>${txt}</span>${sub ? `<small class="mp-sub">${sub}</small>` : ''}</button>`;
   // En el móvil el rango del mes de nómina va dentro del botón del mes (ahorra una línea)
-  const rangoTxt = `${p.mode !== 'mes' && p.mode !== 'anio' ? periodLabel(months) + ' · ' : ''}${fmtDate(rangoCiclo(months[0]).ini).slice(0, 5)} – ${cicloAbierto(months[months.length - 1]) ? 'próxima nómina' : fmtDate(rangoCiclo(months[months.length - 1]).fin).slice(0, 5)}`;
+  const varios = p.mode !== 'mes' && p.mode !== 'anio';
+  // Con varios meses, el periodo va en grande y abajo solo las fechas (antes iba todo en la línea pequeña y no cabía)
+  const rangoTxt = `${fmtDate(rangoCiclo(months[0]).ini).slice(0, 5)} – ${cicloAbierto(months[months.length - 1]) ? 'próxima nómina' : fmtDate(rangoCiclo(months[months.length - 1]).fin).slice(0, 5)}`;
   const inputs = p.mode === 'custom'
     ? `<div class="pin"><span class="small muted">De</span>${mesPick('p-from', p.from, ymLabel(p.from, true))}<span class="small muted">a</span>${mesPick('p-to', p.to, ymLabel(p.to, true))}</div>`
-    : `<div class="pin"><button class="btn sm ghost" data-action="period-shift" data-d="-1" aria-label="Anterior">‹</button>${mesPick('p-ref', p.ref, p.mode === 'anio' ? p.ref.slice(0, 4) : ymLabel(p.ref), esc(rangoTxt))}<button class="btn sm ghost" data-action="period-shift" data-d="1" aria-label="Siguiente">›</button></div>`;
+    : `<div class="pin"><button class="btn sm ghost" data-action="period-shift" data-d="-1" aria-label="Anterior">‹</button>${mesPick('p-ref', p.ref, p.mode === 'anio' ? p.ref.slice(0, 4) : varios ? periodLabel(months).replace(/(^|– )([a-zñ])/g, (x, a, b) => a + b.toUpperCase()) : ymLabel(p.ref), esc(rangoTxt))}<button class="btn sm ghost" data-action="period-shift" data-d="1" aria-label="Siguiente">›</button></div>`;
 
   // Datos para gráficos
   const chartMonths = months.length < 3 ? Array.from({ length: 6 }, (_, i) => addMonths(months[months.length - 1], i - 5)) : months;
@@ -75,7 +77,7 @@ function renderDashboard() {
     <div class="per-card">
       <div class="per-top">
         <div class="per-nav">${inputs}</div>
-        <div class="per-rng" title="${mesNominaActivo() ? 'Mes de nómina: de un cobro al día antes del siguiente' : 'Meses naturales'}">${p.mode !== 'mes' && p.mode !== 'anio' ? `<b>${periodLabel(months)}</b>` : ''}<span>${fmtDate(rangoCiclo(months[0]).ini).slice(0, 5)} – ${cicloAbierto(months[months.length - 1]) ? 'próxima nómina' : fmtDate(rangoCiclo(months[months.length - 1]).fin).slice(0, 5)}</span></div>
+        <div class="per-rng" title="${mesNominaActivo() ? 'Mes de nómina: de un cobro al día antes del siguiente' : 'Meses naturales'}"><span>${fmtDate(rangoCiclo(months[0]).ini).slice(0, 5)} – ${cicloAbierto(months[months.length - 1]) ? 'próxima nómina' : fmtDate(rangoCiclo(months[months.length - 1]).fin).slice(0, 5)}</span></div>
         <span class="per-btns"><button class="per-cal-b" data-action="cal-open" data-noico title="Ver los gastos de cada día"><span class="emo">📅</span><span class="t">Calendario</span></button><button class="per-cal-b" data-action="informe-pdf" data-noico title="Informe PDF del periodo"><span class="emo">📄</span><span class="t">Informe</span></button></span>
       </div>
       <div class="per-chips" role="tablist">${modes.map(([k, l]) => `<button role="tab" data-action="period-mode" data-mode="${k}" class="${p.mode === k ? 'active' : ''}" aria-selected="${p.mode === k}">${l}</button>`).join('')}</div>
