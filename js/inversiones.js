@@ -145,7 +145,7 @@ function chartEvolucion(id, cuentas) {
   ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
     plugins: { legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } },
     // El eje se ajusta a los datos (no empieza en 0) con un pequeño margen, para que se vea bien la subida y la bajada
-    scales: { y: { ...euroAxis, ...(r => ({ suggestedMin: Math.max(0, r.min - r.pad), suggestedMax: r.max + r.pad }))((xs => { const min = Math.min(...xs), max = Math.max(...xs); return { min, max, pad: Math.max((max - min) * 0.15, max * 0.01, 5) }; })([...tot, ...totA, ...series.flatMap(x => x.val)].filter(v => v))) },
+    scales: { y: { ...euroAxis, ...(r => ({ suggestedMin: Math.max(0, r.min - r.pad), suggestedMax: r.max + r.pad }))((xs => { const min = Math.min(...xs), max = Math.max(...xs); return { min, max, pad: Math.max((max - min) * 0.06, max * 0.005, 2) }; })([...tot, ...totA, ...series.flatMap(x => x.val)].filter(v => v))) },
       x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } } } } });
   return true;
 }

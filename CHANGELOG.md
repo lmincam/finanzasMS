@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 5.74.3 — 06/12/2026
+- Inversiones: el gráfico de evolución por fin sale grande (380 px en el móvil, 440 en el ordenador). La tarjeta lo encogía para igualar la altura con la de al lado. El eje deja menos margen arriba y abajo para que las líneas ocupen casi todo el alto.
+
 ## 5.74.2 — 06/12/2026
 - Inversiones: el gráfico de evolución es más alto y el eje se ajusta a vuestros valores en vez de empezar en 0, así se ven bien las subidas y bajadas. Las cuentas que valen 0 (como «Inversión Familia» vacía) ya no se dibujan, porque aplastaban las demás líneas contra el suelo. «Invertido» va con línea continua.
 
