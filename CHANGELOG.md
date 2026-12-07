@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.21.1 — 2026-12-08
+- Precio orientativo de la compra: tabla ampliada de ~90 a ~200 productos, entiende nombres sin «de» («rollo papel cocina») y elige la coincidencia más concreta («sal lavavajillas» ya no cuesta como la sal, «estropajo» no se confunde con «ajo»).
+
 ## 6.21.0 — 2026-12-08
 - Alimentación sin emojis en la navegación: En casa, Menú, Compra y Recetas con iconos de línea, igual que el resto de MISAN. Frigorífico, Congelador y Despensa pasan a ser un selector segmentado del mismo estilo, con su contador. Títulos de sección sin emojis y botones del ticket con iconos.
 

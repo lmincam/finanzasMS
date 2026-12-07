@@ -191,8 +191,8 @@ Object.assign(Actions, {
    3. Una tabla orientativa de precios típicos de supermercado (aprox., para hacerse una idea). */
 const PRECIO_REF = [
   [/leche/, 0.95, 'litro'], [/yogur/, 0.35], [/queso fresco|burgos/, 1.6], [/queso/, 2.6], [/mantequilla/, 2.2], [/nata/, 1.1], [/huevo/, 2.6, 'docena'],
-  [/pan de molde|molde/, 1.3], [/barra|baguette|\bpan\b/, 0.6], [/tostada|biscote/, 1.4], [/galleta/, 1.3], [/cereal/, 1.9], [/avena/, 1.2], [/magdalena|bolleria|croissant/, 1.8],
-  [/cafe/, 3.6], [/cola ?cao|cacao/, 3.2], [/infusion|te\b/, 1.3], [/azucar/, 1.1], [/harina/, 0.8], [/sal\b/, 0.4], [/aceite de oliva|aceite/, 6.5, 'litro'], [/vinagre/, 0.8],
+  [/pan (?:de )?molde|molde/, 1.3], [/barra|baguette|\bpan\b/, 0.6], [/tostada|biscote/, 1.4], [/galleta/, 1.3], [/cereal/, 1.9], [/avena/, 1.2], [/magdalena|bolleria|croissant/, 1.8],
+  [/cafe/, 3.6], [/cola ?cao|cacao/, 3.2], [/infusion|te\b/, 1.3], [/azucar/, 1.1], [/harina/, 0.8], [/sal\b/, 0.4], [/aceite (?:de )?oliva|aceite/, 6.5, 'litro'], [/vinagre/, 0.8],
   [/arroz/, 1.4, 'kg'], [/macarron|espagueti|pasta|fideo|tallarin/, 1.0], [/lenteja|garbanzo|alubia/, 1.3], [/tomate frito|tomate triturado/, 0.9], [/atun/, 3.2], [/sardina|caballa|conserva/, 1.6],
   [/pechuga|pollo/, 5.5], [/pavo/, 2.2], [/carne picada|picada/, 4.5], [/lomo/, 5.5], [/ternera|filete/, 7.5], [/hamburguesa/, 3.5], [/salchicha/, 1.8], [/jamon york|york|pavo loncha/, 1.9],
   [/jamon/, 3.2], [/chorizo|salchichon|fuet|embutido/, 2.2], [/merluza/, 5.5], [/salmon/, 7.5], [/bacalao/, 6], [/gamba|langostino/, 6.5], [/pescado/, 5.5],
@@ -200,9 +200,29 @@ const PRECIO_REF = [
   [/patata/, 1.6, 'kg'], [/cebolla/, 1.4, 'kg'], [/ajo/, 0.9], [/tomate/, 2.3, 'kg'], [/lechuga|ensalada/, 1.1], [/zanahoria/, 1.0, 'kg'], [/pimiento/, 2.6, 'kg'], [/calabacin/, 1.8, 'kg'],
   [/berenjena/, 2.0, 'kg'], [/brocoli/, 1.6], [/espinaca/, 1.5], [/champi/, 1.6], [/pepino/, 1.4, 'kg'], [/aguacate/, 2.6], [/limon/, 1.9, 'kg'], [/verdura/, 1.8],
   [/agua/, 0.35, 'botella'], [/zumo/, 1.4], [/refresco|coca|fanta/, 1.2], [/cerveza/, 0.5, 'lata'], [/vino/, 3],
-  [/papel higienico/, 3.8], [/servilleta|rollo de cocina|papel de cocina/, 2.2], [/detergente/, 6], [/suavizante/, 2.5], [/lavavajillas|fairy/, 2.2], [/lejia/, 1.0], [/friegasuelos|limpiador/, 1.6],
-  [/gel|champu/, 1.8], [/pasta de dientes|dentifrico/, 1.6], [/desodorante/, 1.8], [/panal|toallita/, 4.5], [/bolsa de basura|basura/, 1.5], [/pizza/, 2.6], [/congelad/, 2.5], [/helado/, 2.8]
+  [/papel higienico|higienico/, 3.8], [/rollo|papel (?:de )?cocina|servilleta/, 2.2], [/detergente/, 6], [/suavizante/, 2.5], [/lavavajillas|fairy/, 2.2], [/lejia/, 1.0], [/friegasuelos|limpiador/, 1.6],
+  [/gel|champu/, 1.8], [/pasta (?:de )?dientes|dentifrico/, 1.6], [/desodorante/, 1.8], [/panal|toallita/, 4.5], [/bolsa (?:de )?basura|basura/, 1.5], [/pizza/, 2.6], [/congelad/, 2.5], [/helado/, 2.8],
+  [/papel (?:de )?aluminio|aluminio|papel film|film/, 1.8], [/papel (?:de )?horno|papel vegetal/, 1.5], [/estropajo|bayeta|fregona/, 1.5], [/sal (?:para |de )?lavavajillas|abrillantador/, 1.4], [/pastillas? lavavajillas/, 4.5],
+  [/ambientador/, 2], [/pila/, 3.5], [/bombilla/, 2.5], [/mascarilla|tirita/, 2], [/compresa|tampon|salvaslip/, 2], [/cuchilla|maquinilla/, 3.5], [/algodon|bastoncillo/, 1.2], [/crema/, 3], [/colonia|perfume/, 5],
+  [/mayonesa/, 1.4], [/ketchup|mostaza/, 1.3], [/salsa/, 1.5], [/especia|oregano|pimenton|pimienta|comino|canela|curry/, 1.1], [/caldo/, 1.3], [/aceituna/, 1.2], [/maiz/, 0.9], [/pepinillo/, 1.3],
+  [/mermelada/, 1.6], [/miel/, 3.2], [/nocilla|crema (?:de )?cacao/, 2.6], [/tortita/, 1.2], [/patatas fritas|patatas chips|snack|nachos/, 1.3], [/frutos secos|almendra|nuez|nueces|cacahuete|pistacho|anacardo/, 2.8], [/pipas/, 1.1], [/palomitas/, 1.2],
+  [/chocolate/, 1.6], [/turron|polvoron/, 3], [/chicle|caramelo|gominola/, 1.2], [/edulcorante/, 1.8], [/levadura/, 0.9], [/pan rallado/, 0.8], [/quinoa|cuscus/, 1.8], [/pure/, 1.4],
+  [/natilla|flan|cuajada|postre|mousse/, 1.4], [/kefir|skyr|actimel|bifidus/, 2], [/margarina/, 1.6], [/bebida (?:de )?(avena|soja|almendra|arroz)/, 1.3],
+  [/bacon|beicon|panceta/, 2], [/pechuga (?:de )?pavo|pavo/, 2.2], [/morcilla|sobrasada|mortadela|chopped|fiambre/, 1.6], [/costilla|chuleta|cerdo|secreto|presa|pluma|magro/, 5], [/conejo|cordero/, 7], [/alitas|muslo|contramuslo/, 3.8],
+  [/calamar|sepia|pulpo|mejillon|almeja|boqueron|dorada|lubina|caballa|trucha|rape|emperador|lenguado|pescadilla/, 6], [/surimi|gulas/, 2.2], [/ahumado/, 3.5],
+  [/hummus|guacamole|gazpacho|salmorejo/, 2.2], [/ensaladilla|croqueta|lasana|canelon|empanadilla/, 3], [/masa (?:de )?(pizza|hojaldre|empanada|quebrada)|masa/, 1.3], [/tofu|seitan|tempeh/, 2], [/tortilla/, 2.8], [/sandwich/, 2.2],
+  [/pasta fresca|tortellini|ravioli/, 2.5], [/sushi/, 5], [/guisante|varitas|empanadillas/, 2], [/hielo/, 1],
+  [/tonica|gaseosa|aquarius|isotonica|nestea|te frio/, 1.2], [/nectar|limonada/, 1.3], [/cava|sidra|vermut|sangria|tinto (?:de )?verano/, 3.5], [/ginebra|whisky|ron|licor/, 12],
+  [/potito|tarrito|papilla/, 1.3], [/leche (?:de )?(continuacion|crecimiento|infantil)/, 12], [/biberon|chupete/, 6], [/pienso|comida (?:de )?(perro|gato)|arena/, 6],
+  [/seta|puerro|apio|repollo|col|coliflor|alcachofa|esparrago|remolacha|boniato/, 2.2], [/perejil|cilantro|hierbabuena|albahaca/, 0.9], [/jengibre/, 0.8], [/melocoton|nectarina|ciruela|pina|melon|sandia|mango|granada|caqui|higo|cereza|frambuesa|arandano|lima/, 2.8],
+  [/judia|judias verdes/, 3], [/canonigo|rucula|brotes|cogollo|iceberg/, 1.3]
 ];
+/** Entrada de la tabla orientativa que mejor encaja: gana la coincidencia más larga («sal lavavajillas» no es «sal») */
+function refPrecio(nombre) {
+  const n = ' ' + dspNorm(nombre) + ' '; let mejor = null, largo = 0;
+  for (const r of PRECIO_REF) { const m = n.match(r[0]); if (m && m[0].length > largo) { largo = m[0].length; mejor = r; } }
+  return mejor;
+}
 const precioAjustes = () => (typeof ajV === 'function' && ajV('compra_precios')) || {};
 const tokCompra = s => dspNorm(s).replace(/[^a-z0-9ñ ]/g, ' ').split(' ').filter(w => w.length > 2 && !['con', 'sin', 'para', 'del', 'las', 'los', 'una', 'uno'].includes(w)).map(w => w.replace(/(es|s)$/, ''));
 /* Memoria de precios (ajuste «precios_ticket»): { nombre normalizado: [precio unidad, precio kg|null, fecha, veces] }.
@@ -224,7 +244,7 @@ async function aprenderPreciosTicket(lineas, fecha) {
 }
 /** Cuánto se desvía la tabla orientativa de vuestros precios reales (mediana): corrige los artículos que aún no tienen ticket */
 function calibrarReferencia(M) {
-  const r = Object.entries(M).filter(([k]) => k !== '_cal').map(([k, v]) => { const ref = PRECIO_REF.find(([re]) => re.test(k)); return ref && !ref[2] ? v[0] / ref[1] : null; }).filter(x => x && x > .3 && x < 3).sort((a, b) => a - b);
+  const r = Object.entries(M).filter(([k]) => k !== '_cal').map(([k, v]) => { const ref = refPrecio(k); return ref && !ref[2] ? v[0] / ref[1] : null; }).filter(x => x && x > .3 && x < 3).sort((a, b) => a - b);
   return r.length >= 5 ? Math.round(r[r.length >> 1] * 100) / 100 : 1;
 }
 const coincideCp = (q, t) => q.every(w => t.some(x => x.startsWith(w) || w.startsWith(x)));
@@ -244,7 +264,7 @@ function precioTicket(nombre) {
 /** Precio estimado de una línea de la lista: { total, unidad, fuente } o null */
 function precioLinea(it) {
   const man = precioAjustes()[dspNorm(it.nombre)];
-  const base = man != null ? { p: num(man), fuente: 'manual' } : precioTicket(it.nombre) || (() => { const n = dspNorm(it.nombre), r = PRECIO_REF.find(([re]) => re.test(n)); return r ? { p: round2(r[1] * ((memPrecios()._cal) || 1)), fuente: 'ref', ud: r[2] } : null; })();
+  const base = man != null ? { p: num(man), fuente: 'manual' } : precioTicket(it.nombre) || (() => { const r = refPrecio(it.nombre); return r ? { p: round2(r[1] * ((memPrecios()._cal) || 1)), fuente: 'ref', ud: r[2] } : null; })();
   if (!base) return null;
   const c = String(it.cantidad || '').trim().toLowerCase().replace(',', '.');
   let mult = 1, m;
