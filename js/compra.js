@@ -154,6 +154,8 @@ Object.assign(Actions, {
       <div class="form-grid"><div class="full"><label for="cpe-n">Producto</label><input id="cpe-n" value="${esc(x.nombre)}"></div>
         <div class="full"><label for="cpe-c">Cantidad</label><input id="cpe-c" value="${esc(x.cantidad || '')}" placeholder="2, 1 kg, 6 latas…"></div>
         <div class="full"><label for="cpe-p">Precio por unidad (€)</label><input id="cpe-p" inputmode="decimal" value="${precioAjustes()[dspNorm(x.nombre)] ?? ''}" placeholder="${(pl => pl ? `${pl.fuente === 'ticket' ? 'Último ticket' : 'Aprox.'}: ${String(pl.unidad).replace('.', ',')}` : 'Opcional')(precioLinea({ nombre: x.nombre }))}"><small class="muted">Vacío = se usa el de vuestros tickets o uno orientativo.</small></div>
+        ${(() => { const M = memPrecios(), ks = Object.keys(M).filter(k => k !== '_cal').sort((a, b) => a.localeCompare(b, 'es')); if (!ks.length) return ''; const P = productoConocido(x.nombre), sel = P ? P.k : '-';
+          return `<div class="full"><label for="cpe-a">Es este producto de vuestros tickets</label><select id="cpe-a"><option value="-" ${sel === '-' ? 'selected' : ''}>— Ninguno (precio orientativo)</option>${ks.map(k => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(nombreLegible(k))} · ${fmtEUR(M[k][0])}</option>`).join('')}</select><small class="muted">La app lo reconoce sola; cámbialo si se ha equivocado y lo recordará.</small></div>`; })()}
         <div class="full"><label>Pasillo</label><div class="cp-secs">${ordenPasillos().map(k => `<button type="button" class="${k === sec ? 'on' : ''}" data-s="${k}">${PAS[k][2]} ${PAS[k][1]}</button>`).join('')}</div></div></div>
       <div class="actions"><button class="btn danger ghost" id="cpe-del">Borrar</button><button class="btn primary" id="cpe-ok">Guardar</button></div>`);
     let elegido = sec;
@@ -168,6 +170,9 @@ Object.assign(Actions, {
         const pv = m.el.querySelector('#cpe-p').value.trim().replace(',', '.'), P = { ...precioAjustes() }, k = dspNorm(nombre), antes = P[k];
         if (pv && !isNaN(+pv)) P[k] = +pv; else delete P[k];
         if (P[k] !== antes) await ajGuardar('compra_precios', P);
+        const sa = m.el.querySelector('#cpe-a');
+        if (sa) { const Al = { ...((typeof ajV === 'function' && ajV('compra_alias')) || {}) }, prev = Al[k]; delete Al[k]; const auto = productoConocido(nombre, true), autoK = auto ? auto.k : '-';
+          if (sa.value !== autoK) Al[k] = sa.value; if (Al[k] !== prev) await ajGuardar('compra_alias', Al); }
       });
       if (r !== FAIL) { m.close(); render(); }
     });
@@ -251,21 +256,74 @@ function calibrarReferencia(M) {
 }
 const coincideCp = (q, t) => q.every(w => t.some(x => x.startsWith(w) || w.startsWith(x)));
 /** Último precio por unidad pagado por algo con ese nombre (memoria de tickets y, si no, la despensa) */
+/* ---------- Reconocer un producto aunque se escriba distinto ----------
+   «yogures danone», «yogur danone natural» y «YOG.DANONE NAT 4X125» son lo mismo:
+   plurales, abreviaturas de ticket, tildes, faltas de una letra y palabras de relleno no importan. */
+const ABREV_CP = { q: 'queso', yog: 'yogur', sem: 'semidesnatada', semi: 'semidesnatada', desn: 'desnatada', ent: 'entera', nat: 'natural', rall: 'rallado', choc: 'chocolate', pech: 'pechuga',
+  coc: 'cocido', hac: '', bdv: '', deliplus: '', hacendado: '', papel: '', bote: '', bolsa: '', paquete: '', pack: '', bandeja: '', malla: '', brik: '', botella: '', lata: '', tarro: '', unidad: '', unidades: '' };
+const SINON_CP = { yogourt: 'yogur', yogurt: 'yogur', yoghurt: 'yogur', iogur: 'yogur', rollo: 'cocina', servilleta: 'cocina', refresco: 'cola', patatilla: 'patata frita', chuche: 'gominola', huevo: 'huevo', pollo: 'pollo', pechuguita: 'pechuga', platano: 'platano', banana: 'platano', jitomate: 'tomate', judia: 'judia', alubia: 'alubia', papa: 'patata', zumo: 'zumo', jugo: 'zumo' };
+const RELLENO_CP = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'sin', 'para', 'en', 'y', 'al', 'a', 'un', 'una', 'uno', 'x', 'g', 'gr', 'kg', 'ml', 'l', 'cl', 'ud', 'uds']);
+function singularCp(w) {
+  if (w.length > 4 && /(r|n|l|d)es$/.test(w)) return w.slice(0, -2);     // yogures, limones, panes, caracoles
+  if (w.length > 4 && /ces$/.test(w)) return w.slice(0, -3) + 'z';       // nueces → nuez
+  if (w.length > 3 && /s$/.test(w) && !/(is|us)$/.test(w)) return w.slice(0, -1);
+  return w;
+}
+function tokensCp(s) {
+  const out = [];
+  for (let w of dspNorm(s).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/)) {
+    if (!w || RELLENO_CP.has(w) || /^\d/.test(w)) continue;
+    if (w in ABREV_CP) { if (ABREV_CP[w]) out.push(...ABREV_CP[w].split(' ')); continue; }
+    w = singularCp(w); if (SINON_CP[w]) w = SINON_CP[w];
+    out.push(...w.split(' '));
+  }
+  return [...new Set(out)];
+}
+/** Distancia de edición pequeña (para faltas de una letra) */
+function casiIgual(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a.length < 5) return false;
+  let i = 0, j = 0, err = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++err > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return err + (a.length - i) + (b.length - j) <= 1;
+}
+const tokIgual = (q, t) => q === t || (q.length >= 3 && t.length >= 3 && (t.startsWith(q) || q.startsWith(t))) || casiIgual(q, t);
+/** Parecido entre lo que escribes y un producto conocido: 0 a 1 */
+function parecidoCp(qT, kT) {
+  if (!qT.length || !kT.length) return 0;
+  const esMarca = w => MARCAS.test(' ' + w + ' ');
+  let peso = 0, ok = 0, fuerte = false;
+  for (const q of qT) { const w = esMarca(q) ? .6 : q.length >= 4 ? 1.2 : 1; peso += w; if (kT.some(t => tokIgual(q, t))) { ok += w; if (!esMarca(q) && q.length >= 4) fuerte = true; } }
+  if (!fuerte) return 0;   // tiene que coincidir al menos una palabra «de verdad» (no solo la marca)
+  const extra = kT.filter(t => !qT.some(q => tokIgual(q, t))).length;
+  return ok / peso - Math.min(.25, extra * .04);   // palabras de más en el producto restan un poco
+}
+/** Producto conocido (de los tickets) que mejor encaja con lo que has escrito, o null */
+function productoConocido(nombre, sinAlias) {
+  const M = memPrecios(), alias = sinAlias ? null : ((typeof ajV === 'function' && ajV('compra_alias')) || {})[dspNorm(nombre)];
+  if (alias === '-') return null;                       // «no lo asocies a nada»
+  if (alias && M[alias]) return { k: alias, v: M[alias], s: 1, manual: true };
+  if (M[dspNorm(nombre)]) return { k: dspNorm(nombre), v: M[dspNorm(nombre)], s: 1 };
+  const qT = tokensCp(nombre); let mejor = null;
+  for (const [k, v] of Object.entries(M)) { if (k === '_cal') continue;
+    const sc = parecidoCp(qT, tokensCp(k));
+    if (sc >= .6 && (!mejor || sc > mejor.s + .001 || (Math.abs(sc - mejor.s) <= .001 && String(v[2]) > String(mejor.v[2])))) mejor = { k, v, s: sc };
+  }
+  return mejor;
+}
+/** Último precio pagado por algo que encaja con ese nombre (memoria de tickets y, si no, la despensa) */
 function precioTicket(nombre) {
-  const q = tokCompra(nombre); if (!q.length) return null;
-  const M = memPrecios(), exacto = M[dspNorm(nombre)];
-  if (exacto) return { p: exacto[0], kg: exacto[1], fuente: 'ticket', fecha: exacto[2] };
-  const cand = Object.entries(M).filter(([k]) => k !== '_cal' && coincideCp(q, tokCompra(k))).sort((a, b) => String(b[1][2]).localeCompare(String(a[1][2])) || a[0].length - b[0].length);
-  if (cand.length) { const v = cand[0][1]; return { p: v[0], kg: v[1], fuente: 'ticket', fecha: v[2] }; }
-  const C = (S.despensa || []).filter(x => x.precio != null && num(x.precio) > 0).map(x => ({ x, t: tokCompra(`${x.nombre || ''} ${x.original || ''}`) }))
-    .filter(o => q.every(w => o.t.some(t => t.startsWith(w) || w.startsWith(t))));
-  if (!C.length) return null;
-  C.sort((a, b) => String(b.x.fecha_compra || b.x.created_at || '').localeCompare(String(a.x.fecha_compra || a.x.created_at || '')));
-  const x = C[0].x; return { p: round2(precioUnidad(x)), fuente: 'ticket', fecha: x.fecha_compra || null };
+  const P = productoConocido(nombre);
+  if (P) return { p: P.v[0], kg: P.v[1], fuente: 'ticket', fecha: P.v[2], prod: P.k };
+  const qT = tokensCp(nombre); let mejor = null;
+  for (const x of S.despensa || []) { if (x.precio == null || !(num(x.precio) > 0)) continue;
+    const sc = Math.max(parecidoCp(qT, tokensCp(x.nombre || '')), parecidoCp(qT, tokensCp(x.original || '')));
+    if (sc >= .6 && (!mejor || sc > mejor.s || (sc === mejor.s && String(x.fecha_compra || x.created_at) > String(mejor.x.fecha_compra || mejor.x.created_at)))) mejor = { x, s: sc };
+  }
+  return mejor ? { p: round2(precioUnidad(mejor.x)), fuente: 'ticket', fecha: mejor.x.fecha_compra || null, prod: mejor.x.nombre } : null;
 }
 /** Precio estimado de una línea de la lista: { total, unidad, fuente } o null */
 function precioLinea(it) {
-  const man = precioAjustes()[dspNorm(it.nombre)];
+  const man = precioAjustes()[dspNorm(it.nombre)];   // precio a mano: solo para ese nombre exacto
   const base = man != null ? { p: num(man), fuente: 'manual' } : precioTicket(it.nombre) || (() => { const r = refPrecio(it.nombre); return r ? { p: round2(r[1] * ((memPrecios()._cal) || 1) * (MARCAS.test(' ' + dspNorm(it.nombre) + ' ') ? 1.5 : 1)), fuente: 'ref', ud: r[2] } : null; })();
   if (!base) return null;
   const c = String(it.cantidad || '').trim().toLowerCase().replace(',', '.');

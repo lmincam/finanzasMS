@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.22.0 — 2026-12-08
+- Compra: reconoce el producto aunque lo escribas distinto a como sale en el ticket (plurales, abreviaturas tipo «Q. RALLADO» o «YOG.», tildes, una letra mal, palabras de relleno, marcas). Al editar un artículo se ve con qué producto de vuestros tickets lo ha asociado y se puede corregir; la app lo recuerda.
+- El botón «Borrar» de los diálogos vuelve a verse.
+
 ## 6.21.2 — 2026-12-08
 - Precio orientativo: yogures, kéfir y similares se calculan por pack (no por unidad) y las marcas de fabricante (Danone, Puleva, Alhambra, Coca-Cola, Fairy…) cuentan un 50 % más que la marca blanca.
 

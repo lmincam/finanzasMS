@@ -4072,3 +4072,4 @@ button.wk-it.ev{cursor:pointer}
 .inv-seg button.on .inv-ic{color:#ea580c}
 .inv-seg button.on small{background:#ea580c;color:#fff}
 @media (max-width:480px){.inv-seg button{display:grid!important;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:6px!important;row-gap:3px;padding:8px 4px!important}.inv-seg button b{grid-column:1 / -1;grid-row:2;text-align:center;font-size:13px}.inv-seg button .inv-ic{grid-row:1;grid-column:1}.inv-seg button small{grid-row:1;grid-column:2;justify-self:start;width:auto}}
+.btn.danger.ghost{background:transparent;color:var(--red)}
