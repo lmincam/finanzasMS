@@ -322,6 +322,7 @@ function destinoAtras() {
   return t || (S.tab !== 'hub' ? 'hub' : null);
 }
 function irAtras() {
+  S._sinAnim = true;   // el gesto ya hace su propia animación
   const t = destinoAtras(); if (!t) return false;
   while (Pila.length && Pila[Pila.length - 1] !== t) Pila.pop();
   if (!Pila.length) Pila.push(t);
@@ -390,3 +391,22 @@ function cerrarCapa() {
   document.addEventListener('touchend', fin, { passive: true });
   document.addEventListener('touchcancel', () => { activo = false; limpiar(); }, { passive: true });
 })();
+
+/* =====================================================================
+   ANIMACIÓN AL CAMBIAR DE PANTALLA (en toda MISAN)
+   La pantalla nueva entra deslizándose un poco y apareciendo: hacia la
+   izquierda si vas «adelante» (una pestaña posterior), hacia la derecha
+   si vuelves. Las ventanas y menús suben desde abajo (en estilos.css).
+   No se anima si el móvil tiene «Reducir movimiento».
+   ===================================================================== */
+let _tabPrev = null;
+function animarCambio() {
+  const t = S.tab, prev = _tabPrev; _tabPrev = t;
+  const saltar = S._sinAnim; S._sinAnim = false;
+  if (!prev || prev === t || saltar || t === 'hub' || document.body.classList.contains('app-entra') || sinMovimiento()) return;
+  const el = $('#tab-' + t); if (!el || !el.animate) return;
+  const orden = TABS.map(x => x[0]), dir = prev === 'hub' || orden.indexOf(t) >= orden.indexOf(prev) ? 1 : -1;
+  el.animate([{ opacity: 0, transform: `translate3d(${dir * 24}px,0,0)` }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  const sub = document.querySelector('#subtabs:not([hidden]) .active, .ab-tabs .on, #bottomnav .active');
+  if (sub && sub.animate) sub.animate([{ transform: 'scale(.92)' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+}

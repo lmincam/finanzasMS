@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 6.10.0 — 07/12/2026 · Animaciones en toda la app
+- **Cada cambio de pantalla tiene una animación suave** en toda MISAN: la pantalla nueva entra deslizándose y apareciendo (desde la derecha si vas adelante, desde la izquierda si vuelves), y la pestaña elegida hace un pequeño rebote.
+- **Las ventanas y menús suben desde abajo** en el móvil (en el ordenador aparecen con un pequeño zoom), y los apartados desplegables se abren con suavidad.
+- Los botones se hunden un poco al tocarlos.
+- Si el móvil tiene «Reducir movimiento», no hay animaciones.
+
 ## 6.9.0 — 07/12/2026 · Hub nuevo, avisos, buscador, compra, menú y autocaravana
 - **Hub rediseñado:** saludo con lo urgente del día, el menú de hoy, buscador, las 7 aplicaciones como iconos (con un número rojo si tienen algo urgente y su dato de un vistazo), **Avisos** y **Agenda** juntos (lado a lado en el ordenador) y accesos rápidos: gasto, ticket, compra y menú.
 - **Avisos comunes:** lo que caduca, vencimientos (seguros, ITV, IBI, recibos…) y alertas rojas de Finanzas, juntos y por urgencia, con la app de cada uno.

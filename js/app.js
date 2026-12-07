@@ -68,6 +68,7 @@ function render() {
   const ob = $('#offline-bar'); if (ob) { ob.hidden = !S.offline; if (S.offline) { const d = new Date(S.offline); ob.innerHTML = `📴 Sin conexión · datos guardados el ${d.toLocaleDateString('es-ES')} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · solo lectura`; } }
   destroyCharts();
   renderTabs();
+  if (typeof animarCambio === 'function') animarCambio();
   const el = $('#tab-' + S.tab);
   if (!S.connected && !['ajustes', 'misan-ajustes', 'hub'].includes(S.tab)) {
     el.innerHTML = `<div class="card"><div class="empty">🔌 La aplicación aún no está conectada a Supabase.<br><br>

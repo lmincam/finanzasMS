@@ -3699,3 +3699,15 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
 .mn-prop{display:flex;flex-direction:column;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0}
 .mn-prop>div{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);font-size:13.5px}
 .mn-prop>div:first-child{border-top:0}.mn-prop span{color:var(--muted);font-size:12px}.mn-prop small{color:var(--muted)}
+
+/* ---------- MISAN 6.10 · Animaciones en toda la app ---------- */
+@keyframes sheet-up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes pop-in{from{transform:scale(.96) translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes abre-det{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.modal{animation:pop-in .24s cubic-bezier(.2,.8,.2,1)}
+@media (max-width:640px){.modal{animation:sheet-up .3s cubic-bezier(.2,.9,.2,1)}}
+details[open]>:not(summary){animation:abre-det .22s cubic-bezier(.2,.8,.2,1)}
+.tab.active .card,.tab.active .dsp-it,.tab.active .cp-it,.tab.active .mn-dia{transition:transform .15s}
+button:active:not(:disabled){transition:transform .08s}
+.btn:active:not(:disabled),.bn-item:active,.bn-plus:active,.subtabs button:active,.ab-tabs button:active,.mini:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){.modal,details[open]>:not(summary){animation:none!important}}
