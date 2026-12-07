@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.13.0 — 07/12/2026 · «Tu semana»
+- **Avisos y Agenda juntos en una sola tarjeta, «Tu semana»,** ordenada en el tiempo: Pendiente, Hoy, Mañana, cada día de la semana y Más adelante. Ya no queda descompensado cuando hay agenda y no avisos (o al revés).
+- Arriba, un selector: Todo · 🔔 Avisos · 📅 Agenda, con cuántos hay de cada. En Mi inicio cada uno elige cuál ve al abrir.
+- Se ven 8 y «Ver todo» para el resto.
+
 ## 6.12.0 — 07/12/2026 · Hoy, mi inicio, resumen del domingo y autocaravana
 - **☀️ Hoy** (botón en el hub): lo de hoy en una sola pantalla: qué coméis (con «hecho» y kcal), la agenda de hoy y mañana, lo urgente, el viaje y la compra pendiente.
 - **Mi inicio:** cada uno, con su cuenta, ordena sus aplicaciones, oculta las que no usa y elige si ve primero Avisos o Agenda (Ajustes de MISAN › Mi inicio). Le sigue en cualquier móvil.

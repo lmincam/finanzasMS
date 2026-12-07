@@ -192,12 +192,7 @@ Views.hub = () => {
     <section class="hb-dock">${(typeof appsDelPerfil === 'function' ? appsDelPerfil() : APPS).map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
       <span class="hb-sq">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}${porApp[a.k] ? `<i class="hb-bd">${porApp[a.k]}</i>` : ''}</span>
       <span class="hb-in">${esc(a.n)}</span><small>${esc(miniApp(a, D))}</small></button>`).join('')}</section>
-    <div class="hb-cols ${typeof miPerfil === 'function' && miPerfil().primero === 'agenda' ? 'ag-primero' : ''}">
-      <section class="hb-av"><div class="hb-h"><h3>🔔 Avisos</h3><span>${AV.length ? `${AV.length}` : ''}</span></div>
-        ${AV.length ? `<div class="av-l">${L.map(filaAviso).join('')}</div>${AV.length > 5 ? `<button class="hb-more" data-action="av-todo">${S.avTodo ? 'Ver menos' : `Ver todos (${AV.length})`}</button>` : ''}`
-          : `<div class="hb-ok">${icono('check')}<span>${D.conDatos ? 'Nada que atender. Todo en orden.' : 'Aquí saldrán caducidades, vencimientos y alertas.'}</span></div>`}</section>
-      ${agendaHub()}
-    </div>
+    ${semanaHub(AV, D)}
     <div class="hb-acc">
       <button data-action="quick-open" data-tipo="gasto">${icono('plus')}<span>Gasto</span></button>
       <button data-action="dsp-scan">${icono('receipt')}<span>Ticket</span></button>
@@ -208,6 +203,39 @@ Views.hub = () => {
   </div>`;
 };
 Actions['av-todo'] = () => { S.avTodo = !S.avTodo; render(); };
+
+/* ---------- «Tu semana»: avisos y agenda en una sola línea de tiempo ----------
+   Lo pendiente arriba; después Hoy, Mañana, el resto de la semana y «Más adelante».
+   Filtro: Todo · Avisos · Agenda (por defecto, el que elija cada persona en Mi inicio). */
+function semanaHub(AV, D) {
+  const AG = eventosFamilia(), hoy = todayISO();
+  const f = S.semF || (typeof miPerfil === 'function' && ['avisos', 'agenda'].includes(miPerfil().primero) ? miPerfil().primero : 'todo');
+  const evs = (AG ? AG.ev : []).map(e => ({ tipo: 'ev', d: Math.max(0, diasHasta(e.ini.slice(0, 10))), e }));
+  const avs = AV.map(x => ({ tipo: 'av', d: x.d, x }));
+  let L = f === 'avisos' ? avs : f === 'agenda' ? evs : [...avs, ...evs];
+  const grupo = d => d < 0 ? 0 : d === 0 ? 1 : d === 1 ? 2 : d <= 6 ? 3 + d : 20;
+  const nombreG = (g, d) => g === 0 ? 'Pendiente' : g === 1 ? 'Hoy' : g === 2 ? 'Mañana' : g === 20 ? 'Más adelante' : (() => { const t = new Date(hoy + 'T12:00:00'); t.setDate(t.getDate() + d); return t.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }); })();
+  const peso = { rojo: 0, ambar: 1, info: 2 };
+  L.sort((a, b) => grupo(a.d) - grupo(b.d) || (a.tipo === 'av' ? 0 : 1) - (b.tipo === 'av' ? 0 : 1) || (a.tipo === 'av' ? peso[a.x.nivel] - peso[b.x.nivel] || a.d - b.d : a.e.ini.localeCompare(b.e.ini)));
+  const total = L.length, max = S.avTodo ? 999 : 8, vis = L.slice(0, max);
+  let html = '', gAnt = null;
+  for (const it of vis) {
+    const g = grupo(it.d); if (g !== gAnt) { html += `<div class="sm-g">${esc(nombreG(g, it.d))}</div>`; gAnt = g; }
+    html += it.tipo === 'av' ? filaAviso(it.x) : filaEventoT(it.e);
+  }
+  const nA = avs.length, nE = evs.length;
+  const chip = (k, l, n) => `<button class="${f === k ? 'on' : ''}" data-action="sem-f" data-f="${k}">${l}${n ? ` <span>${n}</span>` : ''}</button>`;
+  return `<section class="hb-sem"><div class="sm-h"><h3>Tu semana</h3><div class="sm-f">${chip('todo', 'Todo', 0)}${chip('avisos', '🔔 Avisos', nA)}${chip('agenda', '📅 Agenda', nE)}</div></div>
+    ${total ? `<div class="sm-l">${html}</div>${total > 8 ? `<button class="hb-more" data-action="av-todo">${S.avTodo ? 'Ver menos' : `Ver todo (${total})`}</button>` : ''}`
+      : `<div class="hb-ok">${icono('check')}<span>${f === 'agenda' ? (AG ? 'Nada en la agenda.' : 'Conecta el calendario de Google para ver aquí la agenda. <button class="link-btn" data-action="ag-ayuda">Cómo</button>') : D.conDatos ? 'Nada que atender. Todo en orden.' : 'Aquí saldrán avisos y agenda.'}</span></div>`}
+    ${AG && AG.actualizado ? `<div class="sm-pie">Agenda actualizada ${(() => { const m = Math.round((Date.now() - Date.parse(AG.actualizado)) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; })()}</div>` : ''}</section>`;
+}
+/** Evento de la agenda como fila de la línea de tiempo (misma forma que un aviso). */
+function filaEventoT(e) {
+  const hora = e.todo ? (e.fin && e.fin !== e.ini.slice(0, 10) ? `hasta el ${+e.fin.slice(8, 10)}` : 'Todo el día') : e.ini.slice(11, 16) + (e.fin ? '–' + e.fin.slice(11, 16) : '');
+  return `<div class="av-it ev"><span class="av-ic ev">${e.todo ? '📅' : `<b>${e.ini.slice(11, 16)}</b>`}</span><span class="av-tx"><b>${esc(e.t)}</b><small>${esc(hora)}${e.lugar ? ` · ${esc(e.lugar)}` : ''}</small></span><span class="av-app ev">Agenda</span></div>`;
+}
+Actions['sem-f'] = el => { S.semF = el.dataset.f; S.avTodo = false; render(); };
 
 /* ---------- Aplicaciones aún vacías ---------- */
 function renderEsqueleto(k) {

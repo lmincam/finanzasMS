@@ -13,7 +13,7 @@
 /* ---------- Perfil ---------- */
 const emailPerfil = () => (typeof Auth !== 'undefined' && Auth.user && Auth.user.email || '').toLowerCase();
 const perfilK = () => 'perfil_' + emailPerfil();
-const miPerfil = () => ({ orden: [], ocultas: [], primero: 'avisos', ...((emailPerfil() && typeof ajV === 'function' && ajV(perfilK())) || {}) });
+const miPerfil = () => ({ orden: [], ocultas: [], primero: 'todo', ...((emailPerfil() && typeof ajV === 'function' && ajV(perfilK())) || {}) });
 /** Apps del hub en el orden de esta persona, sin las que ha ocultado. */
 function appsDelPerfil() {
   const p = miPerfil(), ord = p.orden.filter(k => APPS.some(a => a.k === k));
@@ -22,13 +22,13 @@ function appsDelPerfil() {
 function renderPerfilCard() {
   if (!emailPerfil()) return '';
   return `<div class="card"><div class="card-head"><h3>👤 Mi inicio</h3><span class="sub">Solo para ${esc(typeof nombreUsuario === 'function' ? nombreUsuario(emailPerfil()) : emailPerfil())}</span></div>
-    <p class="small muted" style="margin-top:0">Ordena tus aplicaciones, oculta las que no uses y elige qué ves primero en el hub. Cada uno de la familia tiene el suyo.</p>
+    <p class="small muted" style="margin-top:0">Ordena tus aplicaciones, oculta las que no uses y elige qué ves primero en «Tu semana». Cada uno de la familia tiene el suyo.</p>
     <div class="btn-row"><button class="btn" data-action="perfil-edit">Personalizar mi inicio</button></div></div>`;
 }
 Actions['perfil-edit'] = () => {
   const p = miPerfil(); let orden = [...p.orden.filter(k => APPS.some(a => a.k === k)), ...APPS.map(a => a.k).filter(k => !p.orden.includes(k))], ocultas = [...p.ocultas], primero = p.primero;
   const m = modal(`<h3>Mi inicio</h3><div class="small muted">Toca el ojo para ocultar una app de tu hub (seguirá en el buscador).</div><div id="pf-l" class="cpo-l" style="margin-top:10px"></div>
-    <div class="aj-gt" style="margin-top:14px">Primero en el hub</div><div class="inv-seg" style="grid-template-columns:1fr 1fr"><button data-p="avisos">🔔 Avisos</button><button data-p="agenda">📅 Agenda</button></div>
+    <div class="aj-gt" style="margin-top:14px">Qué ves en «Tu semana» al abrir</div><div class="inv-seg"><button data-p="todo">Todo</button><button data-p="avisos">🔔 Avisos</button><button data-p="agenda">📅 Agenda</button></div>
     <div class="actions"><button class="btn primary" id="pf-ok">Guardar</button></div>`);
   const pinta = () => {
     m.el.querySelector('#pf-l').innerHTML = orden.map((k, i) => { const a = APPS.find(x => x.k === k), off = ocultas.includes(k);

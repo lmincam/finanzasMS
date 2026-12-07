@@ -3764,3 +3764,24 @@ button:active:not(:disabled){transition:transform .08s}
 .ac-prog{padding:12px 14px}.ac-prog>div{display:flex;justify-content:space-between}.ac-prog i{display:block;height:8px;border-radius:8px;margin:8px 0 4px;background:linear-gradient(90deg,#0f766e var(--p),var(--card3) var(--p))}
 .ac-tg{display:inline-flex;gap:4px;flex-wrap:wrap;margin-left:4px}.ac-tg i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--card3);color:var(--muted)}
 .cp-n{flex-wrap:wrap}
+
+/* ---------- MISAN 6.13 · «Tu semana»: avisos y agenda juntos ---------- */
+.hb-sem{max-width:1240px;margin:0 auto;background:var(--card);border-radius:22px;padding:16px;border:1px solid var(--line);box-shadow:var(--shadow);animation:hb-entra .55s .08s cubic-bezier(.2,.8,.2,1) both}
+@media (min-width:900px){.hb-sem{padding:20px 24px}}
+.sm-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.sm-h h3{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.sm-f{display:flex;gap:4px;background:var(--card3);padding:3px;border-radius:12px}
+.sm-f button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:650;color:var(--muted);padding:6px 10px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.sm-f button span{font-size:11px;opacity:.75}
+.sm-f button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.sm-g{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 2px 2px}
+.sm-g:first-child{margin-top:8px}
+.sm-l .av-it{border-top:0}
+.av-ic.ev{background:var(--card3);color:var(--txt);font-size:18px}
+.av-ic.ev b{font-size:11.5px;font-weight:800;letter-spacing:-.02em}
+.av-app.ev{background:var(--card3);color:var(--muted)}
+.sm-pie{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:right}
+
+.sm-f{flex-direction:row!important;flex-wrap:nowrap}
+.sm-f button{display:inline-flex!important;align-items:center;gap:4px;width:auto!important;flex:none}
+.sm-l .av-it{width:100%}
