@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.19.4 — 2026-12-07
+- Dentro de cada app ya no se repite su nombre: queda solo en la cabecera. La barra de la app muestra las pestañas y el engranaje de ajustes en una sola fila (en iPhone, icono encima del texto para que no se corten).
+
 ## 6.19.3 — 2026-12-07
 - iPhone: «Esta semana» muestra los 7 días a la vez en una lista compacta (hora, título y responsable), sin tener que tocar cada día. Los días libres ocupan una línea.
 - Los iconos de las apps ya no repiten la animación al tocar cosas dentro del hub.

@@ -51,11 +51,11 @@ function pintarBarraApp(app) {
   bar.hidden = false;
   bar.style.setProperty('--c1', app.c1); bar.style.setProperty('--c2', app.c2);
   const pest = app.tabs.filter(k => k !== app.ajustes);
-  bar.innerHTML = `<div class="ab-id"><span class="ab-ic">${icono(app.i)}</span><div><b>${esc(app.n)}</b><small>${esc(app.d)}</small></div></div>
-    ${app.ajustes ? `<button class="ab-gear ${S.tab === app.ajustes ? 'on' : ''}" data-action="tab" data-tab="${app.ajustes}" title="Ajustes de ${esc(app.n)}" aria-label="Ajustes de ${esc(app.n)}">${icono('gear')}</button>` : ''}
-    ${app.barra ? `<div class="ab-tabs ab-big">${app.barra.map(([k, l, g]) => { const on = (g || [k]).includes(S.tab), dest = g ? (g.includes(S.ultimaInv) ? S.ultimaInv : g[0]) : k;
-      return `<button class="${on ? 'on' : ''}" data-action="tab" data-tab="${dest}">${esc(l)}</button>`; }).join('')}</div>`
-    : pest.length > 1 ? `<div class="ab-tabs">${pest.map(k => `<button class="${k === S.tab ? 'on' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>` : ''}`;
+  const gear = app.ajustes ? `<button class="ab-gear ${S.tab === app.ajustes ? 'on' : ''}" data-action="tab" data-tab="${app.ajustes}" title="Ajustes de ${esc(app.n)}" aria-label="Ajustes de ${esc(app.n)}">${icono('gear')}</button>` : '';
+  // El nombre de la app ya está en la cabecera: aquí solo pestañas y ajustes
+  bar.innerHTML = `${app.barra ? `<div class="ab-tabs ab-big">${app.barra.map(([k, l, g]) => { const on = (g || [k]).includes(S.tab), dest = g ? (g.includes(S.ultimaInv) ? S.ultimaInv : g[0]) : k;
+      return `<button class="${on ? 'on' : ''}" data-action="tab" data-tab="${dest}">${(m => m ? `<span class="ab-e">${m[1]}</span><span>${esc(m[2])}</span>` : esc(l))(l.match(/^(\p{Extended_Pictographic}\S*)\s+(.+)$/u))}</button>`; }).join('')}</div>`
+    : pest.length > 1 ? `<div class="ab-tabs">${pest.map(k => `<button class="${k === S.tab ? 'on' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>` : `<div class="ab-sub">${esc(app.d)}</div>`}${gear}`;
 }
 
 /* ---------- Datos del hub (todo opcional: si algo falta, el hub se pinta igual) ---------- */

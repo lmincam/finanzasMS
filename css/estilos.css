@@ -4021,3 +4021,15 @@ button.wk-it.ev{cursor:pointer}
 .wm-it.av.rojo .wm-p{background:var(--red)}.wm-it.av.ambar .wm-p{background:#f59e0b}
 .wm-esp{font-size:13.5px;font-weight:800;color:#9d174d;background:linear-gradient(90deg,#fef3c7,#fce7f3);border-radius:10px;padding:6px 10px}
 [data-theme="dark"] .wm-esp{background:linear-gradient(90deg,#78350f,#831843);color:#fde68a}
+/* MISAN 6.19.4 · barra de app sin nombre repetido */
+.appbar{flex-wrap:nowrap!important;align-items:center;gap:8px}
+.appbar .ab-tabs,.appbar .ab-tabs.ab-big{flex:1 1 0!important;min-width:0;margin-left:0!important}
+.appbar .ab-sub{flex:1;min-width:0;color:var(--muted);font-size:13.5px}
+.appbar .ab-gear{height:44px;width:44px}
+.ab-tabs.ab-big button{display:flex;align-items:center;justify-content:center;gap:6px}
+@media (max-width:899px){
+  .ab-tabs.ab-big button{flex-direction:column;gap:1px;padding:6px 2px!important;font-size:12px!important;line-height:1.15}
+  .ab-tabs.ab-big .ab-e{font-size:17px;line-height:1}
+  .ab-tabs.ab-big button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .appbar .ab-gear{height:52px;width:44px}}
+@media (max-width:899px){.ab-tabs.ab-big .ab-e{line-height:1.15;overflow:visible!important}}
