@@ -65,7 +65,7 @@ function render() {
     }
     S._mesVisto = mA; }
   document.body.classList.toggle('clasico', S.tab === 'dashboard' || S.tab === 'cuentas');
-  const ob = $('#offline-bar'); if (ob) { ob.hidden = !S.offline; if (S.offline) { const d = new Date(S.offline); ob.innerHTML = `📴 Sin conexión · datos guardados el ${d.toLocaleDateString('es-ES')} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · solo lectura`; } }
+  if (typeof pintarPendientes === 'function') pintarPendientes();
   destroyCharts();
   renderTabs();
   if (typeof animarCambio === 'function') animarCambio();

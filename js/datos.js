@@ -90,6 +90,11 @@ function setConn(state, txt) {
 async function loadAll() {
   if (!DB.init()) { S.connected = false; setConn('', 'Sin configurar'); render(); return; }
   // Si ya se ve la app con la copia del móvil, se actualiza por detrás sin tapar la pantalla
+  // Offline first: primero se envían los cambios hechos sin cobertura; si sigue sin haber red, se sigue con lo del móvil
+  if (typeof Outbox !== 'undefined') {
+    if (Outbox.pendientes() && navigator.onLine !== false) await enviarBandeja();
+    if (S.loaded && (sinRed() || Outbox.pendientes())) { pintarPendientes(); render(); return; }
+  }
   const enSilencio = S.loaded && S.cacheRapida;
   if (!enSilencio) loading(true, 'Cargando datos…'); setConn('busy', enSilencio ? 'Actualizando…' : 'Cargando…');
   try {
@@ -122,7 +127,8 @@ async function loadAll() {
     console.error(e);
     if (esErrorRed(e) && typeof cargarCopiaLocal === 'function' && await cargarCopiaLocal()) {
       setConn('err', 'Sin conexión');
-      toast('Sin conexión: mostrando los datos guardados en este dispositivo (solo lectura)', 'warn', 6000);
+      toast('Sin conexión: puedes seguir usando MISAN. Los cambios se guardarán solos al volver la cobertura.', 'warn', 6000);
+      if (typeof pintarPendientes === 'function') pintarPendientes();
       return;
     }
     S.connected = false;

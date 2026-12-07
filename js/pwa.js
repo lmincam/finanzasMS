@@ -64,7 +64,7 @@ async function cargarCopiaLocal(rapida = false) {
   } catch (e) { return false; }
 }
 const borrarCopiaLocal = () => IDB.borrar().catch(() => {});
-window.addEventListener('online', () => { if (S.offline) { toast('Vuelve a haber conexión: recargando datos…', 'ok'); S.offline = null; loadAll(); } });
+// Al volver la conexión: lo gestiona offline.js (envía la bandeja de cambios y recarga)
 
 /* ---------- Avisos del sistema ---------- */
 const avisosActivos = () => localStorage.getItem('pf_avisos') === '1' && 'Notification' in window && Notification.permission === 'granted';

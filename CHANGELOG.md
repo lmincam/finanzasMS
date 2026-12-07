@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.23.0 — 2026-12-08
+- Offline first en toda MISAN: sin cobertura puedes añadir, editar y borrar como siempre. Cada cambio se aplica al momento en el móvil y queda en una bandeja de salida (sobrevive a cerrar la app); al volver la conexión se envía solo, en orden, y se recargan los datos. Barra superior con los cambios pendientes y aviso al sincronizar. Las altas llevan su id desde el móvil, así se pueden editar o borrar antes de sincronizar.
+- Siguen necesitando conexión: banco, gestión de usuarios, historial, copias en la nube y avisos push.
+
 ## 6.22.0 — 2026-12-08
 - Compra: reconoce el producto aunque lo escribas distinto a como sale en el ticket (plurales, abreviaturas tipo «Q. RALLADO» o «YOG.», tildes, una letra mal, palabras de relleno, marcas). Al editar un artículo se ve con qué producto de vuestros tickets lo ha asociado y se puede corregir; la app lo recuerda.
 - El botón «Borrar» de los diálogos vuelve a verse.
