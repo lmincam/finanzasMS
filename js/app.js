@@ -10,6 +10,7 @@
 /** Navegación: 5 secciones (arriba en el ordenador, barra inferior en el móvil) y, dentro de cada una, sus pestañas. */
 S.ultimaSub = S.ultimaSub || {};
 function renderTabs() {
+  if (typeof registrarNav === 'function') registrarNav(S.tab);
   // MISAN: el hub y cada aplicación tienen su propia cabecera; el menú de abajo es solo de Finanzas
   const app = appDe(S.tab);
   document.body.classList.toggle('en-hub', S.tab === 'hub');

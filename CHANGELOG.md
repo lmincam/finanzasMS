@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.3.0 — 07/12/2026 · Deslizar para volver
+- **En el iPhone, deslizar el dedo de izquierda a derecha vuelve atrás** en todas las pantallas de MISAN: a la pantalla anterior y, al final, al hub. Si hay una ventana o el menú abiertos, los cierra. La pantalla sigue al dedo y aparece una flecha; si no llegas lo bastante lejos, vuelve a su sitio.
+- No salta al deslizar sobre algo que se mueve en horizontal (pestañas, filtros, tablas), en campos de texto ni en gráficos.
+
 ## 6.2.0 — 07/12/2026 · Icono de MISAN
 - **Nuevo icono MS** para la app: monograma blanco sobre un fondo con los colores de cada aplicación y una línea arcoíris. Sale en la pantalla de inicio del móvil, en la pestaña del navegador, en la cabecera del hub, en Ajustes de MISAN y en la pantalla de bloqueo.
 - **Adiós a «FIMISAN»:** la app es MISAN y Finanzas una de sus aplicaciones. La cabecera muestra siempre «MISAN» con la versión y, debajo, la aplicación en la que estás (Finanzas, Alimentación…). También cambia en los informes en PDF, el calendario de vencimientos y la pantalla de bloqueo.

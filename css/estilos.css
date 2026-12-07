@@ -3460,3 +3460,9 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
 .logo-misan img,.aj-cab-ic img,.fid-ms img{width:100%;height:100%;display:block;border-radius:inherit}
 .aj-cab-ic{background:none!important;overflow:hidden}
 .fid-ms{background:none!important;overflow:hidden;padding:0}
+
+/* ---------- MISAN 6.3 · Deslizar para volver ---------- */
+.swipe-pista{position:fixed;left:6px;top:50%;z-index:9998;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;pointer-events:none;
+  background:var(--card);color:var(--txt);box-shadow:0 6px 20px rgba(15,23,42,.25);opacity:0;transform:translate(0,-50%) scale(.6);transition:background .15s,color .15s}
+.swipe-pista .i{width:22px;height:22px;stroke-width:2.4}
+.swipe-pista.lista{background:var(--navy);color:#fff}

@@ -19,7 +19,8 @@ Object.assign(ICONOS, {
   run: '<circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2v4M6 12l3-4h4l2 3 3 1"/><path d="M11 15l-1-4"/>',
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
-  arrowr: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  arrowr: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  chevl: '<path d="M15 5l-7 7 7 7"/>'
 });
 
 const appPorClave = k => APPS.find(a => a.k === k);
@@ -221,3 +222,92 @@ Object.assign(Actions, {
   },
   'ali-key-del': () => { try { localStorage.removeItem('pf_claude_key'); } catch (e) { /* sin almacenamiento */ } toast('Clave quitada de este dispositivo', 'ok'); render(); }
 });
+
+/* =====================================================================
+   DESLIZAR PARA VOLVER (como en las apps del iPhone)
+   Deslizar de izquierda a derecha cierra la ventana abierta o el menú, o vuelve
+   a la pantalla anterior (y al final, al hub). La pantalla sigue al dedo.
+   No salta si el gesto empieza en algo que se desplaza en horizontal, en un
+   campo de texto o en un gráfico.
+   ===================================================================== */
+const Pila = [];
+function registrarNav(tab) {
+  if (S._atras) { S._atras = false; return; }
+  if (Pila[Pila.length - 1] !== tab) Pila.push(tab);
+  if (Pila.length > 40) Pila.splice(0, Pila.length - 40);
+}
+/** A dónde lleva «atrás» ahora mismo (null si no hay a dónde). */
+function destinoAtras() {
+  let i = Pila.length - 1; while (i >= 0 && Pila[i] === S.tab) i--;
+  const t = i >= 0 ? Pila[i] : null;
+  return t || (S.tab !== 'hub' ? 'hub' : null);
+}
+function irAtras() {
+  const t = destinoAtras(); if (!t) return false;
+  while (Pila.length && Pila[Pila.length - 1] !== t) Pila.pop();
+  if (!Pila.length) Pila.push(t);
+  S._atras = true;
+  if (typeof closeMenu === 'function') closeMenu();
+  S.tab = t; history.replaceState(null, '', '#' + t); render(); window.scrollTo({ top: 0 });
+  return true;
+}
+function cerrarCapa() {
+  const mb = [...document.querySelectorAll('#modal-root .modal-back')].pop();
+  if (mb) { const x = mb.querySelector('.modal-x'); if (x) { x.click(); return true; } }
+  return typeof closeMenu === 'function' && closeMenu();
+}
+
+(function deslizarAtras() {
+  if (!('ontouchstart' in window)) return;
+  const UMBRAL = 80;
+  let x0 = 0, y0 = 0, t0 = 0, activo = false, decidido = false, dx = 0, capa = false, main = null, pista = null;
+  const ignorar = el => {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.matches && n.matches('input, textarea, select, canvas, [contenteditable], .no-swipe')) return true;
+      if (n.scrollWidth > n.clientWidth + 4) { const ox = getComputedStyle(n).overflowX; if (ox === 'auto' || ox === 'scroll') return true; }
+    }
+    return false;
+  };
+  const crearPista = () => { pista = document.createElement('div'); pista.className = 'swipe-pista'; pista.innerHTML = icono('chevl') || '‹'; document.body.appendChild(pista); };
+  const limpiar = () => { if (main) { main.style.transition = ''; main.style.transform = ''; main.style.opacity = ''; } if (pista) { pista.remove(); pista = null; } main = null; };
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || (typeof faceIdPendiente === 'function' && faceIdPendiente())) { activo = false; return; }
+    const t = e.touches[0];
+    activo = !ignorar(e.target); decidido = false; dx = 0;
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!activo) return;
+    const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (!decidido) {
+      if (Math.abs(ddx) < 12 && Math.abs(ddy) < 12) return;
+      decidido = true;
+      if (ddx <= 0 || Math.abs(ddy) > Math.abs(ddx) * 0.7) { activo = false; return; }
+      capa = !!document.querySelector('#modal-root .modal-back') || !!document.querySelector('#drawer.open');
+      if (!capa && !destinoAtras()) { activo = false; return; }
+      if (!capa) { main = $('main'); if (main) main.style.transition = 'none'; }
+      crearPista();
+    }
+    dx = Math.max(0, ddx);
+    if (main) { main.style.transform = `translateX(${dx * 0.55}px)`; main.style.opacity = String(1 - Math.min(dx / 900, .25)); }
+    if (pista) { const p = Math.min(dx / UMBRAL, 1); pista.style.opacity = String(p); pista.style.transform = `translate(${Math.min(dx * 0.35, 34)}px,-50%) scale(${.6 + .4 * p})`; pista.classList.toggle('lista', dx >= UMBRAL); }
+  }, { passive: true });
+  const fin = () => {
+    if (!activo || !decidido) { activo = false; return; }
+    activo = false;
+    const rapido = dx > 40 && Date.now() - t0 < 250, ok = dx >= UMBRAL || rapido;
+    if (!ok) { if (main) { main.style.transition = 'transform .25s ease, opacity .25s ease'; main.style.transform = ''; main.style.opacity = ''; const m = main; setTimeout(() => { m.style.transition = ''; }, 260); main = null; } if (pista) { pista.remove(); pista = null; } return; }
+    if (capa) { limpiar(); cerrarCapa(); return; }
+    const m = main;
+    if (m && m.animate && !sinMovimiento()) {
+      m.style.transition = 'transform .18s ease-in, opacity .18s ease-in'; m.style.transform = 'translateX(60%)'; m.style.opacity = '0';
+      setTimeout(() => { if (pista) { pista.remove(); pista = null; } m.style.transition = 'none'; m.style.transform = 'translateX(-14%)'; m.style.opacity = '0';
+        irAtras();
+        requestAnimationFrame(() => requestAnimationFrame(() => { m.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s ease'; m.style.transform = ''; m.style.opacity = '';
+          setTimeout(() => { m.style.transition = ''; }, 340); }));
+        main = null; }, 170);
+    } else { limpiar(); irAtras(); }
+  };
+  document.addEventListener('touchend', fin, { passive: true });
+  document.addEventListener('touchcancel', () => { activo = false; limpiar(); }, { passive: true });
+})();
