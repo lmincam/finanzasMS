@@ -40,21 +40,26 @@ const IDB = {
   async borrar() { const db = await this.abrir(); return new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = res; t.onerror = res; }); }
 };
 const TABLAS_LOCAL = ['cuentas', 'categorias', 'movimientos', 'inmuebles', 'vehiculos', 'deudas', 'snapshots', 'valoraciones', 'precios_m2', 'amortizaciones', 'amortizaciones_plan',
-  'aportaciones_periodicas', 'posiciones', 'seguros', 'reglas_categoria', 'patrimonio_mensual', 'partidas_previstas', 'metas'];
+  'aportaciones_periodicas', 'posiciones', 'seguros', 'reglas_categoria', 'patrimonio_mensual', 'partidas_previstas', 'metas',
+  'despensa', 'compra', 'menu', 'notas', 'mantenimientos', 'pertenencias', 'ac_rutas', 'ac_inventario'];
 async function guardarCopiaLocal() {
   try {
-    const d = { fecha: new Date().toISOString(), usuario: Auth.user && Auth.user.email, missing: [...S.missing], ajustes: S.ajustes, ajustesRows: S.ajustesRows, tablas: {} };
+    const d = { fecha: new Date().toISOString(), usuario: Auth.user && Auth.user.email, missing: [...S.missing], ajustes: S.ajustes, ajustesRows: S.ajustesRows, tablas: {},
+      flags: Object.fromEntries(Object.keys(S).filter(k => /^v\d+$/.test(k)).map(k => [k, S[k]])) };
     for (const t of TABLAS_LOCAL) d.tablas[t] = S[t];
     await IDB.set('datos', d);
   } catch (e) { console.warn('No se pudo guardar la copia local', e); }
 }
-async function cargarCopiaLocal() {
+async function cargarCopiaLocal(rapida = false) {
   try {
     const d = await IDB.get('datos'); if (!d || !d.tablas) return false;
+    if (rapida && (!Auth.user || d.usuario !== Auth.user.email)) return false;
     for (const t of TABLAS_LOCAL) if (d.tablas[t]) S[t] = d.tablas[t];
     S.missing = new Set(d.missing || []); S.ajustes = { ...S.ajustes, ...(d.ajustes || {}) }; S.ajustesRows = d.ajustesRows || [];
     S.tablaValoraciones = !S.missing.has('valoraciones'); S.v4 = !S.missing.has('seguros'); S.v5 = !S.missing.has('patrimonio_mensual'); S.v52 = !S.missing.has('metas');
-    S.offline = d.fecha; S.connected = true; S.loaded = true;
+    Object.assign(S, d.flags || {});
+    if (rapida) S.cacheRapida = d.fecha; else S.offline = d.fecha;
+    S.connected = true; S.loaded = true;
     return true;
   } catch (e) { return false; }
 }

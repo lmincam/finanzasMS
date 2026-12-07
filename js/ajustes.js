@@ -89,6 +89,7 @@ function renderAjustesMisan() {
     ${renderSesionCard()}
     ${typeof renderPushCard === 'function' ? renderPushCard() : ''}
     ${typeof renderPerfilCard === 'function' ? renderPerfilCard() : ''}
+    ${typeof renderFechasCard === 'function' ? renderFechasCard() : ''}
     <div class="aj-gt">Ajustes de cada aplicación</div><div class="aj-apps">${apps}</div>
     ${ajGrupo('Este dispositivo', [
       ajSec('app', 'download', '#475569', 'App y avisos', `${inst ? 'Instalada' : 'Sin instalar'} · avisos ${avOn ? 'activados' : 'desactivados'}`, renderAppCard()),

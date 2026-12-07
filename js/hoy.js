@@ -57,7 +57,10 @@ Views.hoy = () => {
   const nCompra = typeof compraActivos === 'function' && compraOk() ? compraActivos().length : 0;
   const viaje = typeof proximoViaje === 'function' && acOk('ac_rutas') ? proximoViaje() : null;
   const bloque = (t, html, extra = '') => `<section class="card hoy-b"><div class="hb-h"><h3>${t}</h3>${extra}</div>${html}</section>`;
+  const espH = typeof especialesDe === 'function' ? especialesDe(hoy) : [];
   el.innerHTML = `<div class="hoy-h"><span>${esc(fecha)}</span><h2>Hoy</h2></div>
+    ${espH.map(x => `<div class="card wk-esp hoy-esp"><span>${x.e}</span><b>${esc(x.txt)}</b></div>`).join('')}
+    ${typeof tiempoHub === 'function' ? `<div class="hoy-tmp">${tiempoHub()}</div>` : ''}
     ${moms.length ? bloque('🍽️ Qué comemos', `<div class="mn-hoy-l">${moms.map(m => huecoMenu(hoy, m, true)).join('')}</div>`, `<span>${kHoy ? kHoy + ' kcal' : ''}</span>`) : ''}
     ${AG ? bloque('📅 Agenda', `${evHoy.length ? `<div class="ag-l">${evHoy.map(filaEvento).join('')}</div>` : '<div class="small muted">Nada en el calendario hoy.</div>'}
       ${evMan.length ? `<div class="aj-gt" style="margin-top:10px">Mañana</div><div class="ag-l">${evMan.map(filaEvento).join('')}</div>` : ''}`) : ''}

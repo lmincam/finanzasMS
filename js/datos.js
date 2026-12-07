@@ -89,7 +89,9 @@ function setConn(state, txt) {
 
 async function loadAll() {
   if (!DB.init()) { S.connected = false; setConn('', 'Sin configurar'); render(); return; }
-  loading(true, 'Cargando datos…'); setConn('busy', 'Cargando…');
+  // Si ya se ve la app con la copia del móvil, se actualiza por detrás sin tapar la pantalla
+  const enSilencio = S.loaded && S.cacheRapida;
+  if (!enSilencio) loading(true, 'Cargando datos…'); setConn('busy', enSilencio ? 'Actualizando…' : 'Cargando…');
   try {
     const tables = ['cuentas', 'categorias', 'movimientos', 'inmuebles', 'vehiculos', 'deudas', 'snapshots', 'ajustes'];
     // Tablas opcionales (migraciones v2 y v4): si no existen, la app sigue funcionando y lo indica.
@@ -101,15 +103,9 @@ async function loadAll() {
     S.v4 = !S.missing.has('seguros') && !S.missing.has('precios_m2');
     S.v5 = !S.missing.has('patrimonio_mensual');
     S.v52 = !S.missing.has('metas') && !S.missing.has('partidas_previstas');
-    S.v6 = await DB.tieneColumna('movimientos', 'reembolso_de');
-    S.v7 = await DB.tieneColumna('cuentas', 'saldo_actualizado');
-    S.v8 = await DB.tieneColumna('categorias', 'presupuesto_anual');
-    S.v9 = await DB.tieneColumna('deudas', 'base_interes');
-    S.v10 = await DB.tieneColumna('posiciones', 'participaciones');
-    S.v11 = await DB.tieneColumna('inmuebles', 'ccaa');
-    S.v12 = await DB.tieneColumna('seguros', 'capital_contenido');
-    S.v13 = await DB.tieneColumna('movimientos', 'etiquetas');
-    S.v14 = await DB.tieneColumna('vehiculos', 'km_inicial');
+    // Comprobaciones de columnas, todas a la vez (antes, una detrás de otra)
+    const COLS = [['v6', 'movimientos', 'reembolso_de'], ['v7', 'cuentas', 'saldo_actualizado'], ['v8', 'categorias', 'presupuesto_anual'], ['v9', 'deudas', 'base_interes'], ['v10', 'posiciones', 'participaciones'], ['v11', 'inmuebles', 'ccaa'], ['v12', 'seguros', 'capital_contenido'], ['v13', 'movimientos', 'etiquetas'], ['v14', 'vehiculos', 'km_inicial']];
+    (await Promise.all(COLS.map(([, t, c]) => DB.tieneColumna(t, c)))).forEach((ok, i) => { S[COLS[i][0]] = ok; });
     tables.forEach((t, i) => { if (t !== 'ajustes') S[t] = res[i]; });
     const regla = res[7].find(r => r.clave === 'regla_nomina');
     if (regla && regla.valor) { S.ajustes.nomina_dias = num(regla.valor.dias) || 5; S.ajustes.nomina_umbral = num(regla.valor.umbral); S.ajustes.mes_nomina = regla.valor.mes_nomina !== false; }

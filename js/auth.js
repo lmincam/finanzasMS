@@ -107,7 +107,12 @@ function iniciarSesion(session, forzar = false) {
   Auth.started = true;
   ocultarLogin(); bloquearApp(false);
   pintarChip();
-  comprobarPermiso().then(ok => { if (ok) loadAll(); });
+  // Arranque rápido: se enseña al momento lo último guardado en este móvil y se actualiza por detrás
+  (async () => {
+    if (typeof cargarCopiaLocal === 'function' && DB.init() && await cargarCopiaLocal(true)) { try { render(); } catch (e) { console.warn(e); } }
+    const ok = await comprobarPermiso(); if (ok) await loadAll();
+    S.cacheRapida = null;
+  })();
 }
 /** ¿Está este usuario en la lista de acceso? (si la lista aún no existe en la base de datos, se deja pasar como antes) */
 async function comprobarPermiso() {

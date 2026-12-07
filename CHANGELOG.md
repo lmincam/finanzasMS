@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 6.19.0 — 2026-12-07
+- Tiempo de La Zubia (Open-Meteo, 740 m): ahora, próximas horas, 4 días y avisos (lluvia, calor, helada, viento, UV) en el hub y en Hoy.
+- Fechas especiales (cumpleaños, aniversarios, meses del bebé, fechas únicas) en Ajustes de MISAN: ese día el hub se viste de fiesta con confeti y el día se marca en la semana. Los eventos del calendario con «cumple» o «aniversario» se marcan solos.
+- Arranque rápido: abre al instante con la copia local y actualiza por detrás.
+- iPhone: tira hacia abajo y suelta para actualizar (sustituye al botón de refrescar en móvil).
+
 ## 6.18.1 — 07/12/2026
 - Responsable «Familia»: un dibujo de grupo en blanco dentro del cuadrado verde, en vez del emoji de familia, que en el ordenador y en algunos móviles salía como tres caras fuera del recuadro.
 

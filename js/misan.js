@@ -179,14 +179,19 @@ Views.hub = () => {
     : [urg ? `${urg} aviso${urg === 1 ? '' : 's'} urgente${urg === 1 ? '' : 's'}` : '', evHoy ? `${evHoy} evento${evHoy === 1 ? '' : 's'} hoy` : ''].filter(Boolean).join(' · ') || 'Todo en orden. Nada urgente en casa.';
   const hoyMenu = typeof menuOk === 'function' && menuOk() ? ['comida', 'cena'].map(m => (S.menu || []).find(x => x.fecha === todayISO() && x.momento === m)).filter(Boolean) : [];
   const L = S.avTodo ? AV : AV.slice(0, 5);
+  const espHoy = typeof especialesDe === 'function' ? [...especialesDe(todayISO()), ...(typeof eventosFamilia === 'function' && eventosFamilia() ? eventosFamilia().ev.filter(e => e.ini.slice(0, 10) === todayISO() && esEventoEspecial(e)).map(e => ({ e: '🎉', txt: e.t })) : [])] : [];
   el.innerHTML = `<div class="hb hb2">
-    <section class="hb-hero">
+    <section class="hb-hero ${espHoy.length ? 'fiesta' : ''}">
       <div class="hb-aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      ${espHoy.length ? '<div class="hb-confeti" aria-hidden="true">' + Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * .4}s;--c:${['#fbbf24', '#f472b6', '#60a5fa', '#34d399', '#fff'][i % 5]}"></i>`).join('') + '</div>' : ''}
       <div class="hb-hero-in">
+        <div class="hb-top2"><div class="hb-saludo">
         <div class="hb-date">${esc(fecha)}</div>
         <h1 class="hb-hi">${saludo}${quien ? `, <span>${esc(quien)}</span>` : ''}</h1>
+        ${espHoy.map(x => `<div class="hb-esp">${x.e} ${esc(x.txt)}</div>`).join('')}
         <p class="hb-say">${esc(frase)}</p>
         ${hoyMenu.length ? `<button class="hb-menu" data-action="tab" data-tab="menu">${hoyMenu.map(x => `<span>${x.momento === 'cena' ? '🌙' : '🍽️'} ${esc(x.plato)}</span>`).join('')}</button>` : ''}
+        </div><div class="hb-tiempo">${typeof tiempoHub === 'function' ? tiempoHub() : ''}</div></div>
         <div class="hb-btns"><button class="hb-hoy" data-action="tab" data-tab="hoy">☀️ Hoy</button><button class="hb-search" data-action="ir-a">${icono('search')}<span>Buscar en MISAN…</span><kbd>⌘K</kbd></button></div>
       </div>
     </section>
@@ -215,21 +220,23 @@ function semanaHub(AV, D) {
   const dias = Array.from({ length: 7 }, (_, i) => { const iso = addDiasDsp(hoy, i), t = new Date(iso + 'T12:00:00');
     const ev = (AG ? AG.ev : []).filter(e => e.ini.slice(0, 10) <= iso && (e.fin || e.ini).slice(0, 10) >= iso).sort((x, y) => (x.todo ? '' : x.ini).localeCompare(y.todo ? '' : y.ini));
     const av = AV.filter(x => (i === 0 ? x.d === 0 : x.d === i));
-    return { i, iso, t, ev, av }; });
+    const esp = typeof especialesDe === 'function' ? [...especialesDe(iso), ...ev.filter(esEventoEspecial).map(e => ({ e: '🎉', txt: e.t }))] : [];
+    return { i, iso, t, ev, av, esp }; });
   const pend = AV.filter(x => x.d < 0), luego = AV.filter(x => x.d > 6).length + (AG ? AG.ev.filter(e => e.ini.slice(0, 10) > dias[6].iso).length : 0);
   const peso = { rojo: 0, ambar: 1, info: 2 };
   const dot = d => `${d.av.some(x => x.nivel === 'rojo') ? '<i class="r"></i>' : d.av.some(x => x.nivel === 'ambar') ? '<i class="a"></i>' : d.av.length ? '<i class="g"></i>' : ''}${d.ev.slice(0, 3).map(() => '<i class="e"></i>').join('')}`;
   const nomDia = d => d.i === 0 ? 'Hoy' : d.i === 1 ? 'Mañana' : d.t.toLocaleDateString('es-ES', { weekday: 'long' });
   const filas = d => { const L = [...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoW), ...d.ev.map(filaEventoW)];
-    return L.length ? L.join('') : '<div class="wk-nada">Nada este día</div>'; };
+    const E = d.esp.map(x => `<div class="wk-esp"><span>${x.e}</span><b>${esc(x.txt)}</b></div>`).join('');
+    return E + (L.length ? L.join('') : d.esp.length ? '' : '<div class="wk-nada">Nada este día</div>'); };
   return `<section class="hb-wk">
     <div class="wk-h"><h3>Esta semana</h3><span>${dias[0].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${dias[6].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span></div>
     ${pend.length ? `<button class="wk-pend" data-action="wk-pend"><span class="wk-pi">!</span><span class="wk-pt"><b>${pend.length} pendiente${pend.length === 1 ? '' : 's'}</b><small>${esc(pend.slice(0, 3).map(x => x.t).join(' · '))}</small></span><span class="wk-pc">${S.wkPend ? '⌃' : '›'}</span></button>
       ${S.wkPend ? `<div class="wk-pl">${pend.map(filaAvisoW).join('')}</div>` : ''}` : ''}
-    <div class="wk-strip">${dias.map(d => `<button class="wk-d ${d.i === sel ? 'on' : ''} ${d.i === 0 ? 'hoy' : ''}" data-action="wk-dia" data-i="${d.i}">
+    <div class="wk-strip">${dias.map(d => `<button class="wk-d ${d.i === sel ? 'on' : ''} ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}" data-action="wk-dia" data-i="${d.i}">${d.esp.length ? `<em class="wk-de">${d.esp[0].e}</em>` : ''}
       <small>${d.i === 0 ? 'Hoy' : d.t.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${d.t.getDate()}</b><span class="wk-dots">${dot(d)}</span></button>`).join('')}</div>
-    <div class="wk-dia"><div class="wk-dt">${esc(nomDia(dias[sel]))}<small>${dias[sel].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>${filas(dias[sel])}</div>
-    <div class="wk-cols">${dias.map(d => `<div class="wk-col ${d.i === 0 ? 'hoy' : ''}"><div class="wk-ch"><small>${esc(nomDia(d))}</small><b>${d.t.getDate()}</b></div>${filas(d)}</div>`).join('')}</div>
+    <div class="wk-dia ${dias[sel].esp.length ? 'esp' : ''}"><div class="wk-dt">${esc(nomDia(dias[sel]))}<small>${dias[sel].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>${filas(dias[sel])}</div>
+    <div class="wk-cols">${dias.map(d => `<div class="wk-col ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}"><div class="wk-ch"><small>${esc(nomDia(d))}</small><b>${d.t.getDate()}</b></div>${filas(d)}</div>`).join('')}</div>
     ${luego ? `<div class="wk-luego">Y ${luego} cosa${luego === 1 ? '' : 's'} más adelante · <button class="link-btn" data-action="ir-a">buscar</button></div>` : ''}
     ${!AG ? `<div class="wk-luego">Agenda sin conectar · <button class="link-btn" data-action="ag-ayuda">cómo se hace</button></div>` : ''}
   </section>`;
