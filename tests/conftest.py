@@ -2,6 +2,7 @@
 
 Abren index.html en un Chromium sin ventana, con Supabase y Chart.js simulados (tests/stub), así que no
 tocan datos reales. Cada prueba falla también si la página lanza cualquier error de JavaScript."""
+import os
 import pathlib
 import pytest
 from playwright.sync_api import sync_playwright
@@ -9,13 +10,14 @@ from playwright.sync_api import sync_playwright
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 STUB = pathlib.Path(__file__).resolve().parent / 'stub'
 INICIO = ("localStorage.setItem('pf_sb_url','https://x.supabase.co');localStorage.setItem('pf_sb_key','k');"
-          "localStorage.setItem('stub_sess',JSON.stringify({user:{email:'luis@x.es',id:'u'}}));")
+          "localStorage.setItem('stub_sess',JSON.stringify({user:{email:'luis@x.es',id:'u'}}));"
+          "sessionStorage.setItem('misan_vivo','1');")   # como si se recargara: respeta #dashboard (si no, abre el hub)
 
 
 @pytest.fixture(scope='session')
 def navegador():
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None)
         yield b
         b.close()
 
