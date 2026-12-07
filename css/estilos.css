@@ -3466,3 +3466,23 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
   background:var(--card);color:var(--txt);box-shadow:0 6px 20px rgba(15,23,42,.25);opacity:0;transform:translate(0,-50%) scale(.6);transition:background .15s,color .15s}
 .swipe-pista .i{width:22px;height:22px;stroke-width:2.4}
 .swipe-pista.lista{background:var(--navy);color:#fff}
+
+/* ---------- MISAN 6.4 · Frigorífico, congelador y despensa ---------- */
+.appbar .ab-tabs{margin-left:0;flex:1 1 100%;overflow-x:auto;scrollbar-width:none}
+.appbar .ab-tabs::-webkit-scrollbar{display:none}
+.appbar .ab-tabs button{flex:1 0 auto;white-space:nowrap}
+.appbar .ab-tabs button:last-child{flex:0 0 auto}
+@media (min-width:900px){.appbar .ab-tabs{flex:0 1 auto;margin-left:auto}}
+.hb-sitios span{white-space:nowrap}
+.dsp-srcb-main{border-color:var(--navy)!important;background:color-mix(in srgb,var(--navy) 6%,var(--card))!important}
+.dsp-srcb-main b{font-size:16px}
+.dsp-noia{margin:10px 0}
+.dsp-ok-h{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.dsp-ok-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--green-bg);color:var(--green);font-weight:800;font-size:22px;animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) both}
+.dsp-ok-h h3{margin:0}
+.dsp-ok-s{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;margin-bottom:10px}
+.dsp-ok-gt{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.dsp-ok-gt span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--card3);color:var(--muted)}
+.dsp-ok-it{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:5px 0;border-top:1px solid var(--line)}
+.dsp-ok-it small{color:var(--muted);white-space:nowrap}
+@media (max-width:899px){.appbar .ab-tabs button{padding:7px 8px;font-size:13px}.appbar .ab-tabs{gap:2px}}

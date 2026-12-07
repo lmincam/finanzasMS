@@ -84,7 +84,7 @@ function destinosIrA() {
     ['Exportar datos para Claude / CSV', 'exportar csv claude datos copia', { tab: 'ajustes' }],
     ['Chequeo de datos', 'chequeo errores duplicados revisar', { action: 'chequeo-datos' }],
     ['Escanear ticket del súper (frigorífico)', 'ticket mercadona escanear nevera frigorifico despensa caducidad comida', { action: 'dsp-scan' }],
-    ['Qué caduca pronto', 'caduca caducidad nevera frigorifico despensa tirar comida', { tab: 'despensa' }],
+    ['Qué caduca pronto', 'caduca caducidad nevera frigorifico despensa tirar comida', { tab: 'frigo' }],
     ['Importar extracto del banco', 'importar extracto excel csv banco', { action: 'imp-open' }],
     ['Reglas de categorías automáticas', 'reglas categorizar automático', { tab: 'categorias' }],
     ['Guía: ¿dónde meto este gasto?', 'guia categoria donde meto dudas', { tab: 'categorias' }],

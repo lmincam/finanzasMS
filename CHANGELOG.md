@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 6.4.0 — 07/12/2026 · Frigorífico, congelador y despensa
+- **Alimentación se divide en tres:** 🧊 Frigorífico, ❄️ Congelador y 🥫 Despensa, cada uno con lo suyo, sus caducidades y su «Cómelo primero». Arriba se cambia de uno a otro; ⚙️ son los ajustes.
+- **Foto al ticket y listo:** la IA lee el ticket línea a línea (unidades, productos a peso, descuentos), **comprueba que las líneas suman el total del ticket al céntimo** y, si no, lo vuelve a leer hasta dos veces para corregirse. Reparte cada producto en frigorífico, congelador o despensa con su caducidad aproximada según el alimento.
+- **Si cuadra, se guarda solo** y sale un resumen por sitio con las fechas, con «Deshacer». Si no cuadra, el ticket está repetido o no hay IA, se abre la revisión como antes, avisando de por qué. Se puede desactivar en Ajustes de Alimentación.
+- En el hub, la tarjeta de Alimentación muestra cuántos productos hay en cada sitio, y «Lo próximo» lleva al sitio donde está cada producto.
+
 ## 6.3.0 — 07/12/2026 · Deslizar para volver
 - **En el iPhone, deslizar el dedo de izquierda a derecha vuelve atrás** en todas las pantallas de MISAN: a la pantalla anterior y, al final, al hub. Si hay una ventana o el menú abiertos, los cierra. La pantalla sigue al dedo y aparece una flecha; si no llegas lo bastante lejos, vuelve a su sitio.
 - No salta al deslizar sobre algo que se mueve en horizontal (pestañas, filtros, tablas), en campos de texto ni en gráficos.

@@ -32,21 +32,22 @@ def test_lee_ticket_mercadona(app):
 
 def test_pantalla_y_filtros(app):
     a = app
-    a.ir('despensa')
-    t = a.texto('#tab-despensa')
-    assert 'Mi frigorífico' in t and 'Pechuga de pollo' in t and 'Cómelo primero' in t
+    a.ir('frigo')
+    t = a.texto('#tab-frigo')
+    assert 'Frigorífico' in t and 'Pechuga de pollo' in t and 'Cómelo primero' in t
     assert 'Fresas' not in a.texto('.dsp-list')                     # lo tirado no está en casa
     a.page.click('[data-action="dsp-ver"][data-v="pronto"]'); a.page.wait_for_timeout(100)
     assert a.page.locator('.dsp-it').count() == 1
     a.page.click('[data-action="dsp-ver"][data-v="caducado"]'); a.page.wait_for_timeout(100)
     assert 'Lechuga' in a.texto('.dsp-list') and a.page.locator('.dsp-it').count() == 1
-    a.page.click('[data-action="dsp-ver"][data-v="todo"]'); a.page.click('[data-action="dsp-ubi"][data-v="congelador"]'); a.page.wait_for_timeout(100)
-    assert a.page.locator('.dsp-it').count() == 1 and 'Merluza' in a.texto('.dsp-list')
+    a.page.click('[data-action="dsp-ver"][data-v="todo"]'); a.ir('congela')            # cada sitio, su pestaña
+    assert a.page.locator('#tab-congela .dsp-it').count() == 1 and 'Merluza' in a.texto('#tab-congela .dsp-list')
+    assert 'Merluza' not in a.texto('#tab-frigo')
 
 
 def test_tirar_y_usar(app):
     a = app
-    a.ir('despensa')
+    a.ir('frigo')
     a.page.click('[data-action="dsp-usar"][data-id="dp2"]'); a.page.wait_for_timeout(250)
     assert a.ev("S.despensa.find(x => x.id === 'dp2').cantidad") == 3
     a.page.click('[data-action="dsp-tirar"][data-id="dp2"]'); a.page.wait_for_timeout(150)
@@ -69,7 +70,7 @@ def test_pegar_ticket_revisar_y_guardar(app):
     assert a.page.locator('.dsp-rv.off').count() == 2               # bolsa y detergente, desmarcados
     assert 'Guardar 4 productos' in a.texto('#rv-ok')
     a.page.click('#rv-ok'); a.page.wait_for_timeout(400)
-    assert a.ev("S.tab") == 'despensa' and a.ev("dspActivos().length") == antes + 4
+    assert a.ev("S.tab") == 'frigo' and a.ev("dspActivos().length") == antes + 4
     pollo = a.ev("S.despensa.find(x => x.original === 'PECHUGA POLLO FILETES')")
     assert pollo['ubicacion'] == 'nevera' and pollo['caduca'] == '2026-12-07' and pollo['tienda'] == 'Mercadona'
     # El mismo ticket otra vez: avisa de que está repetido
@@ -85,7 +86,24 @@ def test_tarjeta_en_el_hub(movil):
     a.ir('hub')
     tarjeta = '.hb-app[data-app="alimentacion"]'
     assert 'Pechuga de pollo' in a.texto(tarjeta)
-    a.page.click(tarjeta); a.page.wait_for_function("S.tab === 'despensa'"); a.page.wait_for_timeout(700)
-    assert a.ev('S.tab') == 'despensa' and a.ev("document.body.classList.contains('app-alimentacion')")
+    a.page.click(tarjeta); a.page.wait_for_function("S.tab === 'frigo'"); a.page.wait_for_timeout(700)
+    assert a.ev('S.tab') == 'frigo' and a.ev("document.body.classList.contains('app-alimentacion')")
     a.ev("Actions['dsp-scan']()"); a.page.wait_for_timeout(100)
     assert a.ev("document.documentElement.scrollWidth") <= 392
+
+
+def test_ticket_que_cuadra_se_guarda_solo(app):
+    a = app
+    a.ir('frigo')
+    antes = a.ev("dspActivos().length")
+    a.ev("""guardarTicketAuto({ tienda: 'Mercadona', fecha: todayISO(), total: 9.5, ia: true, cuadra: true, items: [
+      { nombre: 'Leche entera', original: 'LECHE ENTERA', cantidad: 2, precio: 1.8, ia: { comida: true, ubicacion: 'nevera', dias: 10 } },
+      { nombre: 'Guisantes congelados', original: 'GUISANTES', cantidad: 1, precio: 2.2, ia: { comida: true, ubicacion: 'congelador', dias: 180 } },
+      { nombre: 'Arroz redondo', original: 'ARROZ', cantidad: 1, precio: 1.5, ia: { comida: true, ubicacion: 'despensa', dias: 365 } },
+      { nombre: 'Lejía', original: 'LEJIA', cantidad: 1, precio: 4.0, ia: { comida: false } }] })""")
+    a.page.wait_for_selector('.dsp-ok-h'); a.page.wait_for_timeout(200)
+    assert a.ev("dspActivos().length") == antes + 3
+    assert a.ev("dspActivos().find(x => x.nombre === 'Guisantes congelados').ubicacion") == 'congelador'
+    assert 'cuadra al céntimo' in a.texto('.modal')
+    a.page.click('#dsp-undo'); a.page.wait_for_timeout(400)
+    assert a.ev("dspActivos().length") == antes

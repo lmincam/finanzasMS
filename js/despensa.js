@@ -14,7 +14,11 @@
    ===================================================================== */
 
 const despensaOk = () => !(S.missing && S.missing.has('despensa'));
-const DSP_UBI = { nevera: ['🧊', 'Nevera'], congelador: ['❄️', 'Congelador'], despensa: ['🥫', 'Despensa'] };
+const DSP_UBI = { nevera: ['🧊', 'Frigorífico'], congelador: ['❄️', 'Congelador'], despensa: ['🥫', 'Despensa'] };
+/** Alimentación tiene una pestaña por sitio. */
+const DSP_TABS = { frigo: 'nevera', congela: 'congelador', despensa: 'despensa' };
+const tabDeUbi = u => Object.keys(DSP_TABS).find(k => DSP_TABS[k] === u) || 'frigo';
+const DSP_TXT = { frigo: ['Frigorífico', 'Lo fresco: cuándo caduca cada cosa'], congela: ['Congelador', 'Lo congelado y hasta cuándo aguanta'], despensa: ['Despensa', 'Lo que se guarda fuera de la nevera'] };
 /** «Caduca pronto»: hoy y los N días siguientes (Ajustes de Alimentación; 3 si no se ha tocado). */
 const dspPronto = () => { const v = Math.round(+(((typeof ajV === 'function' && ajV('despensa_cfg')) || {}).pronto)); return v >= 1 && v <= 10 ? v : 3; };
 
@@ -155,24 +159,41 @@ async function preguntarClaude(content, maxTokens = 4000) {
   if (!r.ok) throw new Error('Claude: ' + ((j.error && j.error.message) || r.status));
   return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
 }
-const DSP_PROMPT = () => `Lee este ticket de supermercado español. Hoy es ${todayISO()}.
+const DSP_PROMPT = () => `Lee este ticket de supermercado español con precisión absoluta, línea a línea. Hoy es ${todayISO()}.
 Devuelve SOLO un JSON (sin texto alrededor) con esta forma:
-{"tienda":"Mercadona","fecha":"AAAA-MM-DD","total":45.32,"productos":[{"nombre":"Queso havarti en lonchas","original":"Q. LONCHAS HAVARTI","cantidad":1,"precio":2.15,"comida":true,"ubicacion":"nevera","dias":30}]}
-- "nombre": nombre claro en español, sin abreviaturas del ticket.
-- "cantidad": unidades compradas (a peso, 1). "precio": importe total de esa línea en euros.
-- "comida": false para limpieza, higiene, bolsas, pañales, parking…
-- "ubicacion": dónde se guarda normalmente en una casa española: "nevera", "congelador" o "despensa".
-- "dias": días aproximados desde la compra hasta que caduca o se estropea guardado ahí (prudente: carne y pescado frescos 2, pan del día 3…).
-- No incluyas totales, IVA, pagos ni descuentos como productos.`;
-async function leerConClaude(file) {
+{"tienda":"Mercadona","fecha":"AAAA-MM-DD","total":45.32,"productos":[{"nombre":"Queso havarti en lonchas","original":"Q. LONCHAS HAVARTI","cantidad":1,"precio":2.15,"peso":null,"comida":true,"ubicacion":"nevera","dias":30}]}
+Reglas para no fallar:
+- Una entrada por cada línea de producto del ticket, en el mismo orden. No juntes ni partas líneas.
+- "precio": importe TOTAL de esa línea en euros, el de la columna de la derecha (no el precio por unidad ni por kilo).
+- "cantidad": unidades de la línea. En Mercadona el número al principio de la línea son las unidades («2 LECHE ENTERA 0,89 1,78» → cantidad 2, precio 1.78). Con «2 x 1,25» → cantidad 2. A peso («0,532 kg x 5,99 €/kg») → cantidad 1 y "peso":"0,532 kg".
+- Descuentos, promociones o vales en negativo: réstalos del precio del producto al que afectan; no los pongas como producto.
+- "total": el importe final pagado. La suma de todos los "precio" debe coincidir con "total"; si no coincide, vuelve a leer el ticket hasta que cuadre.
+- "nombre": nombre claro en español, sin abreviaturas del ticket. "original": el texto tal cual sale en el ticket.
+- "comida": false para limpieza, higiene, droguería, bolsas, pañales, mascotas, parking…
+- "ubicacion": dónde se guarda en una casa española nada más llegar de la compra: "nevera", "congelador" (solo si el producto se vende congelado) o "despensa".
+- "dias": días aproximados desde la compra hasta que caduca o deja de estar bueno guardado ahí, siendo prudente: carne picada y pescado fresco 1-2, carne fresca 2-3, pan del día 2, fruta y verdura 4-10 según cuál, lácteos frescos y yogures 15-25, leche UHT cerrada 90, embutido envasado 15-30, huevos 28, congelados 180, conservas 700, pasta, arroz y legumbres 365.
+- No incluyas totales, IVA, pagos, cambio ni descuentos como productos.`;
+const leerJSON = txt => JSON.parse((String(txt).match(/\{[\s\S]*\}/) || ['{}'])[0]);
+const normLeido = j => ({ tienda: j.tienda || '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(j.fecha || '') ? j.fecha : null, total: j.total != null ? num(j.total) : null, ia: true,
+  items: (j.productos || []).map(p => ({ original: p.original || p.nombre, nombre: p.nombre, cantidad: num(p.cantidad) || 1, precio: p.precio != null ? num(p.precio) : null, peso: p.peso || null,
+    ia: { comida: p.comida !== false, ubicacion: DSP_UBI[p.ubicacion] ? p.ubicacion : null, dias: num(p.dias) || null } })) });
+/** ¿Lo leído suma lo mismo que el total del ticket (al céntimo)? */
+const cuadraTicket = l => l && l.total != null && l.items.length > 0 && Math.abs(round2(sum(l.items, it => num(it.precio))) - l.total) <= 0.02;
+/** Lee el ticket con la IA y lo comprueba: si las líneas no suman el total, se lo devuelve para que lo corrija (hasta 2 veces). */
+async function leerConClaude(file, avance) {
   const pdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name || '');
   const src = pdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await b64DeFile(file) } }
-    : { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: (await fotoReducida(file, 1800)).split(',')[1] } };
-  const txt = await preguntarClaude([src, { type: 'text', text: DSP_PROMPT() }]);
-  const j = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]);
-  return { tienda: j.tienda || '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(j.fecha || '') ? j.fecha : null, total: j.total != null ? num(j.total) : null, ia: true,
-    items: (j.productos || []).map(p => ({ original: p.original || p.nombre, nombre: p.nombre, cantidad: num(p.cantidad) || 1, precio: p.precio != null ? num(p.precio) : null,
-      ia: { comida: p.comida !== false, ubicacion: DSP_UBI[p.ubicacion] ? p.ubicacion : null, dias: num(p.dias) || null } })) };
+    : { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: (await fotoReducida(file, 2400)).split(',')[1] } };
+  let txt = await preguntarClaude([src, { type: 'text', text: DSP_PROMPT() }], 8000), leido = normLeido(leerJSON(txt)), intento = 0;
+  while (!cuadraTicket(leido) && leido.total != null && leido.items.length && intento < 2) {
+    intento++; if (avance) avance(`Comprobando la lectura (${intento}/2)…`);
+    const suma = round2(sum(leido.items, it => num(it.precio)));
+    txt = await preguntarClaude([src, { type: 'text', text: DSP_PROMPT() + `\n\nYa lo leíste así:\n${JSON.stringify(leerJSON(txt))}\nLas líneas suman ${suma.toFixed(2)} € pero el total del ticket es ${leido.total.toFixed(2)} €. Revisa el ticket línea a línea (falta o sobra algo, un precio mal leído, unidades, un descuento…) y devuelve el JSON corregido completo.` }], 8000);
+    const nuevo = normLeido(leerJSON(txt));
+    if (nuevo.items.length) leido = nuevo;
+  }
+  leido.cuadra = cuadraTicket(leido);
+  return leido;
 }
 
 /** Nombre legible a partir del texto del ticket («Q. LONCHAS HAVARTI» → «Q. lonchas havarti»). */
@@ -188,6 +209,44 @@ function filasRevision(leido) {
       ubicacion: ubi, caduca: addDiasDsp(compra, Math.max(1, Math.round(dias))), emoji: est.emoji, categoria: est.categoria, peso: it.peso || null };
   });
 }
+/** Fila de la tabla «despensa» a partir de una fila revisada. */
+function filaGuardar(f, ctx, cambios = {}) {
+  const nombre = cambios.nombre || f.nombre, cant = cambios.cantidad || f.cantidad || 1, cad = cambios.caduca !== undefined ? cambios.caduca : f.caduca;
+  return { nombre, original: f.original || null, cantidad: cant, cantidad_inicial: cant, ubicacion: cambios.ubicacion || f.ubicacion,
+    categoria: estimarProducto(nombre).categoria, caduca: cad || null, caduca_estimada: cad === f.caduca, fecha_compra: ctx.fecha, precio: f.precio != null ? round2(f.precio) : null,
+    tienda: ctx.tienda || null, ticket: ctx.ref, movimiento_id: ctx.movId || null, estado: 'activo', autor: ctx.autor };
+}
+const dspAuto = () => { try { return localStorage.getItem('pf_dsp_auto') !== '0'; } catch (e) { return true; } };
+const ticketRef = l => l.total != null ? [l.tienda || '', l.fecha || todayISO(), l.total.toFixed(2)].join('|') : null;
+
+/** Guardado automático: si la IA lo ha leído y cuadra al céntimo, va directo al inventario y se enseña el resumen (con «Deshacer»). */
+async function guardarTicketAuto(leido) {
+  const filas = filasRevision(leido).filter(f => f.incl);
+  const fecha = leido.fecha || todayISO(), mov = gastoDelTicket(fecha, leido.total, leido.tienda);
+  const ctx = { fecha, tienda: leido.tienda, ref: ticketRef(leido), movId: mov ? mov.id : null, autor: typeof Auth !== 'undefined' && Auth.user ? Auth.user.email : null };
+  const rows = filas.map(f => filaGuardar(f, ctx));
+  let creados = [];
+  const r = await withSaving(null, async () => { creados = await DB.insert('despensa', rows) || []; await reloadTable('despensa'); });
+  if (r === FAIL) return;
+  render();
+  const noComida = leido.items.length - filas.length;
+  const porSitio = Object.keys(DSP_UBI).map(u => [u, rows.filter(x => x.ubicacion === u)]).filter(([, l]) => l.length);
+  const m = modal(`<div class="dsp-ok-h"><span class="dsp-ok-ic">✓</span><div><h3>Compra guardada</h3>
+      <div class="small muted">${leido.tienda ? esc(leido.tienda) + ' · ' : ''}${fmtDate(fecha)} · ${fmtEUR(leido.total)} · <b class="pos">cuadra al céntimo</b>${mov ? ' · vinculada al gasto del banco' : ''}</div></div></div>
+    <div class="dsp-ok-s">${porSitio.map(([u, l]) => `<div class="dsp-ok-g"><div class="dsp-ok-gt">${DSP_UBI[u][0]} ${DSP_UBI[u][1]} <span>${l.length}</span></div>
+      ${l.map(x => `<div class="dsp-ok-it"><span>${estimarProducto(x.nombre).emoji} ${esc(x.nombre)}${x.cantidad !== 1 ? ` ×${fmtNum(x.cantidad, x.cantidad % 1 ? 1 : 0)}` : ''}</span><small>≈ ${x.caduca ? fmtDateShort(x.caduca) : '—'}</small></div>`).join('')}</div>`).join('')}</div>
+    ${noComida ? `<div class="small muted">${noComida} producto${noComida === 1 ? '' : 's'} que no ${noComida === 1 ? 'es' : 'son'} comida (limpieza, higiene…) no se ${noComida === 1 ? 'ha' : 'han'} guardado.</div>` : ''}
+    <div class="small muted" style="margin-top:6px">Las fechas son aproximadas por tipo de alimento. Si un envase dice otra cosa, cámbiala con ⋯ en el producto.</div>
+    <div class="actions"><button class="btn ghost" id="dsp-undo">Deshacer</button><button class="btn primary" data-close>Perfecto</button></div>`);
+  m.el.classList.add('dsp-modal');
+  m.el.querySelector('[data-close]').addEventListener('click', m.close);
+  m.el.querySelector('#dsp-undo').addEventListener('click', async e => {
+    const ids = creados.map(x => x.id).filter(Boolean);
+    const r2 = await withSaving(e.target, async () => { for (const id of ids) await DB.remove('despensa', id); await reloadTable('despensa'); }, 'Compra deshecha');
+    if (r2 !== FAIL) { m.close(); render(); }
+  });
+}
+
 /** Gasto del banco que corresponde al ticket (mismo importe, ±4 días). */
 function gastoDelTicket(fecha, total, tienda) {
   if (!total || !fecha) return null;
@@ -216,8 +275,8 @@ function resumenMesDsp(ym) {
   const tirado = round2(sum(tir, x => num(x.valor_tirado))), usado = round2(sum(con, x => num(x.precio)));
   return { tirado, nTir: tir.length, usado, nCon: con.length, pct: tirado + usado > 0 ? usado / (tirado + usado) : null };
 }
-const resumenDespensa = () => {
-  const A = dspActivos(), est = A.map(estadoCaducidad);
+const resumenDespensa = ubi => {
+  const A = dspActivos().filter(x => !ubi || x.ubicacion === ubi), est = A.map(estadoCaducidad);
   return { n: A.length, pronto: est.filter(e => e.k === 'hoy' || e.k === 'pronto').length, caducados: est.filter(e => e.k === 'caducado').length, valor: round2(sum(A, valorRestante)) };
 };
 
@@ -237,13 +296,14 @@ function filaDsp(x) {
       <button class="mini" data-action="dsp-mas" data-id="${x.id}" title="Más opciones" aria-label="Más opciones">⋯</button>
     </div></div>`;
 }
-function renderDespensa() {
-  const el = $('#tab-despensa'); if (!el) return;
-  if (!despensaOk()) { el.innerHTML = `<div class="section-head"><div><h2>Mi frigorífico</h2></div></div><div class="banner amber">Para usar el frigorífico, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase → SQL Editor (bloque 17) y recarga.</div>`; return; }
+function renderDespensa(tab = 'frigo') {
+  const el = $('#tab-' + tab); if (!el) return;
+  const ubi = DSP_TABS[tab], [tit, sub] = DSP_TXT[tab], [emoU] = DSP_UBI[ubi];
+  if (!despensaOk()) { el.innerHTML = `<div class="section-head"><div><h2>${tit}</h2></div></div><div class="banner amber">Para usar el frigorífico, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase → SQL Editor (bloque 17) y recarga.</div>`; return; }
   const F = S.dspF || (S.dspF = { ver: 'todo', ubi: '', q: '' });
-  const A = dspActivos(), R = resumenDespensa(), hoyYM = ymOf(todayISO()), M = resumenMesDsp(hoyYM), Mprev = resumenMesDsp(addMonths(hoyYM, -1));
+  const A = dspActivos().filter(x => x.ubicacion === ubi), R = resumenDespensa(ubi), hoyYM = ymOf(todayISO()), M = resumenMesDsp(hoyYM), Mprev = resumenMesDsp(addMonths(hoyYM, -1));
   const q = normText(F.q || '');
-  let L = A.filter(x => (!F.ubi || x.ubicacion === F.ubi) && (!q || normText(x.nombre + ' ' + (x.original || '')).includes(q)));
+  let L = A.filter(x => (!q || normText(x.nombre + ' ' + (x.original || '')).includes(q)));
   if (F.ver === 'pronto') L = L.filter(x => { const e = estadoCaducidad(x); return e.k === 'hoy' || e.k === 'pronto'; });
   if (F.ver === 'caducado') L = L.filter(x => estadoCaducidad(x).k === 'caducado');
   L.sort((a, b) => String(a.caduca || '9999').localeCompare(String(b.caduca || '9999')) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
@@ -256,8 +316,8 @@ function renderDespensa() {
   const maxT = Math.max(1, ...hist.map(h => h.tirado));
   const topTir = (() => { const g = {}; for (const x of (S.despensa || []).filter(x => x.estado === 'tirado')) { const k = nombreLegible(x.nombre); g[k] = g[k] || { n: 0, v: 0 }; g[k].n++; g[k].v += num(x.valor_tirado); } return Object.entries(g).sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n).slice(0, 5); })();
 
-  el.innerHTML = `<div class="section-head"><div><h2>Mi frigorífico</h2><div class="sub">Lo que tenéis en casa y cuándo caduca</div></div>
-      <div class="btn-row"><button class="btn primary" data-action="dsp-scan">📷 Escanear ticket</button><button class="btn" data-action="dsp-new">+ A mano</button></div></div>
+  el.innerHTML = `<div class="section-head"><div><h2>${emoU} ${tit}</h2><div class="sub">${sub}</div></div>
+      <div class="btn-row"><button class="btn primary" data-action="dsp-scan">📷 Foto al ticket</button><button class="btn" data-action="dsp-new" data-ubi="${ubi}">+ A mano</button></div></div>
     <div class="iv-stats dsp-stats">
       <div><span>En casa</span><b>${R.n}</b><small>${R.valor > 0 ? `${fmtEUR(R.valor, 0)} en comida` : 'productos'}</small></div>
       <div class="${R.pronto ? 'dsp-s-amb' : ''}"><span>Caduca pronto</span><b>${R.pronto}</b><small>hoy y próximos ${dspPronto()} días</small></div>
@@ -269,27 +329,26 @@ function renderDespensa() {
       <div class="btn-row" style="margin-top:10px"><button class="btn sm primary" data-action="dsp-recetas">🍳 ¿Qué cocino con esto?</button></div></div>` : ''}
     <div class="dsp-filtros">
       <div class="per-chips dsp-chips">${chip('todo', 'Todo', 0)}${chip('pronto', 'Caduca pronto', R.pronto)}${chip('caducado', 'Caducado', R.caducados)}</div>
-      <div class="per-chips dsp-chips">${chipU('', 'Todos los sitios')}${Object.entries(DSP_UBI).map(([k, [e, l]]) => chipU(k, `${e} ${l}`)).join('')}</div>
       ${A.length > 5 ? `<input class="notas-q dsp-q" id="dsp-q" type="search" placeholder="Buscar: leche, pollo, yogur…" value="${esc(F.q || '')}">` : ''}
     </div>
     ${L.length ? grupos.map(([k, t]) => { const g = porGrupo(k); return g.length ? `<div class="card dsp-g dsp-g-${k}"><div class="card-head"><h3>${t}</h3><span class="sub">${g.length}</span></div><div class="dsp-list">${g.map(filaDsp).join('')}</div></div>` : ''; }).join('')
       : `<div class="card"><div class="empty">${A.length ? 'Nada con ese filtro. ✓' : `Aún no hay nada apuntado.<br><br>Toca <b>📷 Escanear ticket</b> después de la compra: con el <b>ticket digital en PDF</b> de Mercadona (app o email) se lee solo; también vale una foto del ticket de papel. Revisas la lista, ajustas alguna fecha si quieres y listo.<br><br><span class="small">Cuando os comáis algo, toca ✓. Si se tira, 🗑: así veréis cuánto dinero se va a la basura cada mes.</span>`}</div></div>`}
-    ${hist.some(h => h.tirado + h.usado > 0) ? `<details class="card dsp-hist" ${S.dspHist ? 'open' : ''}><summary><b>Comida tirada · últimos 6 meses</b> <span class="muted">${fmtEUR(sum(hist, 'tirado'), 0)}</span></summary>
+    ${tab === 'frigo' && hist.some(h => h.tirado + h.usado > 0) ? `<details class="card dsp-hist" ${S.dspHist ? 'open' : ''}><summary><b>Comida tirada · últimos 6 meses</b> <span class="muted">${fmtEUR(sum(hist, 'tirado'), 0)}</span></summary>
       <div class="dsp-bars">${hist.map(h => `<div class="dsp-bar"><span class="dsp-bv">${h.tirado > 0 ? fmtEUR(h.tirado, 0) : '0'}</span><i style="height:${Math.max(2, h.tirado / maxT * 70).toFixed(0)}px"></i><span>${ymLabel(h.ym, true).split(' ')[0]}</span>${h.pct != null ? `<small>${fmtPct(h.pct, 0)} aprov.</small>` : '<small>&nbsp;</small>'}</div>`).join('')}</div>
       ${topTir.length ? `<div class="dsp-top"><div class="small muted">Lo que más tiráis</div>${topTir.map(([n, o]) => `<div><span>${esc(n)}</span><b>${o.n}× · ${fmtEUR(o.v, 2)}</b></div>`).join('')}</div>` : ''}
       <p class="small muted">«Aprov.»: de lo que se acabó ese mes, qué parte (en €) os comisteis en vez de tirarla.</p></details>` : ''}`;
-  const inp = $('#dsp-q');
-  if (inp) inp.addEventListener('input', () => { F.q = inp.value; const pos = inp.selectionStart; renderDespensa(); const i2 = $('#dsp-q'); if (i2) { i2.focus(); i2.setSelectionRange(pos, pos); } });
+  const inp = el.querySelector('#dsp-q');
+  if (inp) inp.addEventListener('input', () => { F.q = inp.value; const pos = inp.selectionStart; renderDespensa(tab); const i2 = el.querySelector('#dsp-q'); if (i2) { i2.focus(); i2.setSelectionRange(pos, pos); } });
   const det = el.querySelector('.dsp-hist'); if (det) det.addEventListener('toggle', () => { S.dspHist = det.open; });
 }
-Views.despensa = renderDespensa;
+for (const t of Object.keys(DSP_TABS)) Views[t] = () => renderDespensa(t);
 
 /** Tarjeta pequeña para Inicio: qué caduca pronto y cuánto se ha tirado este mes. */
 function renderDespensaCard() {
   if (!despensaOk() || !(S.despensa || []).length) return '';
   const R = resumenDespensa(), M = resumenMesDsp(ymOf(todayISO()));
   const urg = dspActivos().filter(x => ['caducado', 'hoy', 'pronto'].includes(estadoCaducidad(x).k)).sort((a, b) => String(a.caduca).localeCompare(String(b.caduca)));
-  return `<div class="card dsp-card clickable" data-action="tab" data-tab="despensa" role="button" tabindex="0"><div class="card-head"><h3>🧊 Frigorífico</h3><span class="sub">${R.n} en casa</span></div>
+  return `<div class="card dsp-card clickable" data-action="tab" data-tab="frigo" role="button" tabindex="0"><div class="card-head"><h3>🧊 Frigorífico</h3><span class="sub">${R.n} en casa</span></div>
     ${urg.length ? `<div class="dsp-card-l">${urg.slice(0, 4).map(x => { const e = estadoCaducidad(x); return `<div class="${e.cls}"><span>${estimarProducto(x.nombre).emoji} ${esc(x.nombre)}</span><b>${e.txt.replace('Caduca ', '')}</b></div>`; }).join('')}
       ${urg.length > 4 ? `<div class="small muted">y ${urg.length - 4} más…</div>` : ''}</div>` : '<div class="small muted">Nada caduca en los próximos días ✓</div>'}
     <div class="dsp-card-f"><span>Tirado este mes</span><b class="${M.tirado > 0 ? 'neg' : 'pos'}">${fmtEUR(M.tirado, 2)}</b></div></div>`;
@@ -297,13 +356,14 @@ function renderDespensaCard() {
 
 /* ---------- Escanear ticket ---------- */
 Actions['dsp-scan'] = () => {
-  if (!despensaOk()) { Actions.tab({ dataset: { tab: 'despensa' } }); return; }
+  if (!despensaOk()) { Actions.tab({ dataset: { tab: 'frigo' } }); return; }
   const cfg = claudeCfg();
   const m = modal(`<h3>Escanear ticket</h3>
-    <p class="small muted" style="margin-top:4px">Después podrás revisar la lista y cambiar lo que quieras antes de guardarlo.</p>
+    <p class="small muted" style="margin-top:4px">${cfg.key ? 'La IA lo lee, comprueba que cuadra con el total y lo reparte en frigorífico, congelador y despensa con su caducidad. Si todo cuadra, se guarda solo.' : 'Después podrás revisar la lista antes de guardarla.'}</p>
+    ${cfg.key ? '' : '<div class="banner amber dsp-noia">Sin IA el ticket se lee en el móvil y puede haber errores. Para que se haga todo solo y cuadre al céntimo, activa la IA aquí abajo o en Ajustes de Alimentación.</div>'}
     <div class="dsp-src">
-      <label class="dsp-srcb"><input type="file" accept="application/pdf,.pdf" id="dsp-f-pdf" hidden><span>📄</span><div><b>Ticket digital (PDF)</b><small>El de la app o el email de Mercadona: el más fiable</small></div></label>
-      <label class="dsp-srcb"><input type="file" accept="image/*" capture="environment" id="dsp-f-foto" hidden><span>📷</span><div><b>Foto del ticket</b><small>Ticket de papel bien estirado y con luz</small></div></label>
+      <label class="dsp-srcb dsp-srcb-main"><input type="file" accept="image/*" capture="environment" id="dsp-f-foto" hidden><span>📷</span><div><b>Hacer foto al ticket</b><small>Ticket entero, estirado y con luz</small></div></label>
+      <label class="dsp-srcb"><input type="file" accept="application/pdf,.pdf" id="dsp-f-pdf" hidden><span>📄</span><div><b>Ticket digital (PDF)</b><small>El de la app o el email de Mercadona</small></div></label>
       <button type="button" class="dsp-srcb" id="dsp-f-txt"><span>📋</span><div><b>Pegar el texto</b><small>Copiado del email o de otra app</small></div></button>
     </div>
     <div id="dsp-prog" class="small muted" hidden></div>
@@ -317,13 +377,18 @@ Actions['dsp-scan'] = () => {
   const aviso = t => { prog.hidden = !t; prog.innerHTML = t ? `<span class="spin"></span> ${t}` : ''; };
   const procesar = async (fn) => {
     m.el.querySelectorAll('.dsp-srcb').forEach(b => b.classList.add('off'));
-    try { const leido = await fn(); m.close(); revisarTicket(leido); }
+    try {
+      const leido = await fn(); m.close();
+      const ref = ticketRef(leido), repetido = ref && (S.despensa || []).some(x => x.ticket === ref);
+      if (leido.ia && leido.cuadra && !repetido && dspAuto()) await guardarTicketAuto(leido);
+      else revisarTicket(leido);
+    }
     catch (e) { console.error(e); aviso(''); m.el.querySelectorAll('.dsp-srcb').forEach(b => b.classList.remove('off')); toast(e.message || String(e), 'err', 6000); }
   };
   const leerArchivo = async (file, tipo) => {
     if (claudeCfg().key) {
       aviso('Leyendo el ticket con IA…');
-      try { return await leerConClaude(file); } catch (e) { console.warn(e); toast('La IA no pudo leerlo (' + (e.message || e) + '). Probando sin IA…', 'warn', 5000); }
+      try { return await leerConClaude(file, aviso); } catch (e) { console.warn(e); toast('La IA no pudo leerlo (' + (e.message || e) + '). Probando sin IA…', 'warn', 5000); }
     }
     if (tipo === 'pdf') { aviso('Leyendo el PDF…'); return parseTicketTexto(await textoDePdf(file)); }
     aviso('Leyendo la foto en el móvil (puede tardar 20-40 s la primera vez)…');
@@ -366,6 +431,7 @@ function revisarTicket(leido) {
         <select class="rv-ubi" aria-label="Dónde se guarda">${opU(f.ubicacion)}</select>
         <input class="rv-cad" type="date" value="${f.caduca}" aria-label="Caduca"></div></div>`;
   const m = modal(`<h3>Revisa la compra</h3>
+    ${leido.ia && !leido.cuadra && leido.total != null ? '<div class="banner amber">La IA no ha conseguido que las líneas sumen el total del ticket: revisa precios y que no falte nada antes de guardar.</div>' : ''}
     <div class="dsp-rv-h">${tienda ? `<b>${esc(tienda)}</b> · ` : ''}${fmtDate(fecha)}${total != null ? ` · total <b>${fmtEUR(total)}</b>` : ''}${leido.ia ? ' · ✨ leído con IA' : leido.ocr ? ' · leído de la foto' : ''}</div>
     ${repetido ? '<div class="banner amber">Este ticket ya se había metido en el frigorífico. Si lo guardas otra vez, los productos saldrán repetidos.</div>' : ''}
     ${leido.ocr ? '<div class="banner blue">Leído de la foto: revisa los nombres, puede haber letras cambiadas o alguna línea de menos.</div>' : ''}
@@ -394,7 +460,7 @@ function revisarTicket(leido) {
         tienda: tienda || null, ticket: total != null ? ref : null, movimiento_id: vincular ? mov.id : null, estado: 'activo', autor };
     });
     const r = await withSaving(btn, async () => { await DB.insert('despensa', rows); await reloadTable('despensa'); }, `${rows.length} producto${rows.length === 1 ? '' : 's'} al frigorífico ✓`);
-    if (r !== FAIL) { m.close(); S.dspF = { ver: 'todo', ubi: '', q: '' }; if (S.tab !== 'despensa') Actions.tab({ dataset: { tab: 'despensa' } }); else render(); }
+    if (r !== FAIL) { m.close(); S.dspF = { ver: 'todo', ubi: '', q: '' }; if (!DSP_TABS[S.tab]) Actions.tab({ dataset: { tab: 'frigo' } }); else render(); }
   });
 }
 
@@ -436,7 +502,7 @@ async function tirarDsp(x, n) {
 Object.assign(Actions, {
   'dsp-ver': el => { (S.dspF || (S.dspF = { ver: 'todo', ubi: '', q: '' })).ver = el.dataset.v; render(); },
   'dsp-ubi': el => { (S.dspF || (S.dspF = { ver: 'todo', ubi: '', q: '' })).ubi = el.dataset.v; render(); },
-  'dsp-new': () => openForm({ title: 'Añadir al frigorífico', fields: FIELDS_DSP, values: { cantidad: 1, ubicacion: 'nevera', fecha_compra: todayISO() }, submitLabel: 'Añadir',
+  'dsp-new': el => openForm({ title: 'Añadir a mano', fields: FIELDS_DSP, values: { cantidad: 1, ubicacion: (el && el.dataset && el.dataset.ubi) || DSP_TABS[S.tab] || 'nevera', fecha_compra: todayISO() }, submitLabel: 'Añadir',
     onSubmit: v => guardarDspManual(null, v),
     onMount: form => { const n = form.elements.nombre, u = form.elements.ubicacion; n.addEventListener('change', () => { const e = estimarProducto(n.value); if (e.ubicacion) u.value = e.ubicacion; }); } }),
   'dsp-edit': el => { const x = dspById(el.dataset.id); if (x) openForm({ title: 'Editar producto', fields: FIELDS_DSP, values: x, onSubmit: v => guardarDspManual(x.id, v) }); },

@@ -65,7 +65,7 @@ function datosHub() {
   const venc = conDatos && typeof listaVencimientos === 'function' ? seguro(() => listaVencimientos(30).filter(v => v.dias >= -7 && v.dias <= 14), []) : [];
   // «Lo próximo»: lo que caduca y lo que vence, juntos y por fecha
   const prox = [
-    ...urgDsp.map(o => ({ app: 'alimentacion', ic: 'apple', t: o.x.nombre, sub: o.e.k === 'caducado' ? 'Caducado: revísalo' : 'Caduca ' + cuandoTxt(o.e.d), d: o.e.d, tab: 'despensa' })),
+    ...urgDsp.map(o => ({ app: 'alimentacion', ic: 'apple', t: o.x.nombre, sub: (o.e.k === 'caducado' ? 'Caducado: revísalo' : 'Caduca ' + cuandoTxt(o.e.d)) + ' · ' + DSP_UBI[o.x.ubicacion || 'despensa'][1], d: o.e.d, tab: tabDeUbi(o.x.ubicacion) })),
     ...venc.map(v => ({ app: 'finanzas', ic: (typeof VENC_TIPOS !== 'undefined' && VENC_TIPOS[v.tipo] || ['calendar'])[0], t: v.titulo, sub: (v.dias < 0 ? 'Venció ' : 'Vence ') + cuandoTxt(v.dias) + (v.importe ? ` · ${fmtEUR(v.importe, 0)}` : ''), d: v.dias, tab: (typeof VENC_TAB !== 'undefined' && VENC_TAB[v.tipo]) || 'vencimientos' }))
   ].sort((a, b) => a.d - b.d);
   return { conDatos, fin, dsp, urgDsp, venc, prox };
@@ -89,7 +89,9 @@ function tarjetaApp(a, D) {
   } else if (a.k === 'alimentacion') {
     if (D.dsp) {
       const urg = D.urgDsp.slice().sort((x, y) => x.e.d - y.e.d);
+      const nU = u => dspActivos().filter(x => x.ubicacion === u).length;
       cuerpo = `<div class="hb-num"><span>En casa</span><b>${D.dsp.n} <small>productos</small></b></div>
+        <div class="hb-meta hb-sitios">${Object.entries(DSP_UBI).map(([u, [e, l]]) => `<span>${e} ${l} <b>${nU(u)}</b></span>`).join('')}</div>
         ${urg.length ? `<div class="hb-pills">${urg.slice(0, 3).map(o => `<span class="${o.e.cls}">${estimarProducto(o.x.nombre).emoji} ${esc(o.x.nombre)}</span>`).join('')}${urg.length > 3 ? `<span>+${urg.length - 3}</span>` : ''}</div>`
           : '<div class="hb-meta"><span class="pos">Nada caduca en los próximos días</span></div>'}`;
     } else cuerpo = '<div class="hb-meta"><span>Escanea el ticket del súper y te aviso antes de que caduque</span></div>';
@@ -159,13 +161,17 @@ Views['ali-ajustes'] = () => {
       `<div class="form-grid"><div><label for="ali-pronto">«Caduca pronto»: hoy y los próximos… (días)</label><input type="number" id="ali-pronto" min="1" max="10" value="${pronto}"></div>
         <div class="full actions"><button class="btn primary" data-action="ali-save-pronto" ${S.connected ? '' : 'disabled'}>Guardar</button></div></div>
         <p class="small muted">Se aplica a toda la familia: al frigorífico, a su tarjeta del hub y a «Lo próximo».</p>`)])}
-    ${ajGrupo('Tickets del súper', [ajSec('ali-ia', 'sparkle', '#7c3aed', 'Leer tickets con IA', cfg.key ? 'Activada en este dispositivo' : 'Desactivada · se leen sin IA',
+    ${ajGrupo('Tickets del súper', [ajSec('ali-auto', 'check', '#16a34a', 'Guardar la compra sola', dspAuto() ? 'Sí, cuando la IA la lee y cuadra al céntimo' : 'No: siempre se revisa antes',
+      `<label class="chk"><input type="checkbox" id="ali-auto" ${dspAuto() ? 'checked' : ''}> Si la IA lee el ticket y las líneas suman el total exacto, guardarlo directamente (con opción de deshacer). Si no cuadra, siempre se revisa antes.</label>`),
+      ajSec('ali-ia', 'sparkle', '#7c3aed', 'Leer tickets con IA', cfg.key ? 'Activada en este dispositivo' : 'Desactivada · se leen sin IA',
       `<p class="small muted" style="margin-top:0">Con una clave de la API de Claude, la IA lee cualquier ticket, pone nombres claros y estima mejor la caducidad. Cuesta céntimos por ticket. La clave se guarda <b>solo en este dispositivo</b>.</p>
        <div class="form-grid"><div class="full"><label for="ali-key">Clave de la API (console.anthropic.com)</label><input id="ali-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(cfg.key)}"></div>
         <div><label for="ali-mod">Modelo</label><input id="ali-mod" autocomplete="off" value="${esc(cfg.modelo)}"></div>
         <div class="full actions">${cfg.key ? '<button class="btn ghost" data-action="ali-key-del">Quitar</button>' : ''}<button class="btn primary" data-action="ali-key-save">Guardar</button></div></div>`)])}
     <div class="aj-ver small muted">Alimentación · MISAN ${APP_VERSION} · <button class="link-btn" data-action="tab" data-tab="misan-ajustes">Ajustes de MISAN</button></div>`;
   el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
+  const au = el.querySelector('#ali-auto');
+  if (au) au.addEventListener('change', () => { try { localStorage.setItem('pf_dsp_auto', au.checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } toast(au.checked ? 'La compra se guardará sola cuando cuadre ✓' : 'Revisarás cada compra antes de guardarla', 'ok'); render(); });
 };
 
 /* ---------- Navegación entre aplicaciones, con animación ---------- */

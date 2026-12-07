@@ -33,7 +33,7 @@ def test_hub_lo_proximo_lleva_a_su_app(app):
     a = app
     a.ir('hub')
     a.page.locator('.hb-it', has_text='Pechuga de pollo').click(); a.page.wait_for_timeout(200)
-    assert a.ev('S.tab') == 'despensa'
+    assert a.ev('S.tab') == 'frigo'
 
 
 def test_animacion_al_entrar(movil):
@@ -41,7 +41,7 @@ def test_animacion_al_entrar(movil):
     a.ir('hub')
     a.page.click('.hb-app[data-app="alimentacion"]'); a.page.wait_for_timeout(120)
     assert a.page.locator('.app-portal').count() == 1          # la tarjeta se expande con los colores de la app
-    a.page.wait_for_function("S.tab === 'despensa'"); a.page.wait_for_timeout(900)
+    a.page.wait_for_function("S.tab === 'frigo'"); a.page.wait_for_timeout(900)
     assert a.page.locator('.app-portal').count() == 0          # y desaparece al entrar
 
 
@@ -58,7 +58,7 @@ def test_cada_app_con_sus_ajustes(movil):
     a.ir('ajustes'); t = a.texto('#tab-ajustes')
     assert 'Mes de nómina' in t and 'Conexión con Supabase' not in t and 'Copias de seguridad' not in t
     # Dentro de Alimentación, el círculo abre los suyos
-    a.ir('despensa'); a.page.click('#user-chip'); a.page.wait_for_timeout(200)
+    a.ir('frigo'); a.page.click('#user-chip'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'ali-ajustes' and 'Leer tickets con IA' in a.texto('#tab-ali-ajustes')
     assert a.ev("document.body.classList.contains('app-alimentacion')")
     a.page.fill('#ali-pronto', '5'); a.page.click('[data-action="ali-save-pronto"]'); a.page.wait_for_timeout(400)
