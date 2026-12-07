@@ -326,7 +326,10 @@ function renderDespensa(tab = 'frigo') {
   const maxT = Math.max(1, ...hist.map(h => h.tirado));
   const topTir = (() => { const g = {}; for (const x of (S.despensa || []).filter(x => x.estado === 'tirado')) { const k = nombreLegible(x.nombre); g[k] = g[k] || { n: 0, v: 0 }; g[k].n++; g[k].v += num(x.valor_tirado); } return Object.entries(g).sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n).slice(0, 5); })();
 
-  el.innerHTML = `<div class="section-head"><div><h2>${emoU} ${tit}</h2><div class="sub">${sub}</div></div>
+  S.ultimaInv = tab;
+  const nSitio = u => dspActivos().filter(x => x.ubicacion === u).length;
+  el.innerHTML = `<div class="inv-seg">${Object.entries(DSP_TABS).map(([t, u]) => `<button class="${t === tab ? 'on' : ''}" data-action="tab" data-tab="${t}"><span>${DSP_UBI[u][0]}</span>${DSP_TXT[t][0]}<small>${nSitio(u)}</small></button>`).join('')}</div>
+    <div class="section-head"><div><h2>${emoU} ${tit}</h2><div class="sub">${sub}</div></div>
       <div class="btn-row"><button class="btn primary" data-action="dsp-scan">📷 Foto al ticket</button><button class="btn" data-action="dsp-new" data-ubi="${ubi}">+ A mano</button></div></div>
     <div class="iv-stats dsp-stats">
       <div><span>En casa</span><b>${R.n}</b><small>${R.valor > 0 ? `${fmtEUR(R.valor, 0)} en comida` : 'productos'}</small></div>

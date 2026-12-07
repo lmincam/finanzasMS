@@ -3711,3 +3711,14 @@ details[open]>:not(summary){animation:abre-det .22s cubic-bezier(.2,.8,.2,1)}
 button:active:not(:disabled){transition:transform .08s}
 .btn:active:not(:disabled),.bn-item:active,.bn-plus:active,.subtabs button:active,.ab-tabs button:active,.mini:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.modal,details[open]>:not(summary){animation:none!important}}
+
+/* ---------- MISAN 6.11 · Alimentación en 4 pestañas ---------- */
+.ab-tabs.ab-big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;flex:1 1 100%}
+.ab-tabs.ab-big button{padding:9px 4px!important;font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:900px){.ab-tabs.ab-big{flex:0 1 560px}}
+.inv-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.inv-seg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:all .15s}
+.inv-seg button span{font-size:20px}
+.inv-seg button small{font-size:11px;font-weight:700;opacity:.8}
+.inv-seg button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.inv-seg button:active{transform:scale(.96)}

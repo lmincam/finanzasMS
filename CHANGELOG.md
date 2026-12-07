@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.11.0 — 07/12/2026 · Alimentación en 4 pestañas
+- **Alimentación tiene ahora 4 pestañas grandes que caben siempre en pantalla:** 🏠 En casa, 📅 Menú, 🛒 Compra y 🍳 Recetas. Los ajustes siguen en ⚙️.
+- **En casa** reúne Frigorífico, Congelador y Despensa: arriba se elige uno con tres botones grandes que dicen cuántos productos hay en cada sitio. Al volver a En casa se abre el último que miraste.
+
 ## 6.10.0 — 07/12/2026 · Animaciones en toda la app
 - **Cada cambio de pantalla tiene una animación suave** en toda MISAN: la pantalla nueva entra deslizándose y apareciendo (desde la derecha si vas adelante, desde la izquierda si vuelves), y la pestaña elegida hace un pequeño rebote.
 - **Las ventanas y menús suben desde abajo** en el móvil (en el ordenador aparecen con un pequeño zoom), y los apartados desplegables se abren con suavidad.
