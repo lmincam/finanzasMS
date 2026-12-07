@@ -28,7 +28,7 @@ S.ultimaApp = S.ultimaApp || {};
 /* ---------- Cabecera: cambia con la aplicación ---------- */
 function pintarCabecera(app) {
   const lg = $('#app-logo'), b1 = $('#brand-1'), b2 = $('#brand-2'), hb = $('#hub-btn');
-  if (hb) hb.hidden = !app;
+  if (hb) hb.hidden = S.tab === 'hub';
   if (lg) {
     lg.classList.toggle('logo-misan', !app);
     lg.style.background = app ? `linear-gradient(135deg,${app.c1},${app.c2})` : '';
@@ -36,7 +36,7 @@ function pintarCabecera(app) {
     lg.title = app ? 'Volver a MISAN' : 'MISAN';
   }
   if (b1) b1.textContent = app ? (app.marca || 'MISAN') : 'MISAN';
-  if (b2) b2.textContent = app ? app.n : 'Miñán Sánchez';
+  if (b2) b2.textContent = app ? app.n : S.tab === 'misan-ajustes' ? 'Ajustes' : 'Miñán Sánchez';
   document.title = app ? `${app.n} · MISAN` : 'MISAN · Familia Miñán Sánchez';
 }
 
@@ -122,7 +122,7 @@ Views.hub = () => {
         <div class="hb-quick">${accesos.map(([t, ic, ac, extra, c]) => `<button class="hb-q" data-action="${ac}" ${extra} style="--qc:${c}">${icono(ic)}<span>${t}</span></button>`).join('')}</div>
       </div>
     </section>
-    ${!S.connected ? `<div class="banner amber hb-conn">La app aún no está conectada a Supabase. <button class="btn sm" data-action="tab" data-tab="ajustes">Configurar en Ajustes</button></div>` : ''}
+    ${!S.connected ? `<div class="banner amber hb-conn">La app aún no está conectada a Supabase. <button class="btn sm" data-action="tab" data-tab="misan-ajustes">Configurar en Ajustes</button></div>` : ''}
     <div class="hb-apps">${APPS.map(a => tarjetaApp(a, D)).join('')}</div>
     <section class="hb-next">
       <div class="hb-h"><h3>Lo próximo</h3><span>${D.prox.length ? `${D.prox.length} ${D.prox.length > 1 ? 'avisos' : 'aviso'}` : ''}</span></div>
@@ -131,7 +131,7 @@ Views.hub = () => {
         ${D.prox.length > 6 ? `<button class="hb-more" data-action="tab" data-tab="vencimientos">Ver todo</button>` : ''}</div>`
         : `<div class="hb-ok">${icono('check')}<span>${D.conDatos ? 'Nada pendiente en las próximas dos semanas.' : 'Aquí saldrán caducidades y vencimientos.'}</span></div>`}
     </section>
-    <footer class="hb-foot"><span>MISAN · v${APP_VERSION}</span><button class="link-btn" data-action="tab" data-tab="ajustes">Ajustes</button></footer>
+    <footer class="hb-foot"><span>MISAN · v${APP_VERSION}</span><button class="link-btn" data-action="tab" data-tab="misan-ajustes">Ajustes de MISAN</button></footer>
   </div>`;
 };
 
@@ -149,10 +149,75 @@ function renderEsqueleto(k) {
 }
 for (const a of APPS.filter(x => x.esqueleto)) Views[a.k] = () => renderEsqueleto(a.k);
 
-/* ---------- Navegación entre aplicaciones ---------- */
+/* ---------- Ajustes de Alimentación ---------- */
+Views['ali-ajustes'] = () => {
+  const el = $('#tab-ali-ajustes'); if (!el) return;
+  const cfg = typeof claudeCfg === 'function' ? claudeCfg() : { key: '', modelo: '' }, pronto = typeof dspPronto === 'function' ? dspPronto() : 3;
+  el.innerHTML = `
+    ${ajGrupo('Caducidades', [ajSec('ali-pronto', 'clock', '#ea580c', 'Avisar de lo que caduca', `Con ${pronto} día${pronto === 1 ? '' : 's'} de antelación`,
+      `<div class="form-grid"><div><label for="ali-pronto">«Caduca pronto»: hoy y los próximos… (días)</label><input type="number" id="ali-pronto" min="1" max="10" value="${pronto}"></div>
+        <div class="full actions"><button class="btn primary" data-action="ali-save-pronto" ${S.connected ? '' : 'disabled'}>Guardar</button></div></div>
+        <p class="small muted">Se aplica a toda la familia: al frigorífico, a su tarjeta del hub y a «Lo próximo».</p>`)])}
+    ${ajGrupo('Tickets del súper', [ajSec('ali-ia', 'sparkle', '#7c3aed', 'Leer tickets con IA', cfg.key ? 'Activada en este dispositivo' : 'Desactivada · se leen sin IA',
+      `<p class="small muted" style="margin-top:0">Con una clave de la API de Claude, la IA lee cualquier ticket, pone nombres claros y estima mejor la caducidad. Cuesta céntimos por ticket. La clave se guarda <b>solo en este dispositivo</b>.</p>
+       <div class="form-grid"><div class="full"><label for="ali-key">Clave de la API (console.anthropic.com)</label><input id="ali-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(cfg.key)}"></div>
+        <div><label for="ali-mod">Modelo</label><input id="ali-mod" autocomplete="off" value="${esc(cfg.modelo)}"></div>
+        <div class="full actions">${cfg.key ? '<button class="btn ghost" data-action="ali-key-del">Quitar</button>' : ''}<button class="btn primary" data-action="ali-key-save">Guardar</button></div></div>`)])}
+    <div class="aj-ver small muted">Alimentación · MISAN ${APP_VERSION} · <button class="link-btn" data-action="tab" data-tab="misan-ajustes">Ajustes de MISAN</button></div>`;
+  el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
+};
+
+/* ---------- Navegación entre aplicaciones, con animación ---------- */
+const sinMovimiento = () => !document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Abre una app desde su tarjeta: la tarjeta se expande hasta llenar la pantalla con los colores de la app,
+    aparece su icono y, debajo, la app entra en cascada. */
+function entrarEnApp(a, destino, origen) {
+  const ir = () => { Actions.tab({ dataset: { tab: destino } }); window.scrollTo({ top: 0 }); };
+  if (sinMovimiento() || !origen) { ir(); return; }
+  const r = origen.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const ov = document.createElement('div');
+  ov.className = 'app-portal'; ov.style.setProperty('--c1', a.c1); ov.style.setProperty('--c2', a.c2);
+  ov.innerHTML = `<div class="ap-in"><span class="ap-ic">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}</span><span class="ap-n">${esc(a.n)}</span>${a.marca ? `<span class="ap-m">${esc(a.marca)}</span>` : ''}</div>`;
+  document.body.appendChild(ov);
+  const desde = `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 22px)`;
+  origen.style.visibility = 'hidden';
+  const abre = ov.animate([{ clipPath: desde }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 480, easing: 'cubic-bezier(.75,0,.2,1)', fill: 'forwards' });
+  abre.finished.then(() => new Promise(res => setTimeout(res, 170))).then(() => {
+    ir();
+    document.body.classList.add('app-entra');
+    ov.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.08)' }], { duration: 360, easing: 'ease-in', fill: 'forwards' })
+      .finished.then(() => ov.remove());
+    setTimeout(() => document.body.classList.remove('app-entra'), 1100);
+  }).catch(() => { ov.remove(); ir(); });
+}
+
+/** Vuelve al hub: la app se aleja y el hub entra con su cascada. */
+function volverAlHub() {
+  const go = () => { if (typeof closeMenu === 'function') closeMenu(); S.tab = 'hub'; history.replaceState(null, '', '#hub'); render(); window.scrollTo({ top: 0 }); };
+  const main = $('main');
+  if (sinMovimiento() || !main || S.tab === 'hub') { go(); return; }
+  main.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: 200, easing: 'ease-in' })
+    .finished.then(go, go);
+}
+
 Object.assign(Actions, {
-  hub: () => { if (typeof closeMenu === 'function') closeMenu(); S.tab = 'hub'; history.replaceState(null, '', '#hub'); render(); window.scrollTo({ top: 0 }); },
+  hub: volverAlHub,
   'app-open': el => { const a = appPorClave(el.dataset.app); if (!a) return;
-    const destino = S.ultimaApp[a.k] && appDe(S.ultimaApp[a.k]) === a ? S.ultimaApp[a.k] : a.tabs[0];
-    Actions.tab({ dataset: { tab: destino } }); }
+    const ult = S.ultimaApp[a.k], destino = ult && appDe(ult) === a && ult !== a.ajustes ? ult : a.tabs[0];
+    entrarEnApp(a, destino, el.closest('.hb-app')); },
+  // El círculo del usuario abre los ajustes de donde estés: los de la app o, en el hub, los de MISAN
+  'mis-ajustes': () => { const a = appDe(S.tab); Actions.tab({ dataset: { tab: (a && a.ajustes) || 'misan-ajustes' } }); },
+  'ali-save-pronto': async el => {
+    const v = Math.round(+$('#ali-pronto').value);
+    if (!(v >= 1 && v <= 10)) { toast('Pon entre 1 y 10 días', 'warn'); return; }
+    const r = await withSaving(el, () => ajGuardar('despensa_cfg', { ...(ajV('despensa_cfg') || {}), pronto: v }), 'Guardado');
+    if (r !== FAIL) render();
+  },
+  'ali-key-save': () => {
+    const k = $('#ali-key').value.trim(), mo = $('#ali-mod').value.trim();
+    try { if (k) localStorage.setItem('pf_claude_key', k); else localStorage.removeItem('pf_claude_key'); if (mo) localStorage.setItem('pf_claude_modelo', mo); } catch (e) { /* sin almacenamiento */ }
+    toast(k ? 'Lectura con IA activada en este dispositivo ✓' : 'Clave quitada', 'ok'); render();
+  },
+  'ali-key-del': () => { try { localStorage.removeItem('pf_claude_key'); } catch (e) { /* sin almacenamiento */ } toast('Clave quitada de este dispositivo', 'ok'); render(); }
 });

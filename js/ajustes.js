@@ -1,8 +1,10 @@
 'use strict';
 /* =====================================================================
-   PESTAÑA · AJUSTES
+   PESTAÑA · AJUSTES (los de Finanzas y, aparte, los de MISAN)
    ---------------------------------------------------------------------
-   Sesión, conexión, copias de seguridad, regla de nómina y alertas.
+   Finanzas: banco, atajo, revisión, cierres, mes de nómina, alertas y exportar.
+   MISAN (comunes a todas las apps): perfil y tema, ajustes de cada app, dispositivo y Face ID,
+   copias de seguridad, usuarios, historial y conexión con Supabase.
    Depende de: datos.js, ui.js
    ===================================================================== */
 
@@ -17,7 +19,7 @@ function ajSec(k, ic, color, titulo, estado, cuerpo, aviso = '') {
 const ajGrupo = (t, secs) => { const h = secs.filter(Boolean).join(''); return h ? `<div class="aj-gt">${t}</div><div class="aj-gr">${h}</div>` : ''; };
 
 function renderAjustes() {
-  const el = $('#tab-ajustes'); const c = getConn(); const hard = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+  const el = $('#tab-ajustes');
   const rc = rangoCiclo(mesActual());
   // ---- Estados de una línea ----
   const banco = (() => {
@@ -37,12 +39,11 @@ function renderAjustes() {
     const n = meses.filter(mesCerrado).length;
     return { e: meses.length ? `${y}: ${n} de ${meses.length} meses cerrados` : 'Aún no hay meses terminados', a: prev.length ? `${+y - 1} sin cerrar` : '' };
   })();
-  const st = typeof estadoCopias === 'function' ? estadoCopias() : {}, diasCopia = st.ultima ? diasEntre(st.ultima.slice(0, 10), todayISO()) : null;
-  const exp = typeof expPrevio === 'function' ? expPrevio() : null, fid = typeof lockCfg === 'function' ? lockCfg() : null;
-  const inst = typeof esInstalada === 'function' && esInstalada(), avOn = typeof avisosActivos === 'function' && avisosActivos();
+  const exp = typeof expPrevio === 'function' ? expPrevio() : null;
 
   el.innerHTML = `
-    ${renderSesionCard()}
+    <button class="card aj-misan" data-action="tab" data-tab="misan-ajustes"><span class="aj-ic" style="--ac:#7c3aed">${icono('grid')}</span>
+      <span><b>Ajustes de MISAN</b><small>Tu perfil, tema, avisos, Face ID, copias, usuarios y conexión son comunes a toda la familia</small></span><span class="iv-pd-ch" aria-hidden="true">›</span></button>
     ${ajGrupo('Bancos y movimientos', [
       banco && ajSec('banco', 'bank', '#2563eb', 'Banco conectado', banco.e, renderBancoCard(), banco.a),
       typeof renderAtajoCard === 'function' && ajSec('atajo', 'phone', '#7c3aed', 'Atajo del iPhone', at, renderAtajoCard()),
@@ -67,16 +68,35 @@ function renderAjustes() {
           <div class="full actions"><button class="btn primary" data-action="cfg-save-alertas" ${S.connected ? '' : 'disabled'}>Guardar</button></div>
         </div>`)
     ])}
+    ${ajGrupo('Exportar', [
+      ajSec('exportar', 'upload', '#7c3aed', 'Exportar para Claude', exp ? `Última exportación: ${fmtDate(exp.fecha)}` : 'Informe de vuestras finanzas para analizarlo con Claude', renderExportarCard())
+    ])}
+    <div class="aj-ver small muted">FIMISAN · versión ${APP_VERSION}</div>`;
+  el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
+}
+
+/* ---------- Ajustes de MISAN: lo común a todas las aplicaciones ---------- */
+function renderAjustesMisan() {
+  const el = $('#tab-misan-ajustes'); if (!el) return;
+  const c = getConn(); const hard = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+  const st = typeof estadoCopias === 'function' ? estadoCopias() : {}, diasCopia = st.ultima ? diasEntre(st.ultima.slice(0, 10), todayISO()) : null;
+  const fid = typeof lockCfg === 'function' ? lockCfg() : null;
+  const inst = typeof esInstalada === 'function' && esInstalada(), avOn = typeof avisosActivos === 'function' && avisosActivos();
+  const apps = APPS.map(a => `<button class="aj-app" ${a.ajustes ? `data-action="tab" data-tab="${a.ajustes}"` : 'disabled'} style="--c1:${a.c1};--c2:${a.c2}">
+      <span class="aj-app-ic">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}</span><span><b>${esc(a.n)}</b><small>${a.ajustes ? 'Sus ajustes' : 'Sin ajustes todavía'}</small></span>${a.ajustes ? '<span class="iv-pd-ch" aria-hidden="true">›</span>' : ''}</button>`).join('');
+  el.innerHTML = `
+    <div class="aj-cab"><span class="aj-cab-ic">M</span><div><h2>Ajustes de MISAN</h2><p class="small muted">Comunes a toda la familia y a todas las aplicaciones</p></div></div>
+    ${renderSesionCard()}
+    <div class="aj-gt">Ajustes de cada aplicación</div><div class="aj-apps">${apps}</div>
     ${ajGrupo('Este dispositivo', [
       ajSec('app', 'download', '#475569', 'App y avisos', `${inst ? 'Instalada' : 'Sin instalar'} · avisos ${avOn ? 'activados' : 'desactivados'}`, renderAppCard()),
       typeof renderFaceIdCard === 'function' && ajSec('faceid', 'key', '#0f766e', `Bloqueo con ${nombreBio()}`, fid ? 'Activado' : 'Desactivado', renderFaceIdCard())
     ])}
-    ${ajGrupo('Copias y exportar', [
+    ${ajGrupo('Copias de seguridad', [
       ajSec('copias', 'cloud', '#0284c7', 'Copias de seguridad', `Última: ${st.ultima ? fmtDate(st.ultima.slice(0, 10)) : 'ninguna'} · ${st.auto !== false ? 'automática cada semana' : 'solo a mano'}`, renderCopiasCard(),
-        S.copiasError ? '!Error' : diasCopia === null || diasCopia > 14 ? 'Hace falta una' : ''),
-      ajSec('exportar', 'upload', '#7c3aed', 'Exportar para Claude', exp ? `Última exportación: ${fmtDate(exp.fecha)}` : 'Informe de vuestras finanzas para analizarlo con Claude', renderExportarCard())
+        S.copiasError ? '!Error' : diasCopia === null || diasCopia > 14 ? 'Hace falta una' : '')
     ])}
-    ${ajGrupo('Acceso y control', [
+    ${ajGrupo('Familia y acceso', [
       ajSec('accesos', 'users', '#0d9488', 'Usuarios con acceso', 'Quién puede entrar en la app', renderAccesosCard()),
       ajSec('historial', 'clock', '#64748b', 'Historial de cambios', 'Quién cambió qué y cuándo', renderHistorialCard()),
       ajSec('conexion', 'link', '#64748b', 'Conexión con Supabase', S.connected ? 'Conectado' : 'No conectado',
@@ -87,7 +107,7 @@ function renderAjustes() {
           <div class="full actions">${hard ? '' : '<button class="btn ghost" data-action="cfg-clear">Olvidar</button>'}<button class="btn primary" data-action="cfg-save-conn" ${hard ? 'disabled' : ''}>Guardar</button></div>
         </div>`, S.connected ? '' : '!Sin conexión')
     ])}
-    <div class="aj-ver small muted">FIMISAN · versión ${APP_VERSION}</div>`;
+    <div class="aj-ver small muted">MISAN · versión ${APP_VERSION}</div>`;
   el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
   cargarListaCopias();
 }
@@ -98,6 +118,7 @@ function ejemploVentana() {
 }
 
 Views.ajustes = renderAjustes;
+Views['misan-ajustes'] = renderAjustesMisan;
 
 Object.assign(Actions, {
   'cfg-save-alertas': async el => {

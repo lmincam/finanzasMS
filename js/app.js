@@ -12,7 +12,7 @@ S.ultimaSub = S.ultimaSub || {};
 function renderTabs() {
   // MISAN: el hub y cada aplicación tienen su propia cabecera; el menú de abajo es solo de Finanzas
   const app = appDe(S.tab);
-  document.body.classList.toggle('en-hub', !app);
+  document.body.classList.toggle('en-hub', S.tab === 'hub');
   for (const a of APPS) document.body.classList.toggle('app-' + a.k, app === a);
   if (app) S.ultimaApp[app.k] = S.tab;
   pintarCabecera(app); pintarBarraApp(app);
@@ -34,7 +34,7 @@ function renderTabs() {
   if (bn) bn.innerHTML = SECCIONES.slice(0, 2).map(x => btnSec(x, 'bn-item')).join('')
     + `<button class="bn-plus" data-action="plus-menu" aria-label="Añadir">${icono('plus')}</button>`
     + SECCIONES.slice(2).filter(x => x.k !== 'ajustes').map(x => btnSec(x, 'bn-item')).join('');
-  const uc = $('#user-chip'); if (uc) uc.classList.toggle('active', S.tab === 'ajustes');
+  const uc = $('#user-chip'); if (uc) uc.classList.toggle('active', S.tab === 'ajustes' || S.tab === 'misan-ajustes');
   const sub = $('#subtabs');
   // Sección de una sola pestaña (Patrimonio): sin menú; dentro de un apartado, solo «‹ Resumen» para volver
   const enApartado = sec.tabs.length < 2 && (sec.extra || []).includes(S.tab);
@@ -68,9 +68,9 @@ function render() {
   destroyCharts();
   renderTabs();
   const el = $('#tab-' + S.tab);
-  if (!S.connected && S.tab !== 'ajustes' && S.tab !== 'hub') {
+  if (!S.connected && !['ajustes', 'misan-ajustes', 'hub'].includes(S.tab)) {
     el.innerHTML = `<div class="card"><div class="empty">🔌 La aplicación aún no está conectada a Supabase.<br><br>
-      <button class="btn primary" data-action="tab" data-tab="ajustes">Ir a ⚙️ Ajustes para configurarla</button></div></div>`;
+      <button class="btn primary" data-action="tab" data-tab="misan-ajustes">Ir a ⚙️ Ajustes de MISAN para configurarla</button></div></div>`;
     return;
   }
   try { (Views[S.tab] || Views.dashboard)(); if (S.tab === 'dashboard' && typeof ajustarInicioMovil === 'function') { preajustarInicio(); ajustarInicioMovil(); requestAnimationFrame(ajustarInicioMovil); } if ((S.tab === 'dashboard' || S.tab === 'patrimonio') && typeof reajustarLuego === 'function') reajustarLuego(); if (S.tab === 'patrimonio' && typeof ajustarPatrimonioMovil === 'function') requestAnimationFrame(ajustarPatrimonioMovil); }

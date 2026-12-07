@@ -15,7 +15,8 @@
 
 const despensaOk = () => !(S.missing && S.missing.has('despensa'));
 const DSP_UBI = { nevera: ['🧊', 'Nevera'], congelador: ['❄️', 'Congelador'], despensa: ['🥫', 'Despensa'] };
-const DSP_PRONTO = 3;   // «caduca pronto»: hoy y los 3 días siguientes
+/** «Caduca pronto»: hoy y los N días siguientes (Ajustes de Alimentación; 3 si no se ha tocado). */
+const dspPronto = () => { const v = Math.round(+(((typeof ajV === 'function' && ajV('despensa_cfg')) || {}).pronto)); return v >= 1 && v <= 10 ? v : 3; };
 
 /* ---------- Caducidad aproximada por tipo de producto ----------
    [palabras (regex sobre el nombre en minúsculas y sin tildes), categoría, sitio, días desde la compra, emoji]
@@ -204,7 +205,7 @@ function estadoCaducidad(x) {
   if (d < 0) return { k: 'caducado', d, txt: d === -1 ? 'Caducó ayer' : `Caducó hace ${-d} días`, cls: 'dsp-rojo' };
   if (d === 0) return { k: 'hoy', d, txt: 'Caduca hoy', cls: 'dsp-rojo' };
   if (d === 1) return { k: 'pronto', d, txt: 'Caduca mañana', cls: 'dsp-ambar' };
-  if (d <= DSP_PRONTO) return { k: 'pronto', d, txt: `Caduca en ${d} días`, cls: 'dsp-ambar' };
+  if (d <= dspPronto()) return { k: 'pronto', d, txt: `Caduca en ${d} días`, cls: 'dsp-ambar' };
   if (d <= 7) return { k: 'semana', d, txt: `En ${d} días`, cls: '' };
   return { k: 'luego', d, txt: d > 60 ? `En ${Math.round(d / 30.4)} meses` : `En ${d} días`, cls: 'dsp-verde' };
 }
@@ -246,7 +247,7 @@ function renderDespensa() {
   if (F.ver === 'pronto') L = L.filter(x => { const e = estadoCaducidad(x); return e.k === 'hoy' || e.k === 'pronto'; });
   if (F.ver === 'caducado') L = L.filter(x => estadoCaducidad(x).k === 'caducado');
   L.sort((a, b) => String(a.caduca || '9999').localeCompare(String(b.caduca || '9999')) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
-  const grupos = [['caducado', 'Caducado: revísalo antes de tirarlo'], ['hoy', 'Hoy'], ['pronto', `Próximos ${DSP_PRONTO} días: cómelo primero`], ['semana', 'Esta semana'], ['luego', 'Más adelante'], ['sin', 'Sin fecha']];
+  const grupos = [['caducado', 'Caducado: revísalo antes de tirarlo'], ['hoy', 'Hoy'], ['pronto', `Próximos ${dspPronto()} días: cómelo primero`], ['semana', 'Esta semana'], ['luego', 'Más adelante'], ['sin', 'Sin fecha']];
   const porGrupo = k => L.filter(x => estadoCaducidad(x).k === k);
   const urg = A.filter(x => ['hoy', 'pronto'].includes(estadoCaducidad(x).k));
   const chip = (k, l, n) => `<button class="${F.ver === k ? 'active' : ''}" data-action="dsp-ver" data-v="${k}">${l}${n ? ` <span class="dsp-n">${n}</span>` : ''}</button>`;
@@ -259,11 +260,11 @@ function renderDespensa() {
       <div class="btn-row"><button class="btn primary" data-action="dsp-scan">📷 Escanear ticket</button><button class="btn" data-action="dsp-new">+ A mano</button></div></div>
     <div class="iv-stats dsp-stats">
       <div><span>En casa</span><b>${R.n}</b><small>${R.valor > 0 ? `${fmtEUR(R.valor, 0)} en comida` : 'productos'}</small></div>
-      <div class="${R.pronto ? 'dsp-s-amb' : ''}"><span>Caduca pronto</span><b>${R.pronto}</b><small>hoy y próximos ${DSP_PRONTO} días</small></div>
+      <div class="${R.pronto ? 'dsp-s-amb' : ''}"><span>Caduca pronto</span><b>${R.pronto}</b><small>hoy y próximos ${dspPronto()} días</small></div>
       <div class="${R.caducados ? 'dsp-s-roj' : ''}"><span>Caducado</span><b>${R.caducados}</b><small>${R.caducados ? 'revisa si sigue bien' : 'nada pasado'}</small></div>
       <div><span>Tirado en ${MESES[+hoyYM.slice(5) - 1]}</span><b class="${M.tirado > 0 ? 'neg' : 'pos'}">${fmtEUR(M.tirado, 2)}</b><small>${M.nTir ? `${M.nTir} producto${M.nTir === 1 ? '' : 's'}` : 'nada tirado'}${Mprev.tirado > 0 ? ` · ${fmtEUR(Mprev.tirado, 0)} el mes pasado` : ''}</small></div>
     </div>
-    ${urg.length ? `<div class="card dsp-urg"><div class="card-head"><h3>⏰ Cómelo primero</h3><span class="sub">${urg.length} producto${urg.length === 1 ? '' : 's'} caduca${urg.length === 1 ? '' : 'n'} en ${DSP_PRONTO} días o menos</span></div>
+    ${urg.length ? `<div class="card dsp-urg"><div class="card-head"><h3>⏰ Cómelo primero</h3><span class="sub">${urg.length} producto${urg.length === 1 ? '' : 's'} caduca${urg.length === 1 ? '' : 'n'} en ${dspPronto()} días o menos</span></div>
       <div class="dsp-urg-l">${urg.slice(0, 8).map(x => `<span>${estimarProducto(x.nombre).emoji} ${esc(x.nombre)} <small>${estadoCaducidad(x).txt.replace('Caduca ', '')}</small></span>`).join('')}</div>
       <div class="btn-row" style="margin-top:10px"><button class="btn sm primary" data-action="dsp-recetas">🍳 ¿Qué cocino con esto?</button></div></div>` : ''}
     <div class="dsp-filtros">

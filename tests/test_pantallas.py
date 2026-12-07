@@ -93,7 +93,7 @@ def test_modo_oscuro(abrir):
     assert a.ev("document.documentElement.dataset.theme") == 'dark'
     fondo = a.ev("getComputedStyle(document.querySelector('.card')).backgroundColor")
     assert fondo != 'rgb(255, 255, 255)', 'Las tarjetas deben oscurecerse'
-    a.ir('ajustes')
+    a.ir('misan-ajustes')
     a.page.click('[data-action="tema"][data-v="light"]'); a.page.wait_for_timeout(150)
     assert a.ev("document.documentElement.dataset.theme") == 'light'
     assert a.ev("getComputedStyle(document.querySelector('.card')).backgroundColor") == 'rgb(255, 255, 255)'

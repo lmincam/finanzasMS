@@ -78,6 +78,7 @@ CHANGELOG.md          Qué cambia en cada versión
 - `js/misan.js`: el hub (`Views.hub`), la cabecera de cada aplicación y las aplicaciones aún vacías.
 - `APPS` (en `estado.js`): cada aplicación con su nombre, colores, icono y pestañas. Las pestañas que no son de ninguna app son de Finanzas.
 - Para añadir una aplicación: su entrada en `APPS`, sus pestañas en `TABS`, sus `<section id="tab-…">` en `index.html` y su `Views.<pestaña>`.
+- Ajustes: los comunes están en «Ajustes de MISAN» (`misan-ajustes`); cada app tiene los suyos (`ajustes` en Finanzas, `ali-ajustes` en Alimentación), indicados en `APPS[].ajustes`.
 - Fuera de Finanzas no salen el menú de abajo, el «+» ni el menú lateral: la navegación de Finanzas sigue siendo la de siempre.
 
 ## Cómo está pensada para crecer

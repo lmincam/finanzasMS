@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 6.1.0 — 07/12/2026 · Animaciones y ajustes por aplicación
+- **Entrar en una app tiene animación:** la tarjeta del hub se expande hasta llenar la pantalla con los colores de la app, aparece su icono con su nombre y la app entra en cascada. Al volver al hub, la app se aleja y el hub entra de nuevo. Si el móvil tiene activado «Reducir movimiento», se entra sin animación.
+- **Ajustes de MISAN**, separados de los de Finanzas: perfil y tema, ajustes de cada aplicación, app y avisos, bloqueo con huella o cara, copias de seguridad, usuarios con acceso, historial de cambios y conexión con Supabase.
+- **Ajustes de Finanzas:** solo lo suyo (banco, atajo del iPhone, revisar datos, meses cerrados, mes de nómina, alertas y exportar para Claude), con un acceso a los de MISAN.
+- **Ajustes de Alimentación** (pestaña «Ajustes» dentro de la app): con cuántos días de antelación avisar de lo que caduca (para toda la familia) y la lectura de tickets con IA.
+- El círculo del usuario abre los ajustes de la app en la que estás; en el hub, los de MISAN.
+
 ## 6.0.0 — 07/12/2026 · MISAN
 - **MISAN, la app de la familia.** Al abrir la app (también desde el icono del móvil) sale primero el hub de MISAN, y desde ahí se entra a cada aplicación. Mismo inicio de sesión, mismos datos de Supabase y mismos ajustes para todas.
 - **Hub:** saludo con la fecha, una frase con lo que toca mirar hoy, accesos rápidos (apuntar gasto, escanear ticket, buscar), una tarjeta por aplicación con sus datos al día y «Lo próximo»: lo que caduca en el frigorífico y los vencimientos de las próximas dos semanas, juntos y por fecha. Funciona en modo claro, oscuro y con los números ocultos.
