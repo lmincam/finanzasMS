@@ -32,22 +32,28 @@ const PASILLOS = [
   ['bodega', 'Bodega', '🍷', /vino|cerveza|cava|sidra|vermut|licor|ginebra|whisky|\bron\b|tinto|rioja|ribera|sangria|tinto de verano/],
   ['bebe', 'Bebé', '🍼', /panal|toallitas|potito|papilla|tarrito|leche infantil|leche de continuacion|leche de crecimiento|biberon|chupete|crema del panal|bebe/],
   ['higiene', 'Higiene y perfumería', '🧴', /gel|champu|acondicionador|desodorante|pasta de dientes|dentifrico|cepillo|colutorio|crema|maquillaje|colonia|perfume|compresa|tampon|salvaslip|cuchilla|maquinilla|algodon|bastoncillo|papel higienico|panuelo|clinex|tirita|protector solar|jabon de manos/],
-  ['limpieza', 'Limpieza y hogar', '🧽', /detergente|suavizante|lejia|friegasuelos|lavavajillas|fregona|bayeta|estropajo|papel (de )?cocina|servilleta|bolsa (de )?basura|bolsas|limpiador|limpiacristales|ambientador|insecticida|pilas|bombilla|papel aluminio|papel film|papel horno|vela|cerillas|mechero/],
+  ['limpieza', 'Limpieza y hogar', '🧽', /detergente|suavizante|lejia|friegasuelos|sal (para |de )?lavavajillas|pastillas (de |para )?lavavajillas|lavavajillas|abrillantador|quitagrasas|desatascador|lavadora|quitamanchas|fregasuelos|vinagre de limpieza|fregona|bayeta|estropajo|papel (de )?cocina|servilleta|bolsa (de )?basura|bolsas|limpiador|limpiacristales|ambientador|insecticida|pilas|bombilla|papel aluminio|papel film|papel horno|vela|cerillas|mechero/],
   ['mascotas', 'Mascotas', '🐾', /pienso|comida (de )?(perro|gato)|arena (de )?gato|snack (para )?(perro|gato)/],
-  ['congelados', 'Congelados', '🧊', /congelad|ultracongel|helado|hielo|polo |pizza congel|guisantes congel|verdura congel|croquetas congel|varitas|empanadillas congel|sorbete|lasana congel/],
+  ['congelados', 'Congelados', '🧊', /congelad|ultracongel|helados? de [a-z]+|helado|hielo|polo |pizza congel|guisantes congel|verdura congel|croquetas congel|varitas|empanadillas congel|sorbete|lasana congel/],
   ['otros', 'Otros', '🛒', /$^/]
 ];
 const PAS = Object.fromEntries(PASILLOS.map(p => [p[0], p]));
 const compraOk = () => !(S.missing && S.missing.has('compra'));
 const ordenPasillos = () => { const o = (typeof ajV === 'function' && ajV('compra_orden')) || null; const base = PASILLOS.map(p => p[0]); return Array.isArray(o) ? [...o.filter(k => PAS[k]), ...base.filter(k => !o.includes(k))] : base; };
 const aprendido = () => (typeof ajV === 'function' && ajV('compra_aprendido')) || {};
+const PRIORIDAD_PAS = ['congelados', 'bebe', 'prepa', 'conservas', 'lacteos', 'charcu', 'pescado', 'carne', 'horno', 'fruta', 'limpieza', 'higiene', 'mascotas', 'aceite', 'pasta', 'desayuno', 'dulces', 'bebidas', 'bodega'];
+const PAS_G = Object.fromEntries(PRIORIDAD_PAS.map(k => [k, new RegExp(PAS[k][3].source, 'g')]));
 /** Sección de un producto: la que aprendió la app o la que dicen sus palabras. */
 function pasilloDe(nombre) {
   const n = dspNorm(nombre); if (!n) return 'otros';
   const ap = aprendido(); if (ap[n]) return ap[n];
-  // las palabras más concretas primero: «tomate frito» es conserva, «leche fresca» lácteos, «pizza congelada» congelados
-  for (const k of ['congelados', 'bebe', 'prepa', 'conservas', 'lacteos', 'charcu', 'pescado', 'carne', 'horno', 'fruta', 'aceite', 'pasta', 'desayuno', 'dulces', 'bebidas', 'bodega', 'higiene', 'limpieza', 'mascotas'])
-    if (PAS[k][3].test(' ' + n + ' ')) return k;
+  // Gana la palabra más larga (la más concreta): en «sal lavavajillas» pesa más «lavavajillas» que «sal»;
+  // a igualdad, decide este orden («tomate frito» es conserva, «leche fresca» lácteos, «pizza congelada» congelados)
+  const txt = ' ' + n + ' '; let mejor = null, largo = 0;
+  for (const k of PRIORIDAD_PAS) {
+    for (const m of txt.matchAll(PAS_G[k])) if (m[0].length > largo) { largo = m[0].length; mejor = k; }
+  }
+  if (mejor) return mejor;
   return 'otros';
 }
 /** «2 leche», «leche x2», «3 kg naranjas» → { nombre, cantidad } */
@@ -91,7 +97,7 @@ Views.compra = () => {
   const el = $('#tab-compra'); if (!el) return;
   if (!compraOk()) { el.innerHTML = `<div class="section-head"><div><h2>🛒 Compra</h2></div></div><div class="banner amber">Para usar la lista de la compra, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 18) y recarga.</div>`; return; }
   const act = compraActivos(), hechos = (S.compra || []).filter(x => x.hecho), orden = ordenPasillos();
-  const grupos = orden.map(k => [k, act.filter(x => (x.seccion || pasilloDe(x.nombre)) === k).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))]).filter(([, l]) => l.length);
+  const grupos = orden.map(k => [k, act.filter(x => pasilloDe(x.nombre) === k).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))]).filter(([, l]) => l.length);
   const sug = sugerenciasCompra();
   const faltaMenu = typeof faltanParaMenu === 'function' ? faltanParaMenu().filter(n => !act.some(x => dspNorm(x.nombre) === dspNorm(n))) : [];
   el.innerHTML = `${tarjetaPrecioCompra(act, hechos)}<div class="section-head"><div><h2>🛒 Compra</h2><div class="sub">${act.length ? `${act.length} por comprar · ordenado por pasillos del Mercadona` : 'Ordenada por pasillos del Mercadona'}</div></div>
@@ -143,7 +149,7 @@ Object.assign(Actions, {
     const r = await withSaving(null, async () => { for (const id of ids) await DB.remove('compra', id); await reloadTable('compra'); }, 'Lista limpia ✓'); if (r !== FAIL) render(); },
   'cp-edit': el => {
     const x = (S.compra || []).find(c => c.id === el.dataset.id); if (!x) return;
-    const sec = x.seccion || pasilloDe(x.nombre);
+    const sec = pasilloDe(x.nombre);   // lo aprendido manda; si no, se recalcula (así las mejoras del clasificador llegan también a lo ya apuntado)
     const m = modal(`<h3>${esc(x.nombre)}</h3>
       <div class="form-grid"><div class="full"><label for="cpe-n">Producto</label><input id="cpe-n" value="${esc(x.nombre)}"></div>
         <div class="full"><label for="cpe-c">Cantidad</label><input id="cpe-c" value="${esc(x.cantidad || '')}" placeholder="2, 1 kg, 6 latas…"></div>
