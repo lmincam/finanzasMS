@@ -71,7 +71,7 @@ def test_navegacion_movil(movil):
     a.page.click('#bottomnav [data-action="sec"][data-sec="patrimonio"]'); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'patrimonio'               # el botón Patrimonio vuelve al Resumen
     a.page.click('#bottomnav [data-action="sec"][data-sec="inicio"]'); a.page.wait_for_timeout(200)
-    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Análisis', 'Cierre de mes']
+    assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Resumen', 'Análisis', 'Cierre de mes', 'Frigorífico']
     a.page.click('#bottomnav [data-action="sec"][data-sec="movimientos"]'); a.page.wait_for_timeout(200)
     assert [x.strip() for x in a.page.locator('#subtabs button').all_inner_texts()] == ['Movimientos', 'Presupuestos', 'Te deben']
     a.page.click('#bottomnav [data-action="sec"][data-sec="planificar"]'); a.page.wait_for_timeout(200)
@@ -79,7 +79,7 @@ def test_navegacion_movil(movil):
     assert 'Futuro' in a.texto('#bottomnav')
     # Menú «+» y buscador «Ir a…»
     a.page.click('#bottomnav .bn-plus'); a.page.wait_for_timeout(150)
-    assert a.page.locator('.mm-it').count() == 9
+    assert a.page.locator('.mm-it').count() == 10
     a.page.click('.modal-x'); a.page.wait_for_timeout(100)
     a.ev("Actions['ir-a']()"); a.page.wait_for_timeout(100)
     a.page.fill('#ira-q', 'anualidades'); a.page.wait_for_timeout(100)

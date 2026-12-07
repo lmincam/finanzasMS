@@ -11,7 +11,7 @@ const S = {
   cuentas: [], categorias: [], movimientos: [], inmuebles: [], vehiculos: [], deudas: [], snapshots: [],
   valoraciones: [], tablaValoraciones: true,
   // Tablas de la migración v4 (opcionales: si faltan, la app sigue funcionando y avisa)
-  seguros: [], amortizaciones: [], amortizaciones_plan: [], aportaciones_periodicas: [], posiciones: [], precios_m2: [], reglas_categoria: [], patrimonio_mensual: [], partidas_previstas: [], metas: [], precios: [], prevH: 6, prevMetas: true,
+  despensa: [], seguros: [], amortizaciones: [], amortizaciones_plan: [], aportaciones_periodicas: [], posiciones: [], precios_m2: [], reglas_categoria: [], patrimonio_mensual: [], partidas_previstas: [], metas: [], precios: [], prevH: 6, prevMetas: true,
   missing: new Set(), v4: true,
   deudaSel: null, invSel: null, deudaVista: { modo: 'plazo', anual: false, conPlan: true },
   ajustes: { nomina_dias: 5, nomina_umbral: 300, extra_umbral: 300, fondo_meses: 6 },
@@ -33,7 +33,7 @@ const TIPO_ACTIVO = { fondo: 'Fondo de inversión', etf: 'ETF', accion: 'Acción
 const CLASE_ACTIVO = { renta_variable: 'Renta variable', renta_fija: 'Renta fija', monetario: 'Monetario', liquidez: 'Liquidez', inmobiliario: 'Inmobiliario', materias_primas: 'Materias primas / oro', cripto: 'Cripto', otro: 'Otro' };
 const PALETTE = ['#1e3a8a', '#0891b2', '#16a34a', '#ca8a04', '#dc2626', '#7c3aed', '#db2777', '#ea580c', '#0d9488', '#64748b'];
 const TABS = [
-  ['dashboard', 'Resumen'], ['calendario', 'Calendario'], ['cierre', 'Cierre de mes'], ['cuentas', 'Movimientos'], ['pendientes', 'Te deben'], ['simuladores', 'Calculadoras'], ['planificacion', 'Metas y previsión'], ['patrimonio', 'Resumen'],
+  ['dashboard', 'Resumen'], ['calendario', 'Calendario'], ['cierre', 'Cierre de mes'], ['despensa', 'Frigorífico'], ['cuentas', 'Movimientos'], ['pendientes', 'Te deben'], ['simuladores', 'Calculadoras'], ['planificacion', 'Metas y previsión'], ['patrimonio', 'Resumen'],
   ['inversiones', 'Inversiones'], ['inmuebles', 'Inmuebles'], ['vehiculos', 'Vehículos'], ['pertenencias', 'Pertenencias'], ['prestados', 'Os deben'], ['notas', 'Notas'], ['deudas', 'Deudas'], ['seguros', 'Seguros'], ['vencimientos', 'Vencimientos'], ['analisis', 'Análisis'],
   ['futuro', 'Proyección'], ['renta', 'Renta'], ['auditoria', 'Evolución'],
   ['categorias', 'Presupuestos'], ['ajustes', 'Ajustes']
@@ -41,7 +41,7 @@ const TABS = [
 /** Navegación en 5 secciones (barra inferior en el móvil, superior en el ordenador). Cada sección agrupa pestañas. */
 const SECCIONES = [
   // Cada sección responde a UNA pregunta; dentro, sus pestañas siempre visibles
-  { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'analisis', 'cierre'], extra: ['calendario'] },
+  { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'analisis', 'cierre', 'despensa'], extra: ['calendario'] },
   { k: 'movimientos', l: 'Movimientos', i: 'arrows', q: '¿Qué ha pasado?', tabs: ['cuentas', 'categorias', 'pendientes'] },
   // Patrimonio: el Resumen enseña todo y cada fila abre su apartado, así que en el móvil sus pestañas no van en el menú de arriba (en el menú lateral del ordenador, sí)
   { k: 'patrimonio', l: 'Patrimonio', i: 'wallet', q: '¿Qué tenemos?', tabs: ['patrimonio'], extra: ['inversiones', 'inmuebles', 'vehiculos', 'deudas', 'seguros', 'pertenencias', 'prestados', 'auditoria'] },

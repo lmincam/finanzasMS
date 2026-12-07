@@ -44,6 +44,7 @@ js/
   inflacion.js        Análisis › Mi inflación (vuestro IPC frente al del INE)
   deudas.js           Pestaña Deudas (vista general + detalle, simulador, amortizaciones)
   pertenencias.js     Inventario de cada vivienda (no suma al neto) y comprobación del seguro de hogar
+  despensa.js         Inicio › Frigorífico: tickets del súper, caducidades y comida tirada
   seguros.js          Pestaña Seguros
   auditoria.js        Pestaña Auditoría trimestral
   categorias.js       Pestaña Categorías y presupuestos

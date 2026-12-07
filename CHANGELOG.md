@@ -1,5 +1,17 @@
 # Historial de versiones
 
+## 5.75.0 — 07/12/2026
+- **Nuevo: Mi frigorífico** (Inicio › Frigorífico). Lo que tenéis en la nevera, el congelador y la despensa, y cuándo caduca, para no tirar comida.
+  - **Escanear ticket** (botón de la pestaña o menú «+»): con el **ticket digital en PDF** de Mercadona se lee solo (también los productos a peso); también vale una **foto** del ticket de papel (se lee en el propio móvil) o **pegar el texto**. Antes de guardar se revisa la lista: nombre, cantidad, dónde va y fecha.
+  - **Caducidad aproximada** según el tipo de producto y dónde se guarda (pollo 2 días, yogur 3 semanas, huevos 4 semanas, congelado 3-6 meses…). Lo que no es comida (bolsas, limpieza, higiene) sale desmarcado.
+  - **Filtros**: caduca pronto (hoy y 3 días), caducado, por sitio y buscador. Arriba, «Cómelo primero» con lo urgente y el botón «¿Qué cocino con esto?».
+  - Por producto: **✓ gastado**, **🗑 tirado** (queda apuntado lo que valía), −1, congelar (alarga la fecha), «aguanta 2 días más», editar y borrar.
+  - **Comida tirada en €**: este mes, el anterior, los últimos 6 meses y lo que más tiráis.
+  - Cada ticket se **vincula con su gasto del banco** (mismo importe, ±4 días) y avisa si se mete dos veces el mismo ticket.
+  - **Lectura con IA (opcional)**: con una clave de la API de Claude guardada solo en este dispositivo, el ticket lo lee Claude (cualquier súper, nombres claros, mejores fechas) y «¿Qué cocino?» da recetas en la app. Sin clave, la pregunta se copia para pegarla en Claude.
+  - En Inicio, tarjeta «Frigorífico» con lo que caduca pronto y lo tirado este mes.
+- **Base de datos:** tabla nueva `despensa` (bloque 17). Ejecuta entero `sql/esquema_completo.sql` en Supabase antes de usarla.
+
 ## 5.74.4 — 06/12/2026
 - Inicio: con 2, 3 o 6 meses elegidos, el selector ya no se sale del recuadro. El periodo va en grande («Oct 26 – Nov 26 · 2 meses») y debajo solo las fechas de nómina; si aun así no cabe, se corta con «…». En el ordenador ya no sale el periodo repetido al lado.
 

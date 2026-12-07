@@ -1002,13 +1002,50 @@ notify pgrst, 'reload schema';
 
 
 -- #####################################################################
+--  BLOQUE 17 · Mi frigorífico: lo que hay en casa y cuándo caduca (v5.75.0)
+-- #####################################################################
+-- Productos de la nevera, el congelador y la despensa (desde el ticket del súper o a mano).
+-- estado: activo (en casa) · consumido (aprovechado) · tirado (con su valor en valor_tirado).
+-- movimiento_id: el gasto del banco de esa compra (sin clave ajena: si se borra el gasto, el producto sigue).
+create table if not exists public.despensa (
+  id                uuid primary key default gen_random_uuid(),
+  nombre            text not null,
+  original          text,                        -- texto tal cual viene en el ticket
+  cantidad          numeric(10,2) default 1,     -- lo que queda
+  cantidad_inicial  numeric(10,2) default 1,     -- lo que se compró (para el precio por unidad)
+  ubicacion         text default 'nevera',       -- nevera · congelador · despensa
+  categoria         text,
+  caduca            date,
+  caduca_estimada   boolean default true,        -- true: fecha aproximada según el tipo de producto
+  fecha_compra      date,
+  precio            numeric(10,2),               -- importe de la línea del ticket
+  tienda            text,
+  ticket            text,                        -- tienda|fecha|total: avisa si se mete dos veces el mismo
+  movimiento_id     uuid,
+  estado            text default 'activo',
+  fecha_fin         date,
+  valor_tirado      numeric(10,2),
+  autor             text,
+  created_at        timestamptz default now()
+);
+create index if not exists despensa_estado_idx on public.despensa(estado, caduca);
+alter table public.despensa enable row level security;
+drop policy if exists acceso_personal on public.despensa;
+create policy acceso_personal on public.despensa for all to authenticated
+  using (public.es_permitido()) with check (public.es_permitido());
+revoke all on public.despensa from anon;
+grant select, insert, update, delete on public.despensa to authenticated;
+notify pgrst, 'reload schema';
+
+
+-- #####################################################################
 --  COMPROBACIÓN FINAL (solo lectura)
 -- #####################################################################
 select 'Tabla ' || t as elemento,
        case when to_regclass('public.' || t) is not null then '✅ OK' else '❌ FALTA' end as estado
 from unnest(array['cuentas','categorias','movimientos','inmuebles','vehiculos','deudas','snapshots','ajustes',
                   'valoraciones','precios_m2','amortizaciones','amortizaciones_plan','aportaciones_periodicas',
-                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas','banco_cuentas','banco_mov']) as t
+                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas','despensa','banco_cuentas','banco_mov']) as t
 union all
 select 'Columna ' || tb || '.' || col,
        case when exists (select 1 from information_schema.columns
