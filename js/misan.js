@@ -204,38 +204,42 @@ Views.hub = () => {
 };
 Actions['av-todo'] = () => { S.avTodo = !S.avTodo; render(); };
 
-/* ---------- «Tu semana»: avisos y agenda en una sola línea de tiempo ----------
-   Lo pendiente arriba; después Hoy, Mañana, el resto de la semana y «Más adelante».
-   Filtro: Todo · Avisos · Agenda (por defecto, el que elija cada persona en Mi inicio). */
+/* ---------- «Esta semana»: tira de 7 días (como el Calendario del iPhone) ----------
+   Arriba, lo pendiente (vencido o caducado) en una franja. Debajo, los 7 días desde hoy con
+   puntos: azul = eventos de la agenda, rojo/ámbar = avisos. En el móvil se toca un día y sale
+   su lista; en el ordenador se ven los 7 días a la vez, como columnas. */
 function semanaHub(AV, D) {
-  const AG = eventosFamilia(), hoy = todayISO();
-  const f = S.semF || (typeof miPerfil === 'function' && ['avisos', 'agenda'].includes(miPerfil().primero) ? miPerfil().primero : 'todo');
-  const evs = (AG ? AG.ev : []).map(e => ({ tipo: 'ev', d: Math.max(0, diasHasta(e.ini.slice(0, 10))), e }));
-  const avs = AV.map(x => ({ tipo: 'av', d: x.d, x }));
-  let L = f === 'avisos' ? avs : f === 'agenda' ? evs : [...avs, ...evs];
-  const grupo = d => d < 0 ? 0 : d === 0 ? 1 : d === 1 ? 2 : d <= 6 ? 3 + d : 20;
-  const nombreG = (g, d) => g === 0 ? 'Pendiente' : g === 1 ? 'Hoy' : g === 2 ? 'Mañana' : g === 20 ? 'Más adelante' : (() => { const t = new Date(hoy + 'T12:00:00'); t.setDate(t.getDate() + d); return t.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }); })();
+  const AG = eventosFamilia(), hoy = todayISO(), sel = Math.min(6, Math.max(0, S.semDia || 0));
+  const dias = Array.from({ length: 7 }, (_, i) => { const iso = addDiasDsp(hoy, i), t = new Date(iso + 'T12:00:00');
+    const ev = (AG ? AG.ev : []).filter(e => e.ini.slice(0, 10) <= iso && (e.fin || e.ini).slice(0, 10) >= iso).sort((x, y) => (x.todo ? '' : x.ini).localeCompare(y.todo ? '' : y.ini));
+    const av = AV.filter(x => (i === 0 ? x.d === 0 : x.d === i));
+    return { i, iso, t, ev, av }; });
+  const pend = AV.filter(x => x.d < 0), luego = AV.filter(x => x.d > 6).length + (AG ? AG.ev.filter(e => e.ini.slice(0, 10) > dias[6].iso).length : 0);
   const peso = { rojo: 0, ambar: 1, info: 2 };
-  L.sort((a, b) => grupo(a.d) - grupo(b.d) || (a.tipo === 'av' ? 0 : 1) - (b.tipo === 'av' ? 0 : 1) || (a.tipo === 'av' ? peso[a.x.nivel] - peso[b.x.nivel] || a.d - b.d : a.e.ini.localeCompare(b.e.ini)));
-  const total = L.length, max = S.avTodo ? 999 : 8, vis = L.slice(0, max);
-  let html = '', gAnt = null;
-  for (const it of vis) {
-    const g = grupo(it.d);
-    if (g !== gAnt) { gAnt = g;
-      const fd = (() => { const t = new Date(hoy + 'T12:00:00'); t.setDate(t.getDate() + Math.max(0, it.d)); return t; })();
-      const cls = g === 0 ? 'pend' : g === 1 ? 'hoy' : g === 2 ? 'man' : g === 20 ? 'luego' : 'dia';
-      const tit = g === 0 ? 'Pendiente' : g === 1 ? 'Hoy' : g === 2 ? 'Mañana' : g === 20 ? 'Más adelante' : fd.toLocaleDateString('es-ES', { weekday: 'long' });
-      const sub = g === 0 ? 'vencido o caducado' : g === 20 ? '' : fd.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
-      html += `<div class="sm-g ${cls}">${g === 0 ? '<span class="sm-gd">!</span>' : g === 20 ? '<span class="sm-gd">…</span>' : `<span class="sm-gd"><small>${fd.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small>${fd.getDate()}</span>`}<b>${esc(tit)}</b><small>${esc(sub)}</small></div>`; }
-    html += it.tipo === 'av' ? filaAviso(it.x) : filaEventoT(it.e);
-  }
-  const nA = avs.length, nE = evs.length;
-  const chip = (k, l, n) => `<button class="${f === k ? 'on' : ''}" data-action="sem-f" data-f="${k}">${l}${n ? ` <span>${n}</span>` : ''}</button>`;
-  return `<section class="hb-sem"><div class="sm-h"><h3>Tu semana</h3><div class="sm-f">${chip('todo', 'Todo', 0)}${chip('avisos', '🔔 Avisos', nA)}${chip('agenda', '📅 Agenda', nE)}</div></div>
-    ${total ? `<div class="sm-l">${html}</div>${total > 8 ? `<button class="hb-more" data-action="av-todo">${S.avTodo ? 'Ver menos' : `Ver todo (${total})`}</button>` : ''}`
-      : `<div class="hb-ok">${icono('check')}<span>${f === 'agenda' ? (AG ? 'Nada en la agenda.' : 'Conecta el calendario de Google para ver aquí la agenda. <button class="link-btn" data-action="ag-ayuda">Cómo</button>') : D.conDatos ? 'Nada que atender. Todo en orden.' : 'Aquí saldrán avisos y agenda.'}</span></div>`}
-    ${AG && AG.actualizado ? `<div class="sm-pie">Agenda actualizada ${(() => { const m = Math.round((Date.now() - Date.parse(AG.actualizado)) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; })()}</div>` : ''}</section>`;
+  const dot = d => `${d.av.some(x => x.nivel === 'rojo') ? '<i class="r"></i>' : d.av.some(x => x.nivel === 'ambar') ? '<i class="a"></i>' : d.av.length ? '<i class="g"></i>' : ''}${d.ev.slice(0, 3).map(() => '<i class="e"></i>').join('')}`;
+  const nomDia = d => d.i === 0 ? 'Hoy' : d.i === 1 ? 'Mañana' : d.t.toLocaleDateString('es-ES', { weekday: 'long' });
+  const filas = d => { const L = [...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoW), ...d.ev.map(filaEventoW)];
+    return L.length ? L.join('') : '<div class="wk-nada">Nada este día</div>'; };
+  return `<section class="hb-wk">
+    <div class="wk-h"><h3>Esta semana</h3><span>${dias[0].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${dias[6].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span></div>
+    ${pend.length ? `<button class="wk-pend" data-action="wk-pend"><span class="wk-pi">!</span><span class="wk-pt"><b>${pend.length} pendiente${pend.length === 1 ? '' : 's'}</b><small>${esc(pend.slice(0, 3).map(x => x.t).join(' · '))}</small></span><span class="wk-pc">${S.wkPend ? '⌃' : '›'}</span></button>
+      ${S.wkPend ? `<div class="wk-pl">${pend.map(filaAvisoW).join('')}</div>` : ''}` : ''}
+    <div class="wk-strip">${dias.map(d => `<button class="wk-d ${d.i === sel ? 'on' : ''} ${d.i === 0 ? 'hoy' : ''}" data-action="wk-dia" data-i="${d.i}">
+      <small>${d.i === 0 ? 'Hoy' : d.t.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${d.t.getDate()}</b><span class="wk-dots">${dot(d)}</span></button>`).join('')}</div>
+    <div class="wk-dia"><div class="wk-dt">${esc(nomDia(dias[sel]))}<small>${dias[sel].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>${filas(dias[sel])}</div>
+    <div class="wk-cols">${dias.map(d => `<div class="wk-col ${d.i === 0 ? 'hoy' : ''}"><div class="wk-ch"><small>${esc(nomDia(d))}</small><b>${d.t.getDate()}</b></div>${filas(d)}</div>`).join('')}</div>
+    ${luego ? `<div class="wk-luego">Y ${luego} cosa${luego === 1 ? '' : 's'} más adelante · <button class="link-btn" data-action="ir-a">buscar</button></div>` : ''}
+    ${!AG ? `<div class="wk-luego">Agenda sin conectar · <button class="link-btn" data-action="ag-ayuda">cómo se hace</button></div>` : ''}
+  </section>`;
 }
+function filaAvisoW(x) {
+  const a = appPorClave(x.app) || { c1: '#94a3b8', c2: '#475569', n: '' };
+  return `<button class="wk-it av ${x.nivel}" data-action="tab" data-tab="${x.tab}" style="--c1:${a.c1};--c2:${a.c2}"><span class="wk-ic">${icono(x.ic)}</span><span class="wk-tx"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></button>`;
+}
+function filaEventoW(e) {
+  return `<div class="wk-it ev"><span class="wk-hr ${e.todo ? 'td' : ''}">${e.todo ? 'Todo el día' : e.ini.slice(11, 16)}</span><span class="wk-tx"><b>${esc(e.t)}</b><small>${e.todo ? '' : e.fin ? 'hasta las ' + e.fin.slice(11, 16) : ''}${e.lugar ? `${e.todo ? '' : ' · '}${esc(e.lugar)}` : ''}</small></span></div>`;
+}
+Object.assign(Actions, { 'wk-dia': el => { S.semDia = +el.dataset.i; render(); }, 'wk-pend': () => { S.wkPend = !S.wkPend; render(); } });
 /** Evento de la agenda como fila de la línea de tiempo (misma forma que un aviso). */
 function filaEventoT(e) {
   const hora = e.todo ? (e.fin && e.fin !== e.ini.slice(0, 10) ? `hasta el ${+e.fin.slice(8, 10)}` : 'Todo el día') : e.ini.slice(11, 16) + (e.fin ? '–' + e.fin.slice(11, 16) : '');

@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.15.0 — 07/12/2026 · «Esta semana» rediseñada
+- **Nuevo diseño de la semana en el hub**, como el Calendario del iPhone: arriba, una franja roja con lo pendiente (vencido o caducado), que se despliega al tocarla; debajo, una tira con los 7 días y puntos de colores (azul = eventos, rojo/ámbar = avisos).
+- **En el móvil** se toca un día y aparece su lista: avisos con el icono de su app y eventos con la hora en grande y una franja azul.
+- **En el ordenador** se ven los 7 días a la vez, en columnas, con Hoy resaltado.
+
 ## 6.14.0 — 07/12/2026 · Días bien visibles en «Tu semana»
 - Cada día de «Tu semana» lleva ahora una cabecera clara: un cuadradito con el día de la semana y el número (azul marino para Hoy, azul claro para Mañana, rojo para Pendiente), el nombre en grande y la fecha al lado, separado del día anterior por una línea.
 

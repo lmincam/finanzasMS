@@ -12,7 +12,7 @@ def test_hub_y_aplicaciones(movil):
     a = movil
     a.ir('hub')
     t = a.texto('#tab-hub')
-    for app in ['Finanzas', 'Alimentación', 'Bebé', 'Casa', 'Documentos', 'Autocaravana', 'Personal', 'Avisos']:
+    for app in ['Finanzas', 'Alimentación', 'Bebé', 'Casa', 'Documentos', 'Autocaravana', 'Personal', 'Esta semana']:
         assert app in t
     assert a.page.locator('.hb-ico').count() == 7
     assert a.ev("getComputedStyle(document.querySelector('#bottomnav')).display") == 'none'   # el menú de abajo es de Finanzas
@@ -32,8 +32,8 @@ def test_hub_y_aplicaciones(movil):
 def test_hub_lo_proximo_lleva_a_su_app(app):
     a = app
     a.ir('hub')
-    a.ev('S.avTodo = true; render()')
-    a.page.locator('.av-it', has_text='Pechuga de pollo').click(); a.page.wait_for_timeout(200)
+    a.ev('S.semDia = 1; render()')   # mañana
+    a.page.locator('.wk-dia .wk-it', has_text='Pechuga de pollo').click(); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'frigo'
 
 
