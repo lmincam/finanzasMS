@@ -13,7 +13,7 @@ function informeCategorias() {
   const presTxt = c => { const pa = presAnual(c), pm = num(c.presupuesto_mensual), n = presPeriodo(c);
     return pa ? `${fmtEUR(pa, 0)}/año` : n > 1 && pm ? `${fmtEUR(pm * n, 0)} cada ${n} meses` : pm ? `${fmtEUR(pm, 0)}/mes` : ''; };
   const marcas = c => [presTxt(c), c.tipo === 'gasto' && c.gasto_fijo === true ? 'fijo' : '', c.naturaleza === 'amortizacion' ? 'capital (ahorro)' : ''].filter(Boolean).join(' · ');
-  const out = ['# Árbol de categorías · FIMISAN', '', `Exportado el ${fmtDate(todayISO())}. Solo la estructura: categorías, subcategorías y su presupuesto (sin movimientos).`, ''];
+  const out = ['# Árbol de categorías · MISAN Finanzas', '', `Exportado el ${fmtDate(todayISO())}. Solo la estructura: categorías, subcategorías y su presupuesto (sin movimientos).`, ''];
   for (const tipo of ['gasto', 'ingreso']) {
     const roots = S.categorias.filter(c => c.tipo === tipo && !c.parent_id).sort(byOrden);
     out.push(`## ${tipo === 'gasto' ? 'Gastos' : 'Ingresos'}`, '');

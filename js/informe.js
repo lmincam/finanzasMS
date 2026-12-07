@@ -56,7 +56,7 @@ function htmlInforme(months) {
   const cuotas = typeof cuotasDeMeses === 'function' ? cuotasDeMeses(months) : 0, fijos = typeof fijosDeMeses === 'function' ? fijosDeMeses(months) : 0;
   const per = nM === 1 ? 'el mes' : 'el periodo', titulo = nM === 1 ? ymLabel(months[0]) : periodLabel(months);
   const rango = `${fmtDate(rangoCiclo(months[0]).ini)} – ${cicloAbierto(months[nM - 1]) ? 'hoy' : fmtDate(rangoCiclo(months[nM - 1]).fin)}`;
-  const cab = n => `<div class="ip-h"><div><b>FIMISAN</b> · Informe financiero familiar</div><div>${titulo} · pág. ${n}/2</div></div>`;
+  const cab = n => `<div class="ip-h"><div><b>MISAN</b> · Finanzas · Informe financiero familiar</div><div>${titulo} · pág. ${n}/2</div></div>`;
   const pie = `<div class="ip-f">Generado el ${fmtDate(todayISO())} · v${APP_VERSION}${mesNominaActivo() ? ' · El mes va de una nómina a la siguiente' : ''}</div>`;
   // Veredicto en una frase
   const nivel = bal < 0 ? 'mal' : tasa !== null && tasa >= 0.15 ? 'ok' : 'medio';

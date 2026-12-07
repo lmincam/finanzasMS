@@ -133,7 +133,7 @@ function vencimientosICS() {
       'BEGIN:VALARM', 'ACTION:DISPLAY', fold(`DESCRIPTION:${esc2(v.titulo)}`), `TRIGGER:-P${Math.max(1, v.aviso || VENC_AVISO_DEF)}D`, 'END:VALARM',
       'BEGIN:VALARM', 'ACTION:DISPLAY', fold(`DESCRIPTION:${esc2(v.titulo)}`), 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT'].join('\r\n');
   });
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FIMISAN//Vencimientos//ES', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Vencimientos FIMISAN', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MISAN//Vencimientos//ES', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Vencimientos MISAN', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 const normCatV = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 40);
 

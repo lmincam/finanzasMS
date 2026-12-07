@@ -40,7 +40,7 @@ function htmlInformeAnual(y) {
   const vs = (a, b, bueno) => stA && b > 0 ? `${flecha(varPct(a, b), bueno) || 'igual'} vs ${y - 1}` : (stA ? '' : `sin datos de ${y - 1}`);
   const rangoTxt = completo && nM === 12 ? `enero – diciembre ${y}` : `${ymLabel(months[0])} – ${ymLabel(months[nM - 1])}`;
   const compTxt = mesesA.length ? `comparado con los mismos meses de ${y - 1}` : `sin datos de ${y - 1} para comparar`;
-  const cab = n => `<div class="ip-h"><div><b>FIMISAN</b> · Informe del año ${y}</div><div>pág. ${n}/3</div></div>`;
+  const cab = n => `<div class="ip-h"><div><b>MISAN</b> · Finanzas · Informe del año ${y}</div><div>pág. ${n}/3</div></div>`;
   const pie = `<div class="ip-f">Generado el ${fmtDate(todayISO())} · v${APP_VERSION}${mesNominaActivo() ? ' · Cada mes va de una nómina a la siguiente' : ''}</div>`;
   // Mes a mes
   const PM = months.map(ym => { const s = periodStats([ym]); return { ym, ing: s.ingresos, sal: s.gastosCaja, bal: s.ingresos - s.gastosCaja, ah: s.aport.ahorro + s.aport.inversion }; });

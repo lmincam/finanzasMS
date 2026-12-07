@@ -71,7 +71,7 @@ function renderAjustes() {
     ${ajGrupo('Exportar', [
       ajSec('exportar', 'upload', '#7c3aed', 'Exportar para Claude', exp ? `Última exportación: ${fmtDate(exp.fecha)}` : 'Informe de vuestras finanzas para analizarlo con Claude', renderExportarCard())
     ])}
-    <div class="aj-ver small muted">FIMISAN · versión ${APP_VERSION}</div>`;
+    <div class="aj-ver small muted">MISAN · Finanzas · versión ${APP_VERSION}</div>`;
   el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
 }
 
@@ -85,7 +85,7 @@ function renderAjustesMisan() {
   const apps = APPS.map(a => `<button class="aj-app" ${a.ajustes ? `data-action="tab" data-tab="${a.ajustes}"` : 'disabled'} style="--c1:${a.c1};--c2:${a.c2}">
       <span class="aj-app-ic">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}</span><span><b>${esc(a.n)}</b><small>${a.ajustes ? 'Sus ajustes' : 'Sin ajustes todavía'}</small></span>${a.ajustes ? '<span class="iv-pd-ch" aria-hidden="true">›</span>' : ''}</button>`).join('');
   el.innerHTML = `
-    <div class="aj-cab"><span class="aj-cab-ic">M</span><div><h2>Ajustes de MISAN</h2><p class="small muted">Comunes a toda la familia y a todas las aplicaciones</p></div></div>
+    <div class="aj-cab"><span class="aj-cab-ic"><img src="icons/icono.svg" alt="" draggable="false"></span><div><h2>Ajustes de MISAN</h2><p class="small muted">Comunes a toda la familia y a todas las aplicaciones</p></div></div>
     ${renderSesionCard()}
     <div class="aj-gt">Ajustes de cada aplicación</div><div class="aj-apps">${apps}</div>
     ${ajGrupo('Este dispositivo', [

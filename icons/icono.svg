@@ -1,17 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16294d"/><stop offset="1" stop-color="#0a1428"/></linearGradient>
-    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.38" r="0.6"><stop offset="0" stop-color="#22c55e" stop-opacity=".28"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
-  <!-- barras -->
-  <rect x="262" y="560" width="128" height="214" rx="40" fill="#ffffff" opacity=".9"/>
-  <rect x="448" y="452" width="128" height="322" rx="40" fill="#ffffff" opacity=".95"/>
-  <rect x="634" y="330" width="128" height="444" rx="40" fill="url(#gr)"/>
-  <!-- curva de crecimiento -->
-  <path d="M236 470 C 360 470, 420 380, 520 330 S 690 240, 770 196" fill="none" stroke="#4ade80" stroke-width="40" stroke-linecap="round"/>
-  <circle cx="776" cy="194" r="44" fill="#ffffff"/>
-  <circle cx="776" cy="194" r="22" fill="#22c55e"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101c3d"/><stop offset=".55" stop-color="#1b1747"/><stop offset="1" stop-color="#0b1026"/></linearGradient>
+  <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="tx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f1f5ff"/><stop offset="1" stop-color="#dbe4ff"/></linearGradient>
+  <linearGradient id="arco" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="402" y2="0"><stop offset="0" stop-color="#34d399"/><stop offset=".25" stop-color="#38bdf8"/><stop offset=".5" stop-color="#a78bfa"/><stop offset=".75" stop-color="#f472b6"/><stop offset="1" stop-color="#fbbf24"/></linearGradient>
+  <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath>
+</defs>
+<g clip-path="url(#c)">
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g filter="url(#blur)" opacity=".95">
+    <circle cx="70" cy="440" r="150" fill="#10b981"/>
+    <circle cx="460" cy="70" r="140" fill="#7c3aed"/>
+    <circle cx="470" cy="420" r="120" fill="#ec4899" opacity=".75"/>
+    <circle cx="60" cy="60" r="110" fill="#0ea5e9" opacity=".8"/>
+    <circle cx="300" cy="520" r="90" fill="#f59e0b" opacity=".55"/>
+  </g>
+  <rect width="512" height="512" fill="url(#brillo)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M94 344 V176 L172 282 L250 176 V344" stroke="url(#tx)" stroke-width="46"/>
+    <path d="M414 206 C396 166 300 160 300 220 C300 274 418 250 418 310 C418 370 318 372 292 326" stroke="url(#tx)" stroke-width="46"/>
+  </g>
+  <path d="M110 404 H402" stroke="url(#arco)" stroke-width="12" stroke-linecap="round"/>
+  <rect x="3" y="3" width="506" height="506" rx="110" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/>
+</g>
 </svg>

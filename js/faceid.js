@@ -23,7 +23,7 @@ async function activarFaceId(minutos = 1) {
   if (!(await bioDisponible())) throw new Error(`Este dispositivo no tiene ${nombreBio()} disponible para apps web.`);
   const email = (S.user && S.user.email) || 'familia';
   const cred = await navigator.credentials.create({ publicKey: {
-    rp: { name: 'FIMISAN' }, challenge: azar(32),
+    rp: { name: 'MISAN' }, challenge: azar(32),
     user: { id: azar(16), name: email, displayName: email },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
@@ -46,7 +46,7 @@ function mostrarBloqueo() {
   _bloqueada = true; document.body.classList.add('fid-on');
   let el = document.getElementById('fid-lock');
   if (!el) { el = document.createElement('div'); el.id = 'fid-lock'; document.body.appendChild(el); }
-  el.innerHTML = `<div class="fid-box"><div class="logo fid-logo">€</div><h2>FIMISAN</h2><p>Bloqueado para proteger vuestras finanzas</p>
+  el.innerHTML = `<div class="fid-box"><div class="logo fid-logo fid-ms"><img src="icons/icono.svg" alt="" draggable="false"></div><h2>MISAN</h2><p>Bloqueado para proteger los datos de la familia</p>
     <button class="btn primary fid-btn" id="fid-go">🔓 Desbloquear con ${nombreBio()}</button>
     <div class="fid-err" id="fid-err"></div>
     <button class="fid-alt" id="fid-pass">Entrar con la contraseña</button></div>`;

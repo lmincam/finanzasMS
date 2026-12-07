@@ -4,7 +4,7 @@
    ---------------------------------------------------------------------
    El hub es la primera pantalla: saludo, lo próximo que hay que atender
    y un acceso a cada aplicación de la familia (APPS, en estado.js).
-   Finanzas (FIMISAN) es una aplicación más; Alimentación lleva el
+   Finanzas es una aplicación más; Alimentación lleva el
    frigorífico; Bebé, Casa, Documentos y Personal son esqueletos.
    Todas comparten el mismo inicio de sesión, Supabase y ajustes.
    Para añadir una aplicación: su entrada en APPS, sus pestañas en TABS,
@@ -32,10 +32,10 @@ function pintarCabecera(app) {
   if (lg) {
     lg.classList.toggle('logo-misan', !app);
     lg.style.background = app ? `linear-gradient(135deg,${app.c1},${app.c2})` : '';
-    lg.innerHTML = !app ? 'M' : app.k === 'finanzas' ? '€' : icono(app.i);
+    lg.innerHTML = !app ? '<img src="icons/icono.svg" alt="" draggable="false">' : app.k === 'finanzas' ? '€' : icono(app.i);
     lg.title = app ? 'Volver a MISAN' : 'MISAN';
   }
-  if (b1) b1.textContent = app ? (app.marca || 'MISAN') : 'MISAN';
+  if (b1) b1.textContent = 'MISAN';
   if (b2) b2.textContent = app ? app.n : S.tab === 'misan-ajustes' ? 'Ajustes' : 'Miñán Sánchez';
   document.title = app ? `${app.n} · MISAN` : 'MISAN · Familia Miñán Sánchez';
 }

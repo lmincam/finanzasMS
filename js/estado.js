@@ -49,10 +49,10 @@ const SECCIONES = [
   { k: 'planificar', l: 'Futuro', i: 'target', q: '¿Qué viene?', tabs: ['vencimientos', 'planificacion', 'futuro', 'renta', 'simuladores', 'notas'] },
   { k: 'ajustes', l: 'Ajustes', i: 'sliders', tabs: ['ajustes'] }
 ];
-/** MISAN: la app de la familia. El hub (inicio) da paso a cada aplicación; Finanzas (FIMISAN) es una de ellas.
+/** MISAN: la app de la familia. El hub (inicio) da paso a cada aplicación; Finanzas es una de ellas.
     Cada app tiene sus pestañas; las que no se listan aquí son de Finanzas (las de SECCIONES). */
 const APPS = [
-  { k: 'finanzas', n: 'Finanzas', marca: 'FIMISAN', d: 'Cuentas, patrimonio y futuro', i: 'wallet', c1: '#34d399', c2: '#047857', tabs: ['dashboard'], ajustes: 'ajustes' },
+  { k: 'finanzas', n: 'Finanzas', d: 'Cuentas, patrimonio y futuro', i: 'wallet', c1: '#34d399', c2: '#047857', tabs: ['dashboard'], ajustes: 'ajustes' },
   { k: 'alimentacion', n: 'Alimentación', d: 'Frigorífico, despensa y caducidades', i: 'apple', c1: '#fbbf24', c2: '#ea580c', tabs: ['despensa', 'ali-ajustes'], ajustes: 'ali-ajustes' },
   { k: 'bebe', n: 'Bebé', d: 'Pediatra, vacunas y crecimiento', i: 'baby', c1: '#f9a8d4', c2: '#db2777', tabs: ['bebe'], esqueleto: true },
   { k: 'casa', n: 'Casa', d: 'Tareas, mantenimiento y consumos', i: 'home', c1: '#7dd3fc', c2: '#0369a1', tabs: ['casa'], esqueleto: true },

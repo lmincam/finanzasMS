@@ -3454,3 +3454,9 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
 .aj-misan b{display:block;font-size:15px}
 .aj-misan small{display:block;font-size:12.5px;color:var(--muted)}
 .aj-ver .link-btn{font-size:inherit}
+
+/* ---------- MISAN 6.2 · Icono MS ---------- */
+.logo-misan{background:none!important;box-shadow:0 6px 16px -4px rgba(124,58,237,.55)!important;padding:0!important;overflow:hidden}
+.logo-misan img,.aj-cab-ic img,.fid-ms img{width:100%;height:100%;display:block;border-radius:inherit}
+.aj-cab-ic{background:none!important;overflow:hidden}
+.fid-ms{background:none!important;overflow:hidden;padding:0}

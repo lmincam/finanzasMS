@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.2.0 — 07/12/2026 · Icono de MISAN
+- **Nuevo icono MS** para la app: monograma blanco sobre un fondo con los colores de cada aplicación y una línea arcoíris. Sale en la pantalla de inicio del móvil, en la pestaña del navegador, en la cabecera del hub, en Ajustes de MISAN y en la pantalla de bloqueo.
+- **Adiós a «FIMISAN»:** la app es MISAN y Finanzas una de sus aplicaciones. La cabecera muestra siempre «MISAN» con la versión y, debajo, la aplicación en la que estás (Finanzas, Alimentación…). También cambia en los informes en PDF, el calendario de vencimientos y la pantalla de bloqueo.
+
 ## 6.1.0 — 07/12/2026 · Animaciones y ajustes por aplicación
 - **Entrar en una app tiene animación:** la tarjeta del hub se expande hasta llenar la pantalla con los colores de la app, aparece su icono con su nombre y la app entra en cascada. Al volver al hub, la app se aleja y el hub entra de nuevo. Si el móvil tiene activado «Reducir movimiento», se entra sin animación.
 - **Ajustes de MISAN**, separados de los de Finanzas: perfil y tema, ajustes de cada aplicación, app y avisos, bloqueo con huella o cara, copias de seguridad, usuarios con acceso, historial de cambios y conexión con Supabase.
