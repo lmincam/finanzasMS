@@ -20,7 +20,8 @@ Object.assign(ICONOS, {
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   arrowr: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  chevl: '<path d="M15 5l-7 7 7 7"/>'
+  chevl: '<path d="M15 5l-7 7 7 7"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
 });
 
 const appPorClave = k => APPS.find(a => a.k === k);
@@ -43,13 +44,16 @@ function pintarCabecera(app) {
 
 /** Barra de la aplicación (fuera de Finanzas): su icono, su nombre y, si tiene varias, sus pestañas. */
 function pintarBarraApp(app) {
+  requestAnimationFrame(() => { const on = document.querySelector('.ab-tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   const bar = $('#appbar'); if (!bar) return;
   if (!app || app.k === 'finanzas' || app.esqueleto) { bar.hidden = true; bar.innerHTML = ''; return; }
   const nombre = k => (TABS.find(t => t[0] === k) || [k, k])[1];
   bar.hidden = false;
   bar.style.setProperty('--c1', app.c1); bar.style.setProperty('--c2', app.c2);
+  const pest = app.tabs.filter(k => k !== app.ajustes);
   bar.innerHTML = `<div class="ab-id"><span class="ab-ic">${icono(app.i)}</span><div><b>${esc(app.n)}</b><small>${esc(app.d)}</small></div></div>
-    ${app.tabs.length > 1 ? `<div class="ab-tabs">${app.tabs.map(k => `<button class="${k === S.tab ? 'on' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>` : ''}`;
+    ${app.ajustes ? `<button class="ab-gear ${S.tab === app.ajustes ? 'on' : ''}" data-action="tab" data-tab="${app.ajustes}" title="Ajustes de ${esc(app.n)}" aria-label="Ajustes de ${esc(app.n)}">${icono('gear')}</button>` : ''}
+    ${pest.length > 1 ? `<div class="ab-tabs">${pest.map(k => `<button class="${k === S.tab ? 'on' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>` : ''}`;
 }
 
 /* ---------- Datos del hub (todo opcional: si algo falta, el hub se pinta igual) ---------- */
@@ -161,10 +165,10 @@ Views['ali-ajustes'] = () => {
       `<div class="form-grid"><div><label for="ali-pronto">«Caduca pronto»: hoy y los próximos… (días)</label><input type="number" id="ali-pronto" min="1" max="10" value="${pronto}"></div>
         <div class="full actions"><button class="btn primary" data-action="ali-save-pronto" ${S.connected ? '' : 'disabled'}>Guardar</button></div></div>
         <p class="small muted">Se aplica a toda la familia: al frigorífico, a su tarjeta del hub y a «Lo próximo».</p>`)])}
-    ${ajGrupo('Tickets del súper', [ajSec('ali-auto', 'check', '#16a34a', 'Guardar la compra sola', dspAuto() ? 'Sí, cuando la IA la lee y cuadra al céntimo' : 'No: siempre se revisa antes',
-      `<label class="chk"><input type="checkbox" id="ali-auto" ${dspAuto() ? 'checked' : ''}> Si la IA lee el ticket y las líneas suman el total exacto, guardarlo directamente (con opción de deshacer). Si no cuadra, siempre se revisa antes.</label>`),
-      ajSec('ali-ia', 'sparkle', '#7c3aed', 'Leer tickets con IA', cfg.key ? 'Activada en este dispositivo' : 'Desactivada · se leen sin IA',
-      `<p class="small muted" style="margin-top:0">Con una clave de la API de Claude, la IA lee cualquier ticket, pone nombres claros y estima mejor la caducidad. Cuesta céntimos por ticket. La clave se guarda <b>solo en este dispositivo</b>.</p>
+    ${ajGrupo('Tickets del súper', [ajSec('ali-auto', 'check', '#16a34a', 'Guardar la compra sola', dspAuto() ? 'Sí, cuando el ticket cuadra al céntimo' : 'No: siempre se revisa antes',
+      `<label class="chk"><input type="checkbox" id="ali-auto" ${dspAuto() ? 'checked' : ''}> Si las líneas leídas suman exactamente el total del ticket, guardarlo directamente (con opción de deshacer). Si no cuadra, siempre se revisa antes.</label>`),
+      ajSec('ali-ia', 'sparkle', '#7c3aed', 'Leer tickets con IA (de pago, opcional)', cfg.key ? 'Activada en este dispositivo' : 'Desactivada · gratis, se leen en el móvil',
+      `<p class="small muted" style="margin-top:0"><b>No hace falta.</b> Sin clave, todo es gratis: el ticket se lee en el propio móvil. La API de Claude es un servicio aparte de tu suscripción a Claude y se paga por uso (unos céntimos por ticket), por eso viene desactivada. La clave se guarda <b>solo en este dispositivo</b>.</p>
        <div class="form-grid"><div class="full"><label for="ali-key">Clave de la API (console.anthropic.com)</label><input id="ali-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(cfg.key)}"></div>
         <div><label for="ali-mod">Modelo</label><input id="ali-mod" autocomplete="off" value="${esc(cfg.modelo)}"></div>
         <div class="full actions">${cfg.key ? '<button class="btn ghost" data-action="ali-key-del">Quitar</button>' : ''}<button class="btn primary" data-action="ali-key-save">Guardar</button></div></div>`)])}

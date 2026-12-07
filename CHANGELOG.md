@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.5.0 — 07/12/2026 · Recetas y todo gratis
+- **🍳 Recetas** (nueva pestaña en Alimentación): un recetario de unas 50 recetas caseras se cruza con lo que hay en frigorífico, congelador y despensa. Salen primero las que puedes hacer ya y aprovechan lo que caduca antes, luego las que solo necesitan una cosa más. Cada receta dice qué ingredientes tuyos usa, si hay que descongelar algo y cómo se hace. Filtro de rápidas (20 min o menos). Gratis y sin IA.
+- **El ticket se guarda solo también sin IA:** si lo leído en el móvil (foto, PDF o texto pegado) suma exactamente el total del ticket, se guarda directamente con «Deshacer». La IA queda como opción de pago, desactivada, y así se explica en la app.
+- Los ajustes de Alimentación pasan a un botón ⚙️ junto al nombre de la app.
+
 ## 6.4.0 — 07/12/2026 · Frigorífico, congelador y despensa
 - **Alimentación se divide en tres:** 🧊 Frigorífico, ❄️ Congelador y 🥫 Despensa, cada uno con lo suyo, sus caducidades y su «Cómelo primero». Arriba se cambia de uno a otro; ⚙️ son los ajustes.
 - **Foto al ticket y listo:** la IA lee el ticket línea a línea (unidades, productos a peso, descuentos), **comprueba que las líneas suman el total del ticket al céntimo** y, si no, lo vuelve a leer hasta dos veces para corregirse. Reparte cada producto en frigorífico, congelador o despensa con su caducidad aproximada según el alimento.

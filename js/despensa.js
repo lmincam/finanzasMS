@@ -232,7 +232,7 @@ async function guardarTicketAuto(leido) {
   const noComida = leido.items.length - filas.length;
   const porSitio = Object.keys(DSP_UBI).map(u => [u, rows.filter(x => x.ubicacion === u)]).filter(([, l]) => l.length);
   const m = modal(`<div class="dsp-ok-h"><span class="dsp-ok-ic">✓</span><div><h3>Compra guardada</h3>
-      <div class="small muted">${leido.tienda ? esc(leido.tienda) + ' · ' : ''}${fmtDate(fecha)} · ${fmtEUR(leido.total)} · <b class="pos">cuadra al céntimo</b>${mov ? ' · vinculada al gasto del banco' : ''}</div></div></div>
+      <div class="small muted">${leido.tienda ? esc(leido.tienda) + ' · ' : ''}${fmtDate(fecha)} · ${fmtEUR(leido.total)} · <b class="pos">cuadra al céntimo</b>${leido.ia ? '' : ' · leído gratis en el móvil'}${mov ? ' · vinculada al gasto del banco' : ''}</div></div></div>
     <div class="dsp-ok-s">${porSitio.map(([u, l]) => `<div class="dsp-ok-g"><div class="dsp-ok-gt">${DSP_UBI[u][0]} ${DSP_UBI[u][1]} <span>${l.length}</span></div>
       ${l.map(x => `<div class="dsp-ok-it"><span>${estimarProducto(x.nombre).emoji} ${esc(x.nombre)}${x.cantidad !== 1 ? ` ×${fmtNum(x.cantidad, x.cantidad % 1 ? 1 : 0)}` : ''}</span><small>≈ ${x.caduca ? fmtDateShort(x.caduca) : '—'}</small></div>`).join('')}</div>`).join('')}</div>
     ${noComida ? `<div class="small muted">${noComida} producto${noComida === 1 ? '' : 's'} que no ${noComida === 1 ? 'es' : 'son'} comida (limpieza, higiene…) no se ${noComida === 1 ? 'ha' : 'han'} guardado.</div>` : ''}
@@ -359,16 +359,16 @@ Actions['dsp-scan'] = () => {
   if (!despensaOk()) { Actions.tab({ dataset: { tab: 'frigo' } }); return; }
   const cfg = claudeCfg();
   const m = modal(`<h3>Escanear ticket</h3>
-    <p class="small muted" style="margin-top:4px">${cfg.key ? 'La IA lo lee, comprueba que cuadra con el total y lo reparte en frigorífico, congelador y despensa con su caducidad. Si todo cuadra, se guarda solo.' : 'Después podrás revisar la lista antes de guardarla.'}</p>
-    ${cfg.key ? '' : '<div class="banner amber dsp-noia">Sin IA el ticket se lee en el móvil y puede haber errores. Para que se haga todo solo y cuadre al céntimo, activa la IA aquí abajo o en Ajustes de Alimentación.</div>'}
+    <p class="small muted" style="margin-top:4px">Se lee gratis en el móvil, se comprueba que las líneas suman el total y se reparte en frigorífico, congelador y despensa con su caducidad. <b>Si cuadra al céntimo, se guarda solo</b>; si no, lo revisas antes.</p>
+    <div class="small muted dsp-noia">💡 Lo más fiable y gratis: el <b>ticket digital en PDF</b> de Mercadona (app o email). Con foto, que salga el ticket entero, recto y con buena luz.</div>
     <div class="dsp-src">
       <label class="dsp-srcb dsp-srcb-main"><input type="file" accept="image/*" capture="environment" id="dsp-f-foto" hidden><span>📷</span><div><b>Hacer foto al ticket</b><small>Ticket entero, estirado y con luz</small></div></label>
       <label class="dsp-srcb"><input type="file" accept="application/pdf,.pdf" id="dsp-f-pdf" hidden><span>📄</span><div><b>Ticket digital (PDF)</b><small>El de la app o el email de Mercadona</small></div></label>
       <button type="button" class="dsp-srcb" id="dsp-f-txt"><span>📋</span><div><b>Pegar el texto</b><small>Copiado del email o de otra app</small></div></button>
     </div>
     <div id="dsp-prog" class="small muted" hidden></div>
-    <details class="dsp-ia"><summary>${cfg.key ? '✨ Lectura con IA activada' : '✨ Leer con IA (opcional, más preciso)'}</summary>
-      <p class="small muted">Con una clave de la API de Claude, el ticket lo lee la IA: entiende cualquier súper, pone nombres claros («Q. LONCHAS HAVARTI» → «Queso havarti en lonchas») y estima mejor la caducidad. Cuesta céntimos por ticket. La clave se guarda <b>solo en este dispositivo</b>, como la de Supabase.</p>
+    <details class="dsp-ia"><summary>${cfg.key ? '✨ Lectura con IA activada (de pago)' : '✨ Leer con IA (opcional y de pago)'}</summary>
+      <p class="small muted">Con una clave de la API de Claude, el ticket lo lee la IA: entiende cualquier súper, pone nombres claros («Q. LONCHAS HAVARTI» → «Queso havarti en lonchas») y estima mejor la caducidad. No hace falta: sin ella todo es gratis. La API de Claude se paga aparte de tu suscripción (unos céntimos por ticket). La clave se guarda <b>solo en este dispositivo</b>, como la de Supabase.</p>
       <div class="form-grid"><div class="full"><label for="dsp-key">Clave de la API (console.anthropic.com)</label><input id="dsp-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(cfg.key)}"></div>
       <div><label for="dsp-mod">Modelo</label><input id="dsp-mod" autocomplete="off" value="${esc(cfg.modelo)}"></div>
       <div class="dsp-ia-b"><button type="button" class="btn sm primary" id="dsp-key-ok">Guardar</button>${cfg.key ? '<button type="button" class="btn sm ghost" id="dsp-key-del">Quitar</button>' : ''}</div></div></details>`);
@@ -380,7 +380,8 @@ Actions['dsp-scan'] = () => {
     try {
       const leido = await fn(); m.close();
       const ref = ticketRef(leido), repetido = ref && (S.despensa || []).some(x => x.ticket === ref);
-      if (leido.ia && leido.cuadra && !repetido && dspAuto()) await guardarTicketAuto(leido);
+      if (leido.cuadra === undefined) leido.cuadra = cuadraTicket(leido);
+      if (leido.cuadra && !repetido && dspAuto()) await guardarTicketAuto(leido);
       else revisarTicket(leido);
     }
     catch (e) { console.error(e); aviso(''); m.el.querySelectorAll('.dsp-srcb').forEach(b => b.classList.remove('off')); toast(e.message || String(e), 'err', 6000); }
@@ -407,7 +408,7 @@ Actions['dsp-scan'] = () => {
   m.el.querySelector('#dsp-key-ok').addEventListener('click', () => {
     const k = m.el.querySelector('#dsp-key').value.trim(), mo = m.el.querySelector('#dsp-mod').value.trim();
     try { if (k) localStorage.setItem('pf_claude_key', k); else localStorage.removeItem('pf_claude_key'); if (mo) localStorage.setItem('pf_claude_modelo', mo); } catch (e) {}
-    toast(k ? 'Lectura con IA activada en este dispositivo ✓' : 'Clave quitada', 'ok'); m.el.querySelector('.dsp-ia summary').textContent = k ? '✨ Lectura con IA activada' : '✨ Leer con IA (opcional, más preciso)';
+    toast(k ? 'Lectura con IA activada en este dispositivo ✓' : 'Clave quitada', 'ok'); m.el.querySelector('.dsp-ia summary').textContent = k ? '✨ Lectura con IA activada (de pago)' : '✨ Leer con IA (opcional y de pago)';
   });
   const del = m.el.querySelector('#dsp-key-del');
   if (del) del.addEventListener('click', () => { try { localStorage.removeItem('pf_claude_key'); } catch (e) {} m.el.querySelector('#dsp-key').value = ''; toast('Clave quitada de este dispositivo', 'ok'); });

@@ -3486,3 +3486,22 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
 .dsp-ok-it{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:5px 0;border-top:1px solid var(--line)}
 .dsp-ok-it small{color:var(--muted);white-space:nowrap}
 @media (max-width:899px){.appbar .ab-tabs button{padding:7px 8px;font-size:13px}.appbar .ab-tabs{gap:2px}}
+
+/* ---------- MISAN 6.5 · Recetas ---------- */
+.ab-id{flex:1}
+.ab-gear{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.ab-gear .i{width:20px;height:20px}
+.ab-gear.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.rc-sec{font-size:15px;font-weight:750;margin:6px 2px 10px;display:flex;align-items:center;gap:8px}
+.rc-sec span{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--card3);color:var(--muted)}
+.rc{padding:12px 14px;margin-bottom:10px}
+.rc-h{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;color:var(--txt);text-align:left;padding:0;cursor:pointer}
+.rc-emo{font-size:28px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,#fbbf24 16%,var(--card));flex:none}
+.rc-t{flex:1;min-width:0}.rc-t b{display:block;font-size:15px}.rc-t small{color:var(--muted);font-size:12.5px}
+.rc-ings{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.rc-ing{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--green-bg);color:var(--green)}
+.rc-ing i{font-style:normal;opacity:.8;font-weight:500}
+.rc-ing.urg{background:var(--amber-bg);color:var(--amber)}
+.rc-ing.falta{background:var(--card3);color:var(--muted)}
+.rc-pasos{margin:12px 0 2px;padding-left:22px;font-size:14px;line-height:1.5}
+.rc-pasos li{margin-bottom:6px}
