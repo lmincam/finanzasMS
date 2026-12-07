@@ -220,7 +220,13 @@ function semanaHub(AV, D) {
   const total = L.length, max = S.avTodo ? 999 : 8, vis = L.slice(0, max);
   let html = '', gAnt = null;
   for (const it of vis) {
-    const g = grupo(it.d); if (g !== gAnt) { html += `<div class="sm-g">${esc(nombreG(g, it.d))}</div>`; gAnt = g; }
+    const g = grupo(it.d);
+    if (g !== gAnt) { gAnt = g;
+      const fd = (() => { const t = new Date(hoy + 'T12:00:00'); t.setDate(t.getDate() + Math.max(0, it.d)); return t; })();
+      const cls = g === 0 ? 'pend' : g === 1 ? 'hoy' : g === 2 ? 'man' : g === 20 ? 'luego' : 'dia';
+      const tit = g === 0 ? 'Pendiente' : g === 1 ? 'Hoy' : g === 2 ? 'Mañana' : g === 20 ? 'Más adelante' : fd.toLocaleDateString('es-ES', { weekday: 'long' });
+      const sub = g === 0 ? 'vencido o caducado' : g === 20 ? '' : fd.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+      html += `<div class="sm-g ${cls}">${g === 0 ? '<span class="sm-gd">!</span>' : g === 20 ? '<span class="sm-gd">…</span>' : `<span class="sm-gd"><small>${fd.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small>${fd.getDate()}</span>`}<b>${esc(tit)}</b><small>${esc(sub)}</small></div>`; }
     html += it.tipo === 'av' ? filaAviso(it.x) : filaEventoT(it.e);
   }
   const nA = avs.length, nE = evs.length;

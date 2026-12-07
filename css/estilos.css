@@ -3785,3 +3785,16 @@ button:active:not(:disabled){transition:transform .08s}
 .sm-f{flex-direction:row!important;flex-wrap:nowrap}
 .sm-f button{display:inline-flex!important;align-items:center;gap:4px;width:auto!important;flex:none}
 .sm-l .av-it{width:100%}
+
+/* ---------- MISAN 6.14 · Días bien visibles en «Tu semana» ---------- */
+.sm-g{display:flex;align-items:center;gap:10px;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:inherit;letter-spacing:0;text-transform:none;color:var(--txt)}
+.sm-g:first-child{margin-top:10px;padding-top:0;border-top:0}
+.sm-g b{font-size:16px;font-weight:800;text-transform:capitalize;letter-spacing:-.01em}
+.sm-g small{font-size:13px;color:var(--muted);font-weight:500}
+.sm-gd{width:40px;height:40px;flex:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:17px;font-weight:800;background:var(--card3);color:var(--txt)}
+.sm-gd small{font-size:9px!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.06em;color:inherit!important;opacity:.7;margin-bottom:2px}
+.sm-g.hoy .sm-gd{background:var(--navy);color:#fff}.sm-g.hoy b{color:var(--navy)}
+[data-theme="dark"] .sm-g.hoy b{color:#fff}
+.sm-g.man .sm-gd{background:color-mix(in srgb,#0ea5e9 22%,var(--card));color:#0369a1}
+.sm-g.pend .sm-gd{background:var(--red-bg);color:var(--red)}.sm-g.pend b{color:var(--red)}
+.sm-g.luego .sm-gd{color:var(--muted)}

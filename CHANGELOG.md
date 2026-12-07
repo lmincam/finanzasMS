@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.14.0 — 07/12/2026 · Días bien visibles en «Tu semana»
+- Cada día de «Tu semana» lleva ahora una cabecera clara: un cuadradito con el día de la semana y el número (azul marino para Hoy, azul claro para Mañana, rojo para Pendiente), el nombre en grande y la fecha al lado, separado del día anterior por una línea.
+
 ## 6.13.0 — 07/12/2026 · «Tu semana»
 - **Avisos y Agenda juntos en una sola tarjeta, «Tu semana»,** ordenada en el tiempo: Pendiente, Hoy, Mañana, cada día de la semana y Más adelante. Ya no queda descompensado cuando hay agenda y no avisos (o al revés).
 - Arriba, un selector: Todo · 🔔 Avisos · 📅 Agenda, con cuántos hay de cada. En Mi inicio cada uno elige cuál ve al abrir.
