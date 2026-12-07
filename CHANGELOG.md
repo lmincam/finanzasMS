@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.19.2 — 2026-12-07
+- Al tocar el tiempo se abre una ventana centrada con el detalle de La Zubia: ahora, avisos, próximas horas, 4 días, humedad, viento, rachas, UV, lluvia y horas de sol.
+
 ## 6.19.1 — 2026-12-07
 - Semana del hub con flechas ‹ › para ir a semanas anteriores o siguientes (tocar las fechas vuelve a hoy).
 - El responsable del evento va debajo del título, que ya no se parte.

@@ -54,17 +54,34 @@ function tiempoHub() {
   const T = datosTiempo();
   if (!T) return `<button class="hb-tmp cargando" data-action="tmp-abrir"><span class="tm-e">🌡️</span><span class="tm-t"><b>La Zubia</b><small>Cargando el tiempo…</small></span></button>`;
   const [e, txt] = wmo(T.c, T.dia), hoy = T.dias[0];
-  return `<button class="hb-tmp ${S.tmpAbierto ? 'abierto' : ''}" data-action="tmp-abrir" aria-expanded="${!!S.tmpAbierto}">
+  return `<button class="hb-tmp" data-action="tmp-abrir" aria-haspopup="dialog">
     <span class="tm-e">${e}</span><span class="tm-n">${T.t}°</span>
     <span class="tm-t"><b>${txt}</b><small>La Zubia · ↑${hoy.max}° ↓${hoy.min}°${T.av.length ? '' : ` · ${hoy.p}% lluvia`}</small></span>
-    ${T.av.length ? `<span class="tm-av">${esc(T.av[0])}</span>` : ''}</button>
-    ${S.tmpAbierto ? `<div class="hb-tmpx">
-      ${T.av.length > 1 ? `<div class="tm-avs">${T.av.slice(1).map(a => `<span>${esc(a)}</span>`).join('')}</div>` : ''}
-      <div class="tm-hs">${T.horas.map(h => `<div><small>${h.h}</small><span>${wmo(h.c, h.dia)[0]}</span><b>${h.t}°</b>${h.p >= 20 ? `<i>${h.p}%</i>` : '<i></i>'}</div>`).join('')}</div>
-      <div class="tm-ds">${T.dias.map((d, i) => `<div><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : new Date(d.f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long' })}</b><span>${wmo(d.c)[0]}</span><small>${d.p >= 20 ? `💧${d.p}%` : ''}</small><em>${d.min}° <i style="--a:${Math.max(0, Math.min(100, (d.min + 5) * 2.2))}%;--b:${Math.max(0, Math.min(100, (d.max + 5) * 2.2))}%"></i> ${d.max}°</em></div>`).join('')}</div>
-      <div class="tm-pie">Sensación ${T.st}° · humedad ${T.hum}% · viento ${T.viento} km/h · ☀️ ${hoy.sale}–${hoy.pone} · Open-Meteo</div></div>` : ''}`;
+    ${T.av.length ? `<span class="tm-av">${esc(T.av[0])}</span>` : ''}</button>`;
 }
-Actions['tmp-abrir'] = () => { S.tmpAbierto = !S.tmpAbierto; render(); };
+function htmlTiempoPop(T) {
+  const [e, txt] = wmo(T.c, T.dia), hoy = T.dias[0];
+  const nd = (d, i) => i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : new Date(d.f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long' });
+  const lo = Math.min(...T.dias.map(d => d.min)), hi = Math.max(...T.dias.map(d => d.max)), pc = v => Math.round((v - lo) / Math.max(1, hi - lo) * 100);
+  return `<div class="tp">
+    <div class="tp-top"><small>LA ZUBIA · 740 m</small><div class="tp-ahora"><span class="tp-e">${e}</span><b>${T.t}°</b></div>
+      <div class="tp-txt">${txt}</div><div class="tp-mm">↑${hoy.max}° ↓${hoy.min}° · Sensación ${T.st}°</div></div>
+    ${T.av.length ? `<div class="tp-avs">${T.av.map(a => `<span>${esc(a)}</span>`).join('')}</div>` : ''}
+    <div class="tp-sec">Próximas horas</div>
+    <div class="tm-hs">${T.horas.map(h => `<div><small>${h.h}</small><span>${wmo(h.c, h.dia)[0]}</span><b>${h.t}°</b>${h.p >= 20 ? `<i>${h.p}%</i>` : '<i></i>'}</div>`).join('')}</div>
+    <div class="tp-sec">Próximos días</div>
+    <div class="tm-ds">${T.dias.map((d, i) => `<div><b>${nd(d, i)}</b><span>${wmo(d.c)[0]}</span><small>${d.p >= 20 ? `💧${d.p}%` : ''}</small><em>${d.min}° <i style="--a:${pc(d.min)}%;--b:${pc(d.max)}%"></i> ${d.max}°</em></div>`).join('')}</div>
+    <div class="tp-grid">
+      <div><small>Humedad</small><b>${T.hum}%</b></div><div><small>Viento</small><b>${T.viento} km/h</b></div>
+      <div><small>Rachas hoy</small><b>${hoy.racha} km/h</b></div><div><small>Índice UV</small><b>${Math.round(hoy.uv)}</b></div>
+      <div><small>Lluvia hoy</small><b>${hoy.mm} mm</b></div><div><small>Sol ☀️</small><b class="tp-sol">${hoy.sale}<br>${hoy.pone}</b></div></div>
+    <div class="tm-pie">Datos de Open-Meteo${T.ts ? ' · actualizado a las ' + new Date(T.ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}</div></div>`;
+}
+Actions['tmp-abrir'] = () => {
+  const T = datosTiempo(); if (!T) { if (typeof toast === 'function') toast('Cargando el tiempo…'); if (typeof cargarTiempo === 'function') cargarTiempo(); return; }
+  const m = modal(htmlTiempoPop(T)); m.el.classList.add('tm-modal'); m.el.parentNode.classList.add('tm-back');
+  const esc_ = ev => { if (ev.key === 'Escape') { m.close(); document.removeEventListener('keydown', esc_); } }; document.addEventListener('keydown', esc_);
+};
 
 /* ---------- Fechas especiales ---------- */
 const TIPOS_FE = { cumple: ['🎂', 'Cumpleaños'], aniv: ['💍', 'Aniversario'], meses: ['👶', 'Meses del bebé'], unica: ['⭐', 'Fecha única'] };
