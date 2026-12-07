@@ -116,6 +116,9 @@ function ocurrencias(e, desde, hasta) {
   return out;
 }
 
+/** Todo el texto de la agenda en mayúsculas, se escriba como se escriba en Google Calendar. */
+const MAY = s => String(s).toLocaleUpperCase('es-ES');
+
 /* ---------- Principal ---------- */
 const hoy = fmtLocal(new Date()).slice(0, 10), desde = sumarDias(hoy, -DIAS_ATRAS), hasta = sumarDias(hoy, DIAS_ADELANTE);
 let todos = [];
@@ -134,13 +137,13 @@ for (const txt of fuentes) {
       const cambio = cambios.find(c => c.uid === e.uid && c.recId.local.slice(0, 10) === loc.slice(0, 10));
       if (cambio) continue;   // la repetición cambiada va aparte, con sus datos
       const fin = e.ini.todo ? (dur > 1 ? sumarDias(loc, dur - 1) : null) : (e.fin ? sumarDias(loc, dur) + finHora : null);
-      todos.push({ t: e.titulo || '(sin título)', ini: loc, fin, todo: !!e.ini.todo, lugar: e.lugar || null });
+      todos.push({ t: MAY(e.titulo || '(sin título)'), ini: loc, fin, todo: !!e.ini.todo, lugar: e.lugar ? MAY(e.lugar) : null });
     }
   }
   for (const c of cambios) {
     if (c.estado === 'CANCELLED') continue;
     const dur = duracionDias(c);
-    todos.push({ t: c.titulo || '(sin título)', ini: c.ini.local, fin: c.ini.todo ? (dur > 1 ? sumarDias(c.ini.local, dur - 1) : null) : (c.fin ? c.fin.local : null), todo: !!c.ini.todo, lugar: c.lugar || null });
+    todos.push({ t: MAY(c.titulo || '(sin título)'), ini: c.ini.local, fin: c.ini.todo ? (dur > 1 ? sumarDias(c.ini.local, dur - 1) : null) : (c.fin ? c.fin.local : null), todo: !!c.ini.todo, lugar: c.lugar ? MAY(c.lugar) : null });
   }
 }
 // Solo lo que no ha terminado (desde ayer) y en los próximos meses

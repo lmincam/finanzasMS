@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.18.0 — 07/12/2026 · Agenda en mayúsculas
+- Los eventos de Google Calendar (nombre y lugar) se ven siempre en MAYÚSCULAS en MISAN, se escriban como se escriban en el calendario: en el hub, en Hoy, en el buscador y en las notificaciones. Los responsables ya asignados se mantienen.
+
 ## 6.17.0 — 07/12/2026 · Responsable más visible
 - El responsable de cada evento sale ahora en un **cuadrado de color a la derecha del evento** (azul Luis, granate Julia, verde Familia) con el emoji grande y el nombre en blanco y negrita.
 - Emojis con **tono de piel claro** (👨🏻 👩🏻 👨🏻‍👩🏻‍👧🏻) en vez del amarillo.

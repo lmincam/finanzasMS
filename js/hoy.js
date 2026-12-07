@@ -138,7 +138,9 @@ Actions['hoy-viaje'] = el => { S.acRuta = el.dataset.id; Actions.tab({ dataset: 
    Ajustes: agenda_resp = { ev: { 'título|inicio': persona }, tit: { título: persona } }
    ===================================================================== */
 const PERSONAS = [['luis', 'Luis', '👨🏻'], ['julia', 'Julia', '👩🏻'], ['familia', 'Familia', '👨🏻‍👩🏻‍👧🏻']];   // tono de piel claro
-const respMapa = () => ({ ev: {}, tit: {}, ...((typeof ajV === 'function' && ajV('agenda_resp')) || {}) });
+const respMapa = () => { const m = { ev: {}, tit: {}, ...((typeof ajV === 'function' && ajV('agenda_resp')) || {}) }, U = k => String(k).toLocaleUpperCase('es-ES');
+  // las claves en mayúsculas, como los eventos (así sirven las asignaciones hechas antes del cambio)
+  return { ev: Object.fromEntries(Object.entries(m.ev).map(([k, v]) => [U(k), v])), tit: Object.fromEntries(Object.entries(m.tit).map(([k, v]) => [U(k), v])) }; };
 const claveEv = e => `${e.t}|${e.ini}`;
 function responsableDe(e) { const m = respMapa(), ke = m.ev[claveEv(e)], k = ke === '-' ? null : ke || m.tit[e.t]; return PERSONAS.find(p => p[0] === k) || null; }
 const chipResp = e => { const p = responsableDe(e); return p ? `<span class="resp-sq resp-${p[0]}" title="Se encarga ${p[1]}"><span>${p[2]}</span><b>${p[1]}</b></span>` : ''; };

@@ -93,7 +93,9 @@ function eventosFamilia() {
   const v = typeof ajV === 'function' ? ajV('calendario_familia') : null;
   if (!v || !Array.isArray(v.eventos)) return null;
   const ahora = new Date(), hoy = todayISO(), hm = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
-  const ev = v.eventos.filter(e => { const f = e.fin || e.ini; return e.todo ? f.slice(0, 10) >= hoy : (f.slice(0, 10) > hoy || (f.slice(0, 10) === hoy && f.slice(11, 16) >= hm)); });
+  // En mayúsculas aunque la tarea de GitHub aún no haya pasado (los datos ya guardados)
+  const may = s => s ? String(s).toLocaleUpperCase('es-ES') : s;
+  const ev = v.eventos.map(e => ({ ...e, t: may(e.t), lugar: may(e.lugar) })).filter(e => { const f = e.fin || e.ini; return e.todo ? f.slice(0, 10) >= hoy : (f.slice(0, 10) > hoy || (f.slice(0, 10) === hoy && f.slice(11, 16) >= hm)); });
   return { ev, actualizado: v.actualizado };
 }
 function filaEvento(e) {
