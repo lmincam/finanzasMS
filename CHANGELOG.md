@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.19.1 — 2026-12-07
+- Semana del hub con flechas ‹ › para ir a semanas anteriores o siguientes (tocar las fechas vuelve a hoy).
+- El responsable del evento va debajo del título, que ya no se parte.
+- Botón «Hoy» en blanco translúcido, más discreto.
+
 ## 6.19.0 — 2026-12-07
 - Tiempo de La Zubia (Open-Meteo, 740 m): ahora, próximas horas, 4 días y avisos (lluvia, calor, helada, viento, UV) en el hub y en Hoy.
 - Fechas especiales (cumpleaños, aniversarios, meses del bebé, fechas únicas) en Ajustes de MISAN: ese día el hub se viste de fiesta con confeti y el día se marca en la semana. Los eventos del calendario con «cumple» o «aniversario» se marcan solos.

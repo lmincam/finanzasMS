@@ -216,24 +216,24 @@ Actions['av-todo'] = () => { S.avTodo = !S.avTodo; render(); };
    puntos: azul = eventos de la agenda, rojo/ámbar = avisos. En el móvil se toca un día y sale
    su lista; en el ordenador se ven los 7 días a la vez, como columnas. */
 function semanaHub(AV, D) {
-  const AG = eventosFamilia(), hoy = todayISO(), sel = Math.min(6, Math.max(0, S.semDia || 0));
-  const dias = Array.from({ length: 7 }, (_, i) => { const iso = addDiasDsp(hoy, i), t = new Date(iso + 'T12:00:00');
+  const AG = eventosFamilia(), hoy = todayISO(), sel = Math.min(6, Math.max(0, S.semDia || 0)), off = S.semOff || 0;
+  const dias = Array.from({ length: 7 }, (_, j) => { const i = off * 7 + j, iso = addDiasDsp(hoy, i), t = new Date(iso + 'T12:00:00');
     const ev = (AG ? AG.ev : []).filter(e => e.ini.slice(0, 10) <= iso && (e.fin || e.ini).slice(0, 10) >= iso).sort((x, y) => (x.todo ? '' : x.ini).localeCompare(y.todo ? '' : y.ini));
     const av = AV.filter(x => (i === 0 ? x.d === 0 : x.d === i));
     const esp = typeof especialesDe === 'function' ? [...especialesDe(iso), ...ev.filter(esEventoEspecial).map(e => ({ e: '🎉', txt: e.t }))] : [];
-    return { i, iso, t, ev, av, esp }; });
-  const pend = AV.filter(x => x.d < 0), luego = AV.filter(x => x.d > 6).length + (AG ? AG.ev.filter(e => e.ini.slice(0, 10) > dias[6].iso).length : 0);
+    return { i, j, iso, t, ev, av, esp }; });
+  const pend = off ? [] : AV.filter(x => x.d < 0), luego = AV.filter(x => x.d > dias[6].i).length + (AG ? AG.ev.filter(e => e.ini.slice(0, 10) > dias[6].iso).length : 0);
   const peso = { rojo: 0, ambar: 1, info: 2 };
   const dot = d => `${d.av.some(x => x.nivel === 'rojo') ? '<i class="r"></i>' : d.av.some(x => x.nivel === 'ambar') ? '<i class="a"></i>' : d.av.length ? '<i class="g"></i>' : ''}${d.ev.slice(0, 3).map(() => '<i class="e"></i>').join('')}`;
-  const nomDia = d => d.i === 0 ? 'Hoy' : d.i === 1 ? 'Mañana' : d.t.toLocaleDateString('es-ES', { weekday: 'long' });
+  const nomDia = d => d.i === 0 ? 'Hoy' : d.i === 1 ? 'Mañana' : d.i === -1 ? 'Ayer' : d.t.toLocaleDateString('es-ES', { weekday: 'long' });
   const filas = d => { const L = [...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoW), ...d.ev.map(filaEventoW)];
     const E = d.esp.map(x => `<div class="wk-esp"><span>${x.e}</span><b>${esc(x.txt)}</b></div>`).join('');
     return E + (L.length ? L.join('') : d.esp.length ? '' : '<div class="wk-nada">Nada este día</div>'); };
   return `<section class="hb-wk">
-    <div class="wk-h"><h3>Esta semana</h3><span>${dias[0].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${dias[6].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span></div>
+    <div class="wk-h"><h3>${off === 0 ? 'Esta semana' : off === 1 ? 'Próxima semana' : off === -1 ? 'Semana pasada' : off > 0 ? `Dentro de ${off} semanas` : `Hace ${-off} semanas`}</h3><div class="wk-nav"><button class="wk-fl" data-action="wk-sem" data-d="-1" aria-label="Semana anterior">‹</button><button class="wk-rg" data-action="wk-sem" data-d="0" ${off ? 'title="Volver a hoy"' : ''}>${dias[0].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${dias[6].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</button><button class="wk-fl" data-action="wk-sem" data-d="1" aria-label="Semana siguiente">›</button></div></div>
     ${pend.length ? `<button class="wk-pend" data-action="wk-pend"><span class="wk-pi">!</span><span class="wk-pt"><b>${pend.length} pendiente${pend.length === 1 ? '' : 's'}</b><small>${esc(pend.slice(0, 3).map(x => x.t).join(' · '))}</small></span><span class="wk-pc">${S.wkPend ? '⌃' : '›'}</span></button>
       ${S.wkPend ? `<div class="wk-pl">${pend.map(filaAvisoW).join('')}</div>` : ''}` : ''}
-    <div class="wk-strip">${dias.map(d => `<button class="wk-d ${d.i === sel ? 'on' : ''} ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}" data-action="wk-dia" data-i="${d.i}">${d.esp.length ? `<em class="wk-de">${d.esp[0].e}</em>` : ''}
+    <div class="wk-strip">${dias.map(d => `<button class="wk-d ${d.j === sel ? 'on' : ''} ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}" data-action="wk-dia" data-i="${d.j}">${d.esp.length ? `<em class="wk-de">${d.esp[0].e}</em>` : ''}
       <small>${d.i === 0 ? 'Hoy' : d.t.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${d.t.getDate()}</b><span class="wk-dots">${dot(d)}</span></button>`).join('')}</div>
     <div class="wk-dia ${dias[sel].esp.length ? 'esp' : ''}"><div class="wk-dt">${esc(nomDia(dias[sel]))}<small>${dias[sel].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>${filas(dias[sel])}</div>
     <div class="wk-cols">${dias.map(d => `<div class="wk-col ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}"><div class="wk-ch"><small>${esc(nomDia(d))}</small><b>${d.t.getDate()}</b></div>${filas(d)}</div>`).join('')}</div>
@@ -246,9 +246,10 @@ function filaAvisoW(x) {
   return `<button class="wk-it av ${x.nivel}" data-action="tab" data-tab="${x.tab}" style="--c1:${a.c1};--c2:${a.c2}"><span class="wk-ic">${icono(x.ic)}</span><span class="wk-tx"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></button>`;
 }
 function filaEventoW(e) {
-  return `<button class="wk-it ev" data-action="ev-resp" data-k="${esc(claveEv(e))}"><span class="wk-hr ${e.todo ? 'td' : ''}">${e.todo ? 'Todo el día' : e.ini.slice(11, 16)}</span><span class="wk-tx"><b>${esc(e.t)}</b><small>${e.todo ? '' : e.fin ? 'hasta las ' + e.fin.slice(11, 16) : ''}${e.lugar ? `${e.todo ? '' : ' · '}${esc(e.lugar)}` : ''}</small></span>${chipResp(e)}</button>`;
+  return `<button class="wk-it ev" data-action="ev-resp" data-k="${esc(claveEv(e))}"><span class="wk-hr ${e.todo ? 'td' : ''}">${e.todo ? 'Todo el día' : e.ini.slice(11, 16)}</span><span class="wk-tx"><b>${esc(e.t)}</b><small>${e.todo ? '' : e.fin ? 'hasta las ' + e.fin.slice(11, 16) : ''}${e.lugar ? `${e.todo ? '' : ' · '}${esc(e.lugar)}` : ''}</small>${chipResp(e) ? `<span class="wk-rp">${chipResp(e)}</span>` : ''}</span></button>`;
 }
-Object.assign(Actions, { 'wk-dia': el => { S.semDia = +el.dataset.i; render(); }, 'wk-pend': () => { S.wkPend = !S.wkPend; render(); } });
+Object.assign(Actions, { 'wk-dia': el => { S.semDia = +el.dataset.i; render(); }, 'wk-pend': () => { S.wkPend = !S.wkPend; render(); },
+  'wk-sem': el => { const d = +el.dataset.d; S.semOff = d ? (S.semOff || 0) + d : 0; S.semDia = 0; render(); } });
 /** Evento de la agenda como fila de la línea de tiempo (misma forma que un aviso). */
 function filaEventoT(e) {
   const hora = e.todo ? (e.fin && e.fin !== e.ini.slice(0, 10) ? `hasta el ${+e.fin.slice(8, 10)}` : 'Todo el día') : e.ini.slice(11, 16) + (e.fin ? '–' + e.fin.slice(11, 16) : '');

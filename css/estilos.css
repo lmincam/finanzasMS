@@ -3950,3 +3950,20 @@ button.wk-it.ev{cursor:pointer}
 .hb-top2>*,.hb-tiempo{min-width:0}.hb-tmp,.hb-tmpx{box-sizing:border-box;max-width:100%}
 .tm-pie{overflow-wrap:anywhere}.tm-ds em{color:#fff;font-size:12.5px;min-width:0}
 .hb-top2,.hb-btns{position:relative;z-index:1}
+/* MISAN 6.19.1 · navegar semanas, responsable debajo, botón Hoy suave */
+.wk-h{align-items:center;gap:10px}
+.wk-nav{display:flex;align-items:center;gap:4px}
+.wk-fl{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;font-size:22px;line-height:1;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0 0 3px}
+.wk-fl:active{transform:scale(.92)}
+.wk-rg{border:0;background:none;font:inherit;font-size:13px;color:var(--muted);font-weight:650;cursor:pointer;padding:4px 6px;white-space:nowrap}
+.wk-tx{min-width:0;flex:1}.wk-it.ev .wk-tx b{word-break:normal;overflow-wrap:break-word;hyphens:none}
+.wk-tx small:empty{display:none}
+.wk-rp{display:flex;margin-top:6px}
+.wk-rp .resp-sq,.wk-col .wk-rp .resp-sq{position:static;width:auto;height:auto;flex-direction:row;gap:6px;padding:4px 10px 4px 6px;border-radius:9px}
+.wk-rp .resp-sq span,.wk-col .wk-rp .resp-sq span{font-size:16px;display:grid;place-items:center}
+.wk-rp .resp-sq b,.wk-col .wk-rp .resp-sq b{font-size:12.5px}
+.wk-rp .resp-sq .i{width:16px;height:16px}
+.wk-col .wk-it.ev:has(.resp-sq){padding-right:8px}
+.hb-hoy{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.hb-hoy:hover{background:rgba(255,255,255,.22)}
+.wk-h h3{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}@media (max-width:420px){.wk-h h3{font-size:17px}.wk-rg{font-size:12px;padding:4px 2px}.wk-fl{width:30px;height:30px}}
