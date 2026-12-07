@@ -41,6 +41,32 @@ for (const e of cal.eventos || []) {
   const cuando = e.todo ? deMadrid(e.ini.slice(0, 10) + 'T08:00') : new Date(deMadrid(e.ini).getTime() - 3600e3);
   cola.push({ id: `ag-${e.ini}-${e.t}`, cuando: cuando.toISOString(), t: e.todo ? '📅 Hoy' : `📅 A las ${e.ini.slice(11, 16)}`, b: e.t + (e.lugar ? ` · ${e.lugar}` : ''), url: './#hub' });
 }
+// Resumen del domingo a las 20:00: la semana que viene de un vistazo
+{
+  const madrid = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (madrid.getDay() === 0 && madrid.getHours() >= 20) {
+    const hoy = iso(madrid), fin = iso(new Date(madrid.getTime() + 7 * 864e5)), hace = iso(new Date(madrid.getTime() - 6 * 864e5)), id = `resumen-${hoy}`;
+    if (!enviados[id]) {
+      const trozos = [];
+      const ev = (cal.eventos || []).filter(e => e.ini.slice(0, 10) > hoy && e.ini.slice(0, 10) <= fin);
+      if (ev.length) trozos.push(`📅 ${ev.length} evento${ev.length === 1 ? '' : 's'}: ${ev.slice(0, 3).map(e => e.t).join(', ')}${ev.length > 3 ? '…' : ''}`);
+      const venc = cola.filter(x => x.id.startsWith('v-') && x.id.endsWith('-0') && x.cuando.slice(0, 10) > hoy && x.cuando.slice(0, 10) <= fin);
+      if (venc.length) trozos.push(`⏰ ${venc.length} vencimiento${venc.length === 1 ? '' : 's'}: ${venc.slice(0, 2).map(x => x.b).join(', ')}`);
+      const seguro = async (fn, def) => { try { return await fn(); } catch (e) { return def; } };
+      const menu = await seguro(() => sb(`menu?select=id&fecha=gt.${hoy}&fecha=lte.${fin}`), null);
+      if (menu) trozos.push(menu.length ? `🍽️ Menú: ${menu.length} platos planificados` : '🍽️ La semana aún no tiene menú');
+      const cad = await seguro(() => sb(`despensa?select=nombre&estado=eq.activo&caduca=gte.${hoy}&caduca=lte.${fin}`), []);
+      if (cad.length) trozos.push(`🍎 Caducan ${cad.length}: ${cad.slice(0, 3).map(x => x.nombre).join(', ')}${cad.length > 3 ? '…' : ''}`);
+      const compra = await seguro(() => sb('compra?select=id&hecho=eq.false'), []);
+      if (compra.length) trozos.push(`🛒 ${compra.length} en la lista de la compra`);
+      const movs = await seguro(() => sb(`movimientos?select=importe&tipo=eq.gasto&fecha=gte.${hace}&fecha=lte.${hoy}`), []);
+      const gastado = movs.reduce((t, m) => t + Math.abs(Number(m.importe) || 0), 0);
+      if (gastado) trozos.push(`💶 Esta semana habéis gastado ${Math.round(gastado).toLocaleString('es-ES')} €`);
+      cola.push({ id, cuando: new Date().toISOString(), t: '🗓️ Vuestra semana', b: trozos.join('\n') || 'Semana tranquila: nada en la agenda ni pendiente.', url: './#hoy' });
+    }
+  }
+}
 const toca = cola.filter(x => !enviados[x.id] && Date.parse(x.cuando) <= ahora && Date.parse(x.cuando) > ahora - VENTANA);
 console.log(`${subs.length} móviles · ${toca.length} avisos para enviar.`);
 const muertos = new Set();

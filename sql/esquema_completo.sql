@@ -1074,7 +1074,45 @@ create table if not exists public.push_subs (
   created_at  timestamptz default now()
 );
 do $$ declare t text; begin
-  foreach t in array array['compra','menu','push_subs'] loop
+  foreach t in array array['compra','menu','push_subs','ac_rutas','ac_inventario'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists acceso_personal on public.%I', t);
+    execute format('create policy acceso_personal on public.%I for all to authenticated using (public.es_permitido()) with check (public.es_permitido())', t);
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+end $$;
+notify pgrst, 'reload schema';
+
+
+-- #####################################################################
+--  BLOQUE 19 · MISAN: autocaravana (rutas e inventario) (v6.12.0)
+-- #####################################################################
+-- Rutas: paradas = lista de { nombre, lat, lng, tipo, fecha, noches, p4n, notas } en orden.
+create table if not exists public.ac_rutas (
+  id          uuid primary key default gen_random_uuid(),
+  nombre      text not null,
+  inicio      date,
+  fin         date,
+  paradas     jsonb not null default '[]'::jsonb,
+  notas       text,
+  autor       text,
+  created_at  timestamptz default now()
+);
+-- Lo que se lleva en la autocaravana, con etiquetas (verano, invierno…) y si ya está cargado.
+create table if not exists public.ac_inventario (
+  id          uuid primary key default gen_random_uuid(),
+  nombre      text not null,
+  cantidad    integer default 1,
+  zona        text,
+  etiquetas   text[] default '{}',
+  cargado     boolean default false,
+  notas       text,
+  autor       text,
+  created_at  timestamptz default now()
+);
+do $$ declare t text; begin
+  foreach t in array array['ac_rutas','ac_inventario'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists acceso_personal on public.%I', t);
     execute format('create policy acceso_personal on public.%I for all to authenticated using (public.es_permitido()) with check (public.es_permitido())', t);

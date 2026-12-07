@@ -1,5 +1,14 @@
 # Historial de versiones
 
+## 6.12.0 — 07/12/2026 · Hoy, mi inicio, resumen del domingo y autocaravana
+- **☀️ Hoy** (botón en el hub): lo de hoy en una sola pantalla: qué coméis (con «hecho» y kcal), la agenda de hoy y mañana, lo urgente, el viaje y la compra pendiente.
+- **Mi inicio:** cada uno, con su cuenta, ordena sus aplicaciones, oculta las que no usa y elige si ve primero Avisos o Agenda (Ajustes de MISAN › Mi inicio). Le sigue en cualquier móvil.
+- **Resumen del domingo** a las 20:00 en el móvil: eventos, vencimientos, menú, lo que caduca, la compra y lo gastado en la semana.
+- **Autocaravana › Rutas:** viajes con paradas (área, camping, pernocta libre, visita, servicios), mapa, km y horas por etapa, noches, gasoil estimado y «Navegar la ruta» en Google Maps. Cada parada guarda su enlace de park4night y se le pueden pegar coordenadas.
+- **Autocaravana › Inventario:** todo lo que va en la autocaravana con su zona y etiquetas (Siempre, Verano, Invierno, Playa, Montaña, Bebé, Lluvia o las tuyas) y «Preparar viaje»: eliges el tipo de viaje y sale la lista para ir cargando, con su progreso.
+- Ajustes de la autocaravana: consumo, precio del gasoil y cuánto más lento va que un coche.
+- Base de datos: bloque 19 de `sql/esquema_completo.sql` (ac_rutas y ac_inventario).
+
 ## 6.11.0 — 07/12/2026 · Alimentación en 4 pestañas
 - **Alimentación tiene ahora 4 pestañas grandes que caben siempre en pantalla:** 🏠 En casa, 📅 Menú, 🛒 Compra y 🍳 Recetas. Los ajustes siguen en ⚙️.
 - **En casa** reúne Frigorífico, Congelador y Despensa: arriba se elige uno con tres botones grandes que dicen cuántos productos hay en cada sitio. Al volver a En casa se abre el último que miraste.

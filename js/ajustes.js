@@ -88,6 +88,7 @@ function renderAjustesMisan() {
     <div class="aj-cab"><span class="aj-cab-ic"><img src="icons/icono.svg" alt="" draggable="false"></span><div><h2>Ajustes de MISAN</h2><p class="small muted">Comunes a toda la familia y a todas las aplicaciones</p></div></div>
     ${renderSesionCard()}
     ${typeof renderPushCard === 'function' ? renderPushCard() : ''}
+    ${typeof renderPerfilCard === 'function' ? renderPerfilCard() : ''}
     <div class="aj-gt">Ajustes de cada aplicación</div><div class="aj-apps">${apps}</div>
     ${ajGrupo('Este dispositivo', [
       ajSec('app', 'download', '#475569', 'App y avisos', `${inst ? 'Instalada' : 'Sin instalar'} · avisos ${avOn ? 'activados' : 'desactivados'}`, renderAppCard()),

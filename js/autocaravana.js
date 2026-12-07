@@ -1,0 +1,252 @@
+'use strict';
+/* =====================================================================
+   AUTOCARAVANA · RUTAS E INVENTARIO
+   ---------------------------------------------------------------------
+   Rutas: cada viaje con sus paradas en orden (área de autocaravanas,
+   camping, pernocta libre, visita, servicios). Mapa (OpenStreetMap),
+   km y horas por etapa (OSRM), noches, gasoil estimado y botón para
+   navegar toda la ruta en Google Maps.
+   park4night no tiene acceso público para otras apps: cada parada guarda
+   su enlace de park4night (Compartir › Copiar enlace en su app) y las
+   coordenadas se pegan desde allí; un botón abre park4night.
+   Inventario: todo lo que va en la autocaravana con su zona y etiquetas
+   (Siempre, Verano, Invierno, Playa, Montaña, Bebé…) y «Preparar viaje»:
+   eliges etiquetas y sale la lista para ir cargando.
+   Tablas: ac_rutas, ac_inventario. Ajuste: ac_cfg (consumo, precio, ritmo).
+   ===================================================================== */
+const acOk = t => !(S.missing && S.missing.has(t));
+const acCfg = () => ({ consumo: 11, precio: 1.5, lento: 15, ...((typeof ajV === 'function' && ajV('ac_cfg')) || {}) });
+const AC_TIPOS = { area: ['🅿️', 'Área de autocaravanas'], camping: ['⛺', 'Camping'], libre: ['🌙', 'Pernocta libre'], visita: ['📍', 'Visita'], servicio: ['⛽', 'Servicios / gasolina'], casa: ['🏠', 'Salida / llegada'] };
+const AC_ZONAS = ['Garaje', 'Armarios', 'Cocina', 'Baño', 'Cabina', 'Dormitorio', 'Exterior'];
+const AC_ETQ = ['Siempre', 'Verano', 'Invierno', 'Playa', 'Montaña', 'Bebé', 'Lluvia'];
+const autorAc = () => (typeof Auth !== 'undefined' && Auth.user ? Auth.user.email : null);
+const fmtKm = m => `${fmtNum(Math.round(m / 1000), 0)} km`;
+const fmtH = s => { const h = Math.floor(s / 3600), mi = Math.round((s % 3600) / 60); return h ? `${h} h ${pad(mi)}` : `${mi} min`; };
+
+/* ---------- Mapa y cálculo de ruta (servicios abiertos y gratuitos) ---------- */
+async function cargarLeaflet() {
+  if (window.L) return;
+  if (!document.querySelector('link[data-leaflet]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; l.dataset.leaflet = '1'; document.head.appendChild(l); }
+  await cargarScript('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js');
+  if (!window.L) throw new Error('Sin mapa');
+}
+const _rutaCache = {};
+/** Distancia y tiempo por etapa (OSRM). Se guarda en memoria por combinación de puntos. */
+async function calcularRuta(P) {
+  const pts = P.filter(p => p.lat != null && p.lng != null); if (pts.length < 2) return null;
+  const k = pts.map(p => `${(+p.lng).toFixed(5)},${(+p.lat).toFixed(5)}`).join(';');
+  if (_rutaCache[k]) return _rutaCache[k];
+  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${k}?overview=full&geometries=geojson`);
+  if (!r.ok) throw new Error('No se ha podido calcular la ruta');
+  const j = await r.json(); if (!j.routes || !j.routes[0]) throw new Error('No hay ruta por carretera entre esas paradas');
+  return (_rutaCache[k] = { dist: j.routes[0].distance, dur: j.routes[0].duration, legs: j.routes[0].legs.map(l => ({ dist: l.distance, dur: l.duration })), geo: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]) });
+}
+async function buscarLugar(q) {
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=es&q=${encodeURIComponent(q)}`);
+  if (!r.ok) throw new Error('El buscador de lugares no responde');
+  return (await r.json()).map(x => ({ nombre: x.display_name.split(',').slice(0, 3).join(','), lat: +x.lat, lng: +x.lon }));
+}
+/** Coordenadas pegadas («37.17, -3.59», la ficha de park4night, un enlace de Google Maps…) */
+function leerCoords(txt) {
+  const t = String(txt || '');
+  let m = t.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/) || t.match(/[?&](?:q|ll|query|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/) || t.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+  return m ? { lat: +m[1], lng: +m[2] } : null;
+}
+const enlaceP4n = t => (String(t || '').match(/https?:\/\/(?:www\.)?park4night\.com\/\S+/) || [null])[0];
+const navegarURL = P => { const pts = P.filter(p => p.lat != null); if (!pts.length) return null; const c = p => `${p.lat},${p.lng}`;
+  if (pts.length === 1) return `https://www.google.com/maps/dir/?api=1&destination=${c(pts[0])}&travelmode=driving`;
+  return `https://www.google.com/maps/dir/?api=1&origin=${c(pts[0])}&destination=${c(pts[pts.length - 1])}${pts.length > 2 ? `&waypoints=${pts.slice(1, -1).slice(0, 9).map(c).join('|')}` : ''}&travelmode=driving`; };
+
+/* ---------- Rutas ---------- */
+const rutas = () => [...(S.ac_rutas || [])].sort((a, b) => String(b.inicio || '').localeCompare(String(a.inicio || '')));
+const estadoRuta = r => { const h = todayISO(); if (!r.inicio) return ['borrador', 'Sin fecha']; if (r.fin && r.fin < h) return ['hecha', 'Hecha']; if (r.inicio <= h) return ['curso', 'En curso']; const d = diasHasta(r.inicio); return ['proxima', d === 1 ? 'Mañana' : `En ${d} días`]; };
+function proximoViaje() { const h = todayISO(); return rutas().filter(r => r.inicio && (r.fin || r.inicio) >= h).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] || null; }
+
+Views['ac-rutas'] = () => {
+  const el = $('#tab-ac-rutas'); if (!el) return;
+  if (!acOk('ac_rutas')) { el.innerHTML = '<div class="banner amber">Para usar la autocaravana, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 19) y recarga.</div>'; return; }
+  const r = S.acRuta && (S.ac_rutas || []).find(x => x.id === S.acRuta);
+  if (r) return pintarRuta(el, r);
+  const L = rutas();
+  el.innerHTML = `<div class="section-head"><div><h2>🗺️ Rutas</h2><div class="sub">Viajes con sus paradas, km, noches y gasoil</div></div>
+      <div class="btn-row"><button class="btn primary" data-action="ac-nueva">＋ Nueva ruta</button><a class="btn" href="https://park4night.com/es" target="_blank" rel="noopener">park4night</a></div></div>
+    ${L.length ? `<div class="ac-rl">${L.map(x => { const [k, t] = estadoRuta(x), P = x.paradas || [];
+      return `<button class="card ac-rc ${k}" data-action="ac-abrir" data-id="${x.id}"><div class="ac-rc-h"><b>${esc(x.nombre)}</b><span class="ac-est ${k}">${t}</span></div>
+        <small>${x.inicio ? `${fmtDate(x.inicio)}${x.fin && x.fin !== x.inicio ? ` – ${fmtDate(x.fin)}` : ''} · ` : ''}${P.length} parada${P.length === 1 ? '' : 's'}${P.length ? ` · ${P.map(p => (AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]).join(' ')}` : ''}</small>
+        ${P.length ? `<div class="ac-rc-p">${esc(P.map(p => p.nombre.split(',')[0]).join(' → '))}</div>` : ''}</button>`; }).join('')}</div>`
+      : '<div class="card"><div class="empty">Aún no hay rutas. Crea la primera con «Nueva ruta» y ve añadiendo paradas: por nombre, tocando el mapa o pegando el enlace de park4night.</div></div>'}`;
+};
+
+function pintarRuta(el, r) {
+  const P = r.paradas || [], cfg = acCfg(), noches = sum(P, p => num(p.noches));
+  el.innerHTML = `<button class="link-btn ac-back" data-action="ac-lista">‹ Todas las rutas</button>
+    <div class="section-head"><div><h2>${esc(r.nombre)}</h2><div class="sub">${r.inicio ? `${fmtDate(r.inicio)}${r.fin ? ` – ${fmtDate(r.fin)}` : ''}` : 'Sin fechas'}${r.notas ? ` · ${esc(r.notas)}` : ''}</div></div>
+      <div class="btn-row"><button class="btn sm ghost" data-action="ac-editar" data-id="${r.id}">Editar</button><button class="btn sm ghost" data-action="ac-borrar" data-id="${r.id}">Borrar</button></div></div>
+    <div class="ac-stats" id="ac-stats"><div><span>Distancia</span><b>—</b></div><div><span>Conducción</span><b>—</b></div><div><span>Noches</span><b>${noches}</b></div><div><span>Gasoil aprox.</span><b>—</b></div></div>
+    <div class="ac-map" id="ac-map"></div>
+    <div class="btn-row ac-acc"><button class="btn primary" data-action="ac-parada" data-id="${r.id}">＋ Parada</button>
+      ${navegarURL(P) ? `<a class="btn" href="${navegarURL(P)}" target="_blank" rel="noopener">🧭 Navegar la ruta</a>` : ''}
+      <a class="btn ghost" href="https://park4night.com/es" target="_blank" rel="noopener">park4night</a></div>
+    <div class="card ac-pl" id="ac-pl">${P.length ? P.map((p, i) => `<div class="ac-p">
+        <span class="ac-pn">${i + 1}</span>
+        <div class="ac-pm"><b>${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]} ${esc(p.nombre)}</b>
+          <small>${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[1]}${p.fecha ? ` · ${fmtDate(p.fecha)}` : ''}${num(p.noches) ? ` · ${p.noches} noche${num(p.noches) === 1 ? '' : 's'}` : ''}${p.lat == null ? ' · <span class="warn-t">sin ubicación</span>' : ''}</small>
+          ${p.notas ? `<small class="ac-nt">${esc(p.notas)}</small>` : ''}
+          <div class="ac-pa">${p.p4n ? `<a href="${esc(p.p4n)}" target="_blank" rel="noopener">park4night</a>` : ''}${p.lat != null ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Ir aquí</a>` : ''}
+            <button data-action="ac-pedit" data-id="${r.id}" data-i="${i}">Editar</button>${i ? `<button data-action="ac-pmov" data-id="${r.id}" data-i="${i}" data-d="-1" aria-label="Subir">↑</button>` : ''}${i < P.length - 1 ? `<button data-action="ac-pmov" data-id="${r.id}" data-i="${i}" data-d="1" aria-label="Bajar">↓</button>` : ''}</div></div>
+        <div class="ac-leg" data-leg="${i}"></div></div>`).join('') : '<div class="empty">Añade la primera parada (la salida).</div>'}</div>`;
+  dibujarMapa(r);
+}
+async function dibujarMapa(r) {
+  const P = (r.paradas || []).filter(p => p.lat != null), box = $('#ac-map'); if (!box) return;
+  if (!P.length) { box.innerHTML = '<div class="ac-map-v">El mapa aparece al añadir paradas con ubicación.</div>'; return; }
+  try { await cargarLeaflet(); } catch (e) { box.innerHTML = '<div class="ac-map-v">No se ha podido cargar el mapa (¿sin conexión?).</div>'; return; }
+  if (!$('#ac-map')) return;
+  const map = L.map(box, { zoomControl: false, attributionControl: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+  const all = r.paradas || [];
+  P.forEach(p => { const i = all.indexOf(p) + 1; L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'ac-mk', html: `<span>${i}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map).bindPopup(esc(p.nombre)); });
+  map.fitBounds(L.latLngBounds(P.map(p => [p.lat, p.lng])).pad(.2));
+  try {
+    const R = await calcularRuta(all); if (!R || !$('#ac-map')) return;
+    L.polyline(R.geo, { color: '#0f766e', weight: 5, opacity: .85 }).addTo(map);
+    const cfg = acCfg(), dur = R.dur * (1 + cfg.lento / 100), litros = R.dist / 1000 * cfg.consumo / 100;
+    const st = $('#ac-stats'); if (st) st.innerHTML = `<div><span>Distancia</span><b>${fmtKm(R.dist)}</b></div><div><span>Conducción</span><b>${fmtH(dur)}</b></div><div><span>Noches</span><b>${sum(all, p => num(p.noches))}</b></div><div><span>Gasoil aprox.</span><b>${fmtEUR(litros * cfg.precio, 0)}</b><small>${Math.round(litros)} l</small></div>`;
+    // km y tiempo de cada etapa, entre las paradas con ubicación
+    const idx = all.map((p, i) => p.lat != null ? i : -1).filter(i => i >= 0);
+    R.legs.forEach((l, k) => { const e = document.querySelector(`.ac-leg[data-leg="${idx[k]}"]`); if (e) e.innerHTML = `<span>↓ ${fmtKm(l.dist)} · ${fmtH(l.dur * (1 + cfg.lento / 100))}</span>`; });
+  } catch (e) { const st = $('#ac-stats'); if (st) st.insertAdjacentHTML('afterend', `<div class="small muted">${esc(e.message || 'No se ha podido calcular la ruta')}</div>`); }
+}
+
+/* ---------- Formularios ---------- */
+async function guardarRuta(id, patch, msg) {
+  const r = await withSaving(null, async () => { if (id) await DB.update('ac_rutas', id, patch); else { const n = await DB.insert('ac_rutas', [{ ...patch, autor: autorAc() }]); S.acRuta = n && n[0] ? n[0].id : null; } await reloadTable('ac_rutas'); }, msg);
+  if (r !== FAIL) render();
+}
+function formParada(r, i) {
+  const p = i != null ? { ...r.paradas[i] } : { tipo: (r.paradas || []).length ? 'area' : 'casa', noches: (r.paradas || []).length ? 1 : 0 };
+  const m = modal(`<h3>${i != null ? 'Editar parada' : 'Nueva parada'}</h3>
+    <div class="form-grid">
+      <div class="full"><label for="acp-q">Buscar lugar</label><div class="cp-add" style="margin:0"><input id="acp-q" placeholder="Pueblo, área, playa… o pega el enlace de park4night / coordenadas" value="${esc(p.nombre || '')}"><button class="btn" type="button" id="acp-b">Buscar</button></div>
+        <div id="acp-res" class="acp-res"></div><div id="acp-sel" class="small muted">${p.lat != null ? `📍 ${(+p.lat).toFixed(4)}, ${(+p.lng).toFixed(4)}` : 'Sin ubicación todavía'}</div></div>
+      <div class="full"><label>Tipo</label><div class="cp-secs" id="acp-t">${Object.entries(AC_TIPOS).map(([k, [e, l]]) => `<button type="button" class="${k === p.tipo ? 'on' : ''}" data-t="${k}">${e} ${l}</button>`).join('')}</div></div>
+      <div><label for="acp-f">Fecha</label><input id="acp-f" type="date" value="${p.fecha || ''}"></div>
+      <div><label for="acp-n">Noches</label><input id="acp-n" type="number" min="0" max="30" value="${num(p.noches)}"></div>
+      <div class="full"><label for="acp-p">Enlace de park4night</label><input id="acp-p" placeholder="https://park4night.com/es/place/…" value="${esc(p.p4n || '')}"><small class="muted">En la app de park4night: el sitio › Compartir › Copiar enlace. Si pegas también las coordenadas de la ficha, la parada sale en el mapa.</small></div>
+      <div class="full"><label for="acp-o">Notas</label><input id="acp-o" placeholder="Agua, vaciado, precio, horario…" value="${esc(p.notas || '')}"></div>
+    </div>
+    <div class="actions">${i != null ? '<button class="btn danger ghost" id="acp-del">Quitar</button>' : ''}<button class="btn primary" id="acp-ok">Guardar</button></div>`);
+  m.el.classList.add('dsp-modal');
+  const q = m.el.querySelector('#acp-q'), res = m.el.querySelector('#acp-res'), sel = m.el.querySelector('#acp-sel');
+  const fijar = (lat, lng, nombre) => { p.lat = lat; p.lng = lng; if (nombre) { p.nombre = nombre; q.value = nombre; } sel.textContent = `📍 ${lat.toFixed(4)}, ${lng.toFixed(4)}`; res.innerHTML = ''; };
+  const pegado = () => { const v = q.value, c = leerCoords(v), l = enlaceP4n(v);
+    if (l) { m.el.querySelector('#acp-p').value = l; q.value = v.replace(l, '').trim(); }
+    if (c) { fijar(c.lat, c.lng); if (!q.value.trim() || leerCoords(q.value)) q.value = p.nombre || ''; return true; } return !!l; };
+  q.addEventListener('paste', () => setTimeout(pegado, 30));
+  m.el.querySelector('#acp-p').addEventListener('change', e => { const c = leerCoords(e.target.value); if (c) fijar(c.lat, c.lng); });
+  m.el.querySelector('#acp-b').addEventListener('click', async e => {
+    if (pegado()) return;
+    if (!q.value.trim()) return; res.innerHTML = '<span class="spin"></span>';
+    try { const L2 = await buscarLugar(q.value.trim()); res.innerHTML = L2.length ? L2.map((x, k) => `<button type="button" data-k="${k}">${esc(x.nombre)}</button>`).join('') : '<small class="muted">No encontrado</small>';
+      res.onclick = ev => { const b = ev.target.closest('[data-k]'); if (b) { const x = L2[+b.dataset.k]; fijar(x.lat, x.lng, x.nombre); } }; }
+    catch (er) { res.innerHTML = `<small class="muted">${esc(er.message)}</small>`; }
+  });
+  m.el.querySelector('#acp-t').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; p.tipo = b.dataset.t; m.el.querySelectorAll('#acp-t button').forEach(o => o.classList.toggle('on', o === b)); });
+  const del = m.el.querySelector('#acp-del');
+  if (del) del.addEventListener('click', async () => { const P = [...r.paradas]; P.splice(i, 1); m.close(); await guardarRuta(r.id, { paradas: P }); });
+  m.el.querySelector('#acp-ok').addEventListener('click', async () => {
+    const leido = leerCoords(m.el.querySelector('#acp-p').value); if (leido && p.lat == null) { p.lat = leido.lat; p.lng = leido.lng; }
+    p.nombre = q.value.trim() || p.nombre || 'Parada'; p.fecha = m.el.querySelector('#acp-f').value || null; p.noches = Math.max(0, Math.round(num(m.el.querySelector('#acp-n').value)));
+    p.p4n = enlaceP4n(m.el.querySelector('#acp-p').value) || null; p.notas = m.el.querySelector('#acp-o').value.trim() || null;
+    const P = [...(r.paradas || [])]; if (i != null) P[i] = p; else P.push(p);
+    m.close(); await guardarRuta(r.id, { paradas: P });
+  });
+  setTimeout(() => q.focus(), 60);
+}
+
+/* ---------- Inventario ---------- */
+const inv = () => S.ac_inventario || [];
+const etiquetasUsadas = () => [...new Set([...AC_ETQ, ...inv().flatMap(x => x.etiquetas || [])])];
+Views['ac-inv'] = () => {
+  const el = $('#tab-ac-inv'); if (!el) return;
+  if (!acOk('ac_inventario')) { el.innerHTML = '<div class="banner amber">Para usar el inventario, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 19) y recarga.</div>'; return; }
+  const modo = S.acModo || 'todo', F = S.acEtq || [], E = etiquetasUsadas();
+  const chips = E.map(t => `<button class="${F.includes(t) ? 'on' : ''}" data-action="ac-etq" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+  let L = inv();
+  if (modo === 'viaje') L = L.filter(x => (x.etiquetas || []).includes('Siempre') || !(x.etiquetas || []).length || (x.etiquetas || []).some(t => F.includes(t)));
+  else if (F.length) L = L.filter(x => (x.etiquetas || []).some(t => F.includes(t)));
+  const zonas = [...new Set([...AC_ZONAS, ...L.map(x => x.zona || 'Sin zona')])].filter(z => L.some(x => (x.zona || 'Sin zona') === z));
+  const nC = L.filter(x => x.cargado).length, pct = L.length ? Math.round(nC / L.length * 100) : 0;
+  el.innerHTML = `<div class="section-head"><div><h2>🎒 Inventario</h2><div class="sub">Todo lo que va en la autocaravana, con sus etiquetas</div></div></div>
+    <div class="inv-seg ac-seg"><button class="${modo === 'todo' ? 'on' : ''}" data-action="ac-modo" data-m="todo"><span>📋</span>Todo<small>${inv().length}</small></button><button class="${modo === 'viaje' ? 'on' : ''}" data-action="ac-modo" data-m="viaje"><span>🧳</span>Preparar viaje<small>${modo === 'viaje' ? `${nC}/${L.length}` : ''}</small></button></div>
+    ${modo === 'viaje' ? `<div class="small muted" style="margin:0 2px 6px">¿Qué viaje es? Elige etiquetas: sale lo de esas etiquetas y lo de «Siempre».</div>` : ''}
+    <div class="ac-etqs">${chips}</div>
+    ${modo === 'viaje' ? `<div class="card ac-prog"><div><b>${nC} de ${L.length} cargado</b><span>${pct}%</span></div><i style="--p:${pct}%"></i>${nC ? '<button class="link-btn" data-action="ac-reset">Empezar de cero</button>' : ''}</div>`
+      : `<form class="cp-add" id="aci-f" autocomplete="off"><input id="aci-q" placeholder="Añadir: toldo, calzos, sillas…"><button class="btn primary" type="submit">＋</button></form>`}
+    ${L.length ? zonas.map(z => `<div class="card cp-g"><div class="cp-gh"><b>${esc(z)}</b><small>${L.filter(x => (x.zona || 'Sin zona') === z).length}</small></div>
+      ${L.filter(x => (x.zona || 'Sin zona') === z).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(x => `<div class="cp-it ${modo === 'viaje' && x.cargado ? 'ok' : ''}">
+        ${modo === 'viaje' ? `<button class="cp-chk" data-action="ac-carga" data-id="${x.id}" aria-label="Cargado">${x.cargado ? '✓' : ''}</button>` : ''}
+        <button class="cp-n" data-action="ac-iedit" data-id="${x.id}"><b>${esc(x.nombre)}</b>${num(x.cantidad) > 1 ? `<small>×${x.cantidad}</small>` : ''}<span class="ac-tg">${(x.etiquetas || []).map(t => `<i>${esc(t)}</i>`).join('')}</span></button></div>`).join('')}</div>`).join('')
+      : `<div class="card"><div class="empty">${inv().length ? 'Nada con esas etiquetas.' : 'Apunta lo que lleváis en la autocaravana. Luego, en «Preparar viaje», eliges el tipo de viaje y sale la lista para cargar.'}</div></div>`}`;
+  const f = el.querySelector('#aci-f');
+  if (f) f.addEventListener('submit', async e => { e.preventDefault(); const v = el.querySelector('#aci-q').value.trim(); if (!v) return;
+    const nombres = v.split(/\s*[,;]\s*/).filter(Boolean);
+    const r = await withSaving(null, async () => { await DB.insert('ac_inventario', nombres.map(n => ({ nombre: n.charAt(0).toUpperCase() + n.slice(1), etiquetas: F.length ? F : ['Siempre'], autor: autorAc() }))); await reloadTable('ac_inventario'); });
+    if (r !== FAIL) render(); });
+};
+function formItem(x) {
+  let etq = [...(x.etiquetas || [])];
+  const m = modal(`<h3>${esc(x.nombre)}</h3><div class="form-grid">
+    <div class="full"><label for="aie-n">Nombre</label><input id="aie-n" value="${esc(x.nombre)}"></div>
+    <div><label for="aie-c">Cantidad</label><input id="aie-c" type="number" min="1" value="${x.cantidad || 1}"></div>
+    <div><label for="aie-z">Dónde va</label><select id="aie-z"><option value="">—</option>${AC_ZONAS.map(z => `<option ${z === x.zona ? 'selected' : ''}>${z}</option>`).join('')}</select></div>
+    <div class="full"><label>Etiquetas</label><div class="cp-secs" id="aie-t">${etiquetasUsadas().map(t => `<button type="button" class="${etq.includes(t) ? 'on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}<button type="button" data-nueva="1">＋ Nueva</button></div></div>
+    <div class="full"><label for="aie-o">Notas</label><input id="aie-o" value="${esc(x.notas || '')}"></div></div>
+    <div class="actions"><button class="btn danger ghost" id="aie-del">Borrar</button><button class="btn primary" id="aie-ok">Guardar</button></div>`);
+  m.el.querySelector('#aie-t').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.nueva) { const t = (prompt('Nombre de la etiqueta') || '').trim(); if (t && !etq.includes(t)) { etq.push(t); b.insertAdjacentHTML('beforebegin', `<button type="button" class="on" data-t="${esc(t)}">${esc(t)}</button>`); } return; }
+    const t = b.dataset.t; etq = etq.includes(t) ? etq.filter(y => y !== t) : [...etq, t]; b.classList.toggle('on');
+  });
+  m.el.querySelector('#aie-del').addEventListener('click', async () => { const r = await withSaving(null, async () => { await DB.remove('ac_inventario', x.id); await reloadTable('ac_inventario'); }); if (r !== FAIL) { m.close(); render(); } });
+  m.el.querySelector('#aie-ok').addEventListener('click', async e => {
+    const patch = { nombre: m.el.querySelector('#aie-n').value.trim() || x.nombre, cantidad: Math.max(1, Math.round(num(m.el.querySelector('#aie-c').value))), zona: m.el.querySelector('#aie-z').value || null, etiquetas: etq, notas: m.el.querySelector('#aie-o').value.trim() || null };
+    const r = await withSaving(e.target, async () => { await DB.update('ac_inventario', x.id, patch); await reloadTable('ac_inventario'); }); if (r !== FAIL) { m.close(); render(); }
+  });
+}
+
+/* ---------- Ajustes ---------- */
+Views['ac-ajustes'] = () => {
+  const el = $('#tab-ac-ajustes'); if (!el) return; const c = acCfg();
+  el.innerHTML = `${ajGrupo('Cálculo de las rutas', [ajSec('ac-cfg', 'van', '#0f766e', 'Consumo y precio del gasoil', `${c.consumo} l/100 km · ${fmtEUR(c.precio, 2)}/l · ${c.lento} % más lento`,
+    `<div class="form-grid"><div><label for="acc-c">Consumo (l/100 km)</label><input id="acc-c" type="number" step="0.1" value="${c.consumo}"></div>
+      <div><label for="acc-p">Precio del gasoil (€/l)</label><input id="acc-p" type="number" step="0.01" value="${c.precio}"></div>
+      <div class="full"><label for="acc-l">Más lento que un coche (%)</label><input id="acc-l" type="number" min="0" max="60" value="${c.lento}"><small class="muted">Los tiempos de la ruta son de coche; la autocaravana va más despacio.</small></div>
+      <div class="full actions"><button class="btn primary" data-action="ac-cfg-ok">Guardar</button></div></div>`)])}
+    <p class="small muted">Mapas: © OpenStreetMap. Rutas: OSRM. park4night no deja que otras apps lean sus sitios; por eso cada parada guarda su enlace.</p>`;
+  el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
+};
+
+Object.assign(Actions, {
+  'ac-nueva': () => openForm({ title: 'Nueva ruta', fields: [{ name: 'nombre', label: 'Nombre', required: true }, { name: 'inicio', label: 'Salida', type: 'date' }, { name: 'fin', label: 'Vuelta', type: 'date' }, { name: 'notas', label: 'Notas' }],
+    values: {}, submitLabel: 'Crear', onSubmit: v => guardarRuta(null, { nombre: v.nombre, inicio: v.inicio || null, fin: v.fin || null, notas: v.notas || null, paradas: [] }, 'Ruta creada') }),
+  'ac-editar': el => { const r = (S.ac_rutas || []).find(x => x.id === el.dataset.id); if (!r) return;
+    openForm({ title: 'Editar ruta', fields: [{ name: 'nombre', label: 'Nombre', required: true }, { name: 'inicio', label: 'Salida', type: 'date' }, { name: 'fin', label: 'Vuelta', type: 'date' }, { name: 'notas', label: 'Notas' }], values: r,
+      onSubmit: v => guardarRuta(r.id, { nombre: v.nombre, inicio: v.inicio || null, fin: v.fin || null, notas: v.notas || null }) }); },
+  'ac-borrar': async el => { const r = (S.ac_rutas || []).find(x => x.id === el.dataset.id); if (!r || !(await confirmDlg(`¿Borrar la ruta <b>${esc(r.nombre)}</b>?`))) return;
+    const rr = await withSaving(null, async () => { await DB.remove('ac_rutas', r.id); await reloadTable('ac_rutas'); }, 'Ruta borrada'); if (rr !== FAIL) { S.acRuta = null; render(); } },
+  'ac-abrir': el => { S.acRuta = el.dataset.id; render(); window.scrollTo({ top: 0 }); },
+  'ac-lista': () => { S.acRuta = null; render(); },
+  'ac-parada': el => { const r = (S.ac_rutas || []).find(x => x.id === el.dataset.id); if (r) formParada(r, null); },
+  'ac-pedit': el => { const r = (S.ac_rutas || []).find(x => x.id === el.dataset.id); if (r) formParada(r, +el.dataset.i); },
+  'ac-pmov': async el => { const r = (S.ac_rutas || []).find(x => x.id === el.dataset.id); if (!r) return; const P = [...r.paradas], i = +el.dataset.i, j = i + +el.dataset.d; [P[i], P[j]] = [P[j], P[i]]; await guardarRuta(r.id, { paradas: P }); },
+  'ac-modo': el => { S.acModo = el.dataset.m; render(); },
+  'ac-etq': el => { const t = el.dataset.t, F = S.acEtq || []; S.acEtq = F.includes(t) ? F.filter(x => x !== t) : [...F, t]; render(); },
+  'ac-carga': async el => { const x = inv().find(i => i.id === el.dataset.id); if (!x) return; x.cargado = !x.cargado; render();
+    try { await DB.update('ac_inventario', x.id, { cargado: x.cargado }); } catch (e) { x.cargado = !x.cargado; render(); toast('No se ha podido guardar', 'err'); } },
+  'ac-reset': async () => { const ids = inv().filter(x => x.cargado).map(x => x.id);
+    const r = await withSaving(null, async () => { await DB.updateIn('ac_inventario', ids, { cargado: false }); await reloadTable('ac_inventario'); }, 'Lista a cero'); if (r !== FAIL) render(); },
+  'ac-iedit': el => { const x = inv().find(i => i.id === el.dataset.id); if (x) formItem(x); },
+  'ac-cfg-ok': async el => { const v = { consumo: num($('#acc-c').value) || 11, precio: num($('#acc-p').value) || 1.5, lento: Math.max(0, Math.min(60, num($('#acc-l').value))) };
+    const r = await withSaving(el, () => ajGuardar('ac_cfg', v), 'Guardado'); if (r !== FAIL) render(); }
+});

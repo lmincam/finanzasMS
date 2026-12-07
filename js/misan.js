@@ -153,6 +153,7 @@ function tarjetaApp(a, D) {
 /** Línea corta bajo cada app del hub: su dato de un vistazo. */
 function miniApp(a, D) {
   if (a.esqueleto) return 'Próximamente';
+  if (a.k === 'autocaravana') { const v = typeof proximoViaje === 'function' && acOk('ac_rutas') ? proximoViaje() : null; return v ? `${v.nombre} · ${estadoRuta(v)[1].toLowerCase()}` : 'Rutas e inventario'; }
   if (a.k === 'finanzas') return D.fin ? `${fmtEUR(D.fin.gastos, 0)} este mes` : 'Cuentas y patrimonio';
   if (a.k === 'alimentacion') { if (!D.dsp) return 'Frigo, compra y menú'; const nC = typeof compraActivos === 'function' ? compraActivos().length : 0; return D.urgDsp.length ? `${D.urgDsp.length} caduca${D.urgDsp.length === 1 ? '' : 'n'} pronto` : nC ? `${nC} en la compra` : `${D.dsp.n} en casa`; }
   return a.d;
@@ -184,14 +185,14 @@ Views.hub = () => {
         <h1 class="hb-hi">${saludo}${quien ? `, <span>${esc(quien)}</span>` : ''}</h1>
         <p class="hb-say">${esc(frase)}</p>
         ${hoyMenu.length ? `<button class="hb-menu" data-action="tab" data-tab="menu">${hoyMenu.map(x => `<span>${x.momento === 'cena' ? '🌙' : '🍽️'} ${esc(x.plato)}</span>`).join('')}</button>` : ''}
-        <button class="hb-search" data-action="ir-a">${icono('search')}<span>Buscar en MISAN…</span><kbd>⌘K</kbd></button>
+        <div class="hb-btns"><button class="hb-hoy" data-action="tab" data-tab="hoy">☀️ Hoy</button><button class="hb-search" data-action="ir-a">${icono('search')}<span>Buscar en MISAN…</span><kbd>⌘K</kbd></button></div>
       </div>
     </section>
     ${!S.connected ? `<div class="banner amber hb-conn">La app aún no está conectada a Supabase. <button class="btn sm" data-action="tab" data-tab="misan-ajustes">Configurar en Ajustes</button></div>` : ''}
-    <section class="hb-dock">${APPS.map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
+    <section class="hb-dock">${(typeof appsDelPerfil === 'function' ? appsDelPerfil() : APPS).map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
       <span class="hb-sq">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}${porApp[a.k] ? `<i class="hb-bd">${porApp[a.k]}</i>` : ''}</span>
       <span class="hb-in">${esc(a.n)}</span><small>${esc(miniApp(a, D))}</small></button>`).join('')}</section>
-    <div class="hb-cols">
+    <div class="hb-cols ${typeof miPerfil === 'function' && miPerfil().primero === 'agenda' ? 'ag-primero' : ''}">
       <section class="hb-av"><div class="hb-h"><h3>🔔 Avisos</h3><span>${AV.length ? `${AV.length}` : ''}</span></div>
         ${AV.length ? `<div class="av-l">${L.map(filaAviso).join('')}</div>${AV.length > 5 ? `<button class="hb-more" data-action="av-todo">${S.avTodo ? 'Ver menos' : `Ver todos (${AV.length})`}</button>` : ''}`
           : `<div class="hb-ok">${icono('check')}<span>${D.conDatos ? 'Nada que atender. Todo en orden.' : 'Aquí saldrán caducidades, vencimientos y alertas.'}</span></div>`}</section>

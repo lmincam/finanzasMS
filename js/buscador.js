@@ -55,6 +55,12 @@ const FUENTES_BUSCA = [
       out.push({ app: 'alimentacion', emo: r[0], t: r[1], sub: `Receta · ${r[2]} min`, peso: 1, ir: () => { S.recAbierta = r[1]; Actions.tab({ dataset: { tab: 'recetas' } }); } });
     return out.slice(0, 14);
   },
+  // Autocaravana
+  (w) => { const out = [];
+    for (const r of S.ac_rutas || []) { if (w.every(p => nB(`${r.nombre} ruta viaje ${r.notas || ''}`).includes(p))) out.push({ app: 'autocaravana', ic: 'van', t: r.nombre, sub: `Ruta${r.inicio ? ' · ' + fmtDate(r.inicio) : ''}`, peso: 2, ir: () => { S.acRuta = r.id; Actions.tab({ dataset: { tab: 'ac-rutas' } }); } });
+      for (const p of r.paradas || []) if (w.every(q => nB(`${p.nombre} ${p.notas || ''}`).includes(q))) out.push({ app: 'autocaravana', emo: (AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0], t: p.nombre.split(',')[0], sub: `Parada de ${r.nombre}`, peso: 1, ir: () => { S.acRuta = r.id; Actions.tab({ dataset: { tab: 'ac-rutas' } }); } }); }
+    for (const x of S.ac_inventario || []) if (w.every(p => nB(`${x.nombre} ${x.zona || ''} ${(x.etiquetas || []).join(' ')}`).includes(p))) out.push({ app: 'autocaravana', emo: '🎒', t: x.nombre, sub: `Inventario${x.zona ? ' · ' + x.zona : ''}${(x.etiquetas || []).length ? ' · ' + x.etiquetas.join(', ') : ''}`, peso: 2, ir: () => Actions.tab({ dataset: { tab: 'ac-inv' } }) });
+    return out.slice(0, 10); },
   // Agenda de la familia
   (w) => { const A = typeof eventosFamilia === 'function' ? eventosFamilia() : null; if (!A) return [];
     return A.ev.filter(e => w.every(p => nB(`${e.t} ${e.lugar || ''} agenda calendario`).includes(p))).slice(0, 8).map(e => ({ app: null, agenda: true, ic: 'calendar', t: e.t, sub: `${fmtDate(e.ini.slice(0, 10))}${e.todo ? '' : ' · ' + e.ini.slice(11, 16)}${e.lugar ? ' · ' + e.lugar : ''}`, peso: 2, ir: () => { S.agTodo = true; Actions.hub(); } })); }
