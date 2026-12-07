@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.20.0 — 2026-12-07
+- Compra: tarjeta fija arriba con el precio estimado de la lista y lo que llevas en el carro. Cada artículo muestra su precio: el último pagado según vuestros tickets, el que pongas a mano (al editarlo) o uno orientativo.
+- Menú: tarjeta «Salud del menú» que revisa el equilibrio de la semana (pescado y pescado azul, legumbre, carne roja, procesados, fritos, verdura diaria, fruta, huevos, repeticiones, días y cenas muy calóricas) y avisa de lo que conviene cambiar.
+
 ## 6.19.4 — 2026-12-07
 - Dentro de cada app ya no se repite su nombre: queda solo en la cabecera. La barra de la app muestra las pestañas y el engranaje de ajustes en una sola fila (en iPhone, icono encima del texto para que no se corten).
 

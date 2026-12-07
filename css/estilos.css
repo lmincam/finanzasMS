@@ -4033,3 +4033,23 @@ button.wk-it.ev{cursor:pointer}
   .ab-tabs.ab-big button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .appbar .ab-gear{height:52px;width:44px}}
 @media (max-width:899px){.ab-tabs.ab-big .ab-e{line-height:1.15;overflow:visible!important}}
+/* MISAN 6.20 · precio estimado de la compra y salud del menú */
+.cp-precio{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:5;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:18px;color:#fff;
+  background:linear-gradient(120deg,#047857,#0f766e 55%,#0f1f3a);box-shadow:0 10px 24px -12px rgba(4,120,87,.6)}
+.cpp-i{font-size:28px}.cpp-t{flex:1;min-width:0}
+.cpp-t small,.cpp-c small{display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;font-weight:700}
+.cpp-t b{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.cpp-t span{display:block;font-size:12px;opacity:.85}
+.cpp-c{text-align:right;padding-left:12px;border-left:1px solid rgba(255,255,255,.25)}.cpp-c b{font-size:17px}
+.cp-it{display:flex;align-items:center}.cp-it .cp-n{flex:1;min-width:0}
+.cp-pr{flex:none;font-size:13px;font-weight:700;color:var(--txt);padding:0 6px;white-space:nowrap}
+.cp-pr.ref{color:var(--muted);font-weight:600}.cp-it.ok .cp-pr{opacity:.5}
+.mn-salud{margin-bottom:12px;border-left:5px solid #10b981}
+.mn-salud.ojo{border-left-color:#f59e0b}.mn-salud.mal{border-left-color:var(--red)}.mn-salud.vacia{border-left-color:var(--line)}
+.ms-h{display:flex;align-items:center;gap:12px}.ms-h>span{font-size:26px}.ms-h b{display:block;font-size:15.5px}.ms-h small{display:block;color:var(--muted);font-size:12.5px}
+.ms-l{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ms-l li{font-size:13.5px;line-height:1.4;padding:8px 10px;border-radius:10px;background:var(--card2)}
+.ms-l li.mal{background:color-mix(in srgb,var(--red) 9%,var(--card));font-weight:600}
+.ms-l li.ojo{background:color-mix(in srgb,#f59e0b 11%,var(--card))}
+.ms-l li.bien{background:color-mix(in srgb,#10b981 9%,var(--card));color:var(--muted)}
+.ms-pie{font-size:11.5px;color:var(--muted);margin-top:8px}

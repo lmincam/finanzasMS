@@ -96,6 +96,7 @@ Views.menu = () => {
       ${falta.length ? `<button class="btn sm" data-action="mn-falta">🛒 Lo que falta (${falta.length})</button>` : ''}
       ${(S.menu || []).some(x => dias.includes(x.fecha)) ? '<button class="btn sm ghost" data-action="mn-vaciar">Vaciar semana</button>' : ''}
     </div>
+    ${tarjetaSalud(dias)}
     <div class="mn-sem">${dias.map((d, i) => { const k = kcalDia(d);
       return `<div class="card mn-dia ${d === hoy ? 'hoy' : ''} ${d < hoy ? 'pasado' : ''}"><div class="mn-dh"><b>${DIA_L[i]}</b><small>${+d.slice(8, 10)} ${MES_AG[+d.slice(5, 7) - 1]}</small>${k ? `<span class="mn-k ${k > cfg.kcal * 1.15 ? 'alto' : ''}">${k} kcal</span>` : ''}</div>
         ${moms.map(m => huecoMenu(d, m, false)).join('')}</div>`; }).join('')}</div>`;
@@ -197,3 +198,68 @@ Object.assign(Actions, {
   },
   'mn-falta': () => Actions.tab({ dataset: { tab: 'compra' } })
 });
+
+/* ---------- Salud del menú: equilibrio semanal (dieta mediterránea, recomendaciones AESAN) ----------
+   Clasifica cada plato por su nombre y los ingredientes de la receta y avisa de lo que se sale de lo
+   recomendable: pescado ≥3, legumbre ≥3, carne roja ≤2, procesados y fritos pocos, verdura a diario… */
+const GRUPOS_SALUD = [
+  ['pescado', /pescad|merluza|salmon|bacalao|atun|sardina|caballa|boqueron|dorada|lubina|gamba|marisco|calamar|sepia|pulpo|mejillon|rape|emperador|trucha|lenguado/],
+  ['azul', /salmon|atun|sardina|caballa|boqueron|trucha|emperador|bonito|anchoa/],
+  ['legumbre', /lenteja|garbanzo|alubia|judion|potaje|cocido|fabada|hummus|guisante/],
+  ['roja', /ternera|cerdo|lomo|cordero|buey|chuleta|costilla|solomillo|albondiga|hamburguesa|carne picada|filete|entrecot|secreto|presa/],
+  ['procesada', /embutido|salchicha|chorizo|jamon york|bacon|beicon|fiambre|nugget|san jacobo|pizza|precocinad|lasana congelada|kebab|burger|mcdonald|telepizza|perrito/],
+  ['blanca', /pollo|pavo|conejo/],
+  ['huevo', /huevo|tortilla|revuelto/],
+  ['verdura', /verdura|ensalada|brocoli|calabacin|calabaza|berenjena|espinaca|judias verdes|acelga|pisto|gazpacho|crema de|pure de verd|pimiento|champi|esparrago|coliflor|alcachofa|puerro|zanahoria|pepino|lechuga|cebolla|judia/],
+  ['frito', /frit|rebozad|empanad|croqueta|patatas fritas|churro|tempura|nugget|san jacobo/],
+  ['fruta', /fruta|manzana|platano|naranja|pera|kiwi|fresa|mandarina|uva|melon|sandia|melocoton/],
+  ['dulce', /bolleria|galleta|donut|croissant|magdalena|napolitana|chocolate|tarta|bizcocho|helado|cereales azucar|cola cao/],
+];
+function gruposDePlato(x) {
+  const r = typeof recetaPorNombre === 'function' ? recetaPorNombre(x.receta || x.plato) : null;
+  const ing = r ? r[3].filter(i => typeof i === 'string').join(' ') : '';
+  const t = dspNorm(`${x.plato || ''} ${x.receta || ''} ${ing}`).replace(/\btfrito\b/g, 'salsa de tomate');
+  const g = new Set(GRUPOS_SALUD.filter(([, re]) => re.test(t)).map(([k]) => k));
+  if (/patata/.test(t) && /frei|frit|rotos/.test(dspNorm(r ? r[4].join(' ') + ' ' + x.plato : x.plato))) g.add('frito');
+  if (/casera|casero/.test(t)) g.delete('procesada');
+  return g;
+}
+function saludMenu(dias) {
+  const cfg = menuCfg(), P = (S.menu || []).filter(x => dias.includes(x.fecha));
+  const principales = P.filter(x => x.momento === 'comida' || x.momento === 'cena');
+  if (principales.length < 4) return null;
+  const n = k => principales.filter(x => gruposDePlato(x).has(k)).length;
+  const nTodo = k => P.filter(x => gruposDePlato(x).has(k)).length;
+  const diasCon = dias.filter(d => P.some(x => x.fecha === d && (x.momento === 'comida' || x.momento === 'cena')));
+  const sinVerdura = diasCon.filter(d => !P.some(x => x.fecha === d && gruposDePlato(x).has('verdura')));
+  const pes = n('pescado'), azul = n('azul'), leg = n('legumbre'), roja = n('roja'), proc = nTodo('procesada'), frito = n('frito'), huevo = nTodo('huevo'), fruta = nTodo('fruta'), dulce = nTodo('dulce');
+  // Escala los mínimos a los días que hay planificados (si solo hay 4 días, 3 pescados sería mucho pedir)
+  const f = Math.min(1, diasCon.length / 7), min = v => Math.max(1, Math.round(v * f));
+  const rep = Object.entries(principales.reduce((o, x) => (o[x.plato] = (o[x.plato] || 0) + 1, o), {})).filter(([, c]) => c >= 3);
+  const altos = diasCon.filter(d => kcalDia(d) > cfg.kcal * 1.2), cenasPesadas = P.filter(x => x.momento === 'cena' && (x.kcal || kcalDe(x.plato) || 0) >= 650);
+  const A = [];   // [nivel, texto]  nivel: mal | ojo | bien
+  pes < min(3) ? A.push(['mal', `🐟 ${pes ? `Solo ${pes} de pescado` : 'No hay pescado'}. Lo recomendable son 3–4 a la semana${azul ? '' : ', alguna de pescado azul (salmón, sardinas, caballa)'}.`]) : A.push(['bien', `🐟 Pescado ${pes} veces${azul ? `, ${azul} azul` : ''}.`]);
+  if (pes >= min(3) && !azul) A.push(['ojo', '🐟 Ningún pescado azul: cambia uno por salmón, sardinas, caballa o atún (omega-3).']);
+  leg < min(3) ? A.push(['mal', `🫘 ${leg ? `Legumbre ${leg} ${leg === 1 ? 'vez' : 'veces'}` : 'No hay legumbre'}. Mejor 3–4 platos de lentejas, garbanzos o alubias.`]) : A.push(['bien', `🫘 Legumbre ${leg} veces.`]);
+  if (roja > 2) A.push(['mal', `🥩 Carne roja ${roja} veces: no más de 2 a la semana. Cambia alguna por pollo, pavo o pescado.`]);
+  if (proc > 1) A.push([proc > 2 ? 'mal' : 'ojo', `🌭 ${proc} comidas con procesados (embutido, pizza, precocinados…). Mejor 1 como mucho.`]);
+  if (frito > 2) A.push(['ojo', `🍟 ${frito} platos fritos o rebozados. Prueba horno, plancha o air fryer en alguno.`]);
+  sinVerdura.length ? A.push([sinVerdura.length > 2 ? 'mal' : 'ojo', `🥦 Sin verdura ${sinVerdura.length === 1 ? 'el' : 'los días'} ${sinVerdura.map(d => DIA_L[(new Date(d + 'T12:00:00').getDay() + 6) % 7].toLowerCase()).join(', ')}. Añade una ensalada o un primero de verdura.`]) : A.push(['bien', '🥦 Verdura todos los días.']);
+  if (huevo > 7) A.push(['ojo', `🥚 ${huevo} comidas con huevo: es mucho, alterna con otras proteínas.`]);
+  if (P.some(x => x.momento === 'desayuno' || x.momento === 'merienda') && fruta < Math.max(2, Math.round(diasCon.length * .7))) A.push(['ojo', `🍎 Poca fruta (${fruta}). Lo ideal son 2–3 piezas al día: ponla en desayunos y meriendas.`]);
+  if (dulce > 3) A.push(['ojo', `🍪 Bollería o dulces ${dulce} veces. Cámbialos por fruta, yogur o tostada.`]);
+  rep.forEach(([p, c]) => A.push(['ojo', `🔁 «${p}» se repite ${c} veces: varía para cubrir más nutrientes.`]));
+  if (altos.length) A.push(['ojo', `🔥 ${altos.length === 1 ? 'Un día pasa' : `${altos.length} días pasan`} bastante de ${cfg.kcal} kcal. Aligera la cena de esos días.`]);
+  if (cenasPesadas.length > 1) A.push(['ojo', `🌙 ${cenasPesadas.length} cenas muy contundentes. Por la noche mejor algo ligero: crema, ensalada, pescado, tortilla.`]);
+  const malos = A.filter(a => a[0] === 'mal').length, ojos = A.filter(a => a[0] === 'ojo').length;
+  return { A, nota: malos ? 'mal' : ojos ? 'ojo' : 'bien', malos, ojos };
+}
+function tarjetaSalud(dias) {
+  const R = saludMenu(dias);
+  if (!R) return `<div class="card mn-salud vacia"><div class="ms-h"><span>🩺</span><div><b>Salud del menú</b><small>Planifica al menos 4 comidas o cenas y te digo si la semana está equilibrada.</small></div></div></div>`;
+  const tit = R.nota === 'bien' ? 'Semana equilibrada' : R.nota === 'ojo' ? `${R.ojos} cosa${R.ojos === 1 ? '' : 's'} a mejorar` : `${R.malos + R.ojos} aviso${R.malos + R.ojos === 1 ? '' : 's'} importantes`;
+  const orden = { mal: 0, ojo: 1, bien: 2 }, L = [...R.A].sort((a, b) => orden[a[0]] - orden[b[0]]);
+  return `<div class="card mn-salud ${R.nota}"><div class="ms-h"><span>${R.nota === 'bien' ? '💚' : R.nota === 'ojo' ? '🩺' : '⚠️'}</span><div><b>Salud del menú · ${tit}</b><small>Equilibrio de la semana según la dieta mediterránea</small></div></div>
+    <ul class="ms-l">${L.map(([k, t]) => `<li class="${k}">${esc(t)}</li>`).join('')}</ul>
+    <div class="ms-pie">Orientativo, basado en las recomendaciones de la AESAN para adultos. Si alguien tiene una dieta especial, manda lo que diga su médico.</div></div>`;
+}

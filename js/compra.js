@@ -83,6 +83,7 @@ function filaCompra(x) {
   return `<div class="cp-it ${x.hecho ? 'ok' : ''}" data-id="${x.id}">
     <button class="cp-chk" data-action="cp-tog" data-id="${x.id}" aria-label="${x.hecho ? 'Quitar del carro' : 'Al carro'}">${x.hecho ? '✓' : ''}</button>
     <button class="cp-n" data-action="cp-edit" data-id="${x.id}"><b>${esc(x.nombre)}</b>${x.cantidad ? `<small>${esc(x.cantidad)}</small>` : ''}</button>
+    ${(pr => pr ? `<span class="cp-pr ${pr.fuente}" title="${pr.fuente === 'ticket' ? 'Lo que pagasteis la última vez' : pr.fuente === 'manual' ? 'Precio puesto a mano' : 'Precio orientativo'}">${pr.fuente === 'ref' ? '≈' : ''}${fmtEUR(pr.total)}</span>` : '')(typeof precioLinea === 'function' ? precioLinea(x) : null)}
   </div>`;
 }
 
@@ -93,7 +94,7 @@ Views.compra = () => {
   const grupos = orden.map(k => [k, act.filter(x => (x.seccion || pasilloDe(x.nombre)) === k).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))]).filter(([, l]) => l.length);
   const sug = sugerenciasCompra();
   const faltaMenu = typeof faltanParaMenu === 'function' ? faltanParaMenu().filter(n => !act.some(x => dspNorm(x.nombre) === dspNorm(n))) : [];
-  el.innerHTML = `<div class="section-head"><div><h2>🛒 Compra</h2><div class="sub">${act.length ? `${act.length} por comprar · ordenado por pasillos del Mercadona` : 'Ordenada por pasillos del Mercadona'}</div></div>
+  el.innerHTML = `${tarjetaPrecioCompra(act, hechos)}<div class="section-head"><div><h2>🛒 Compra</h2><div class="sub">${act.length ? `${act.length} por comprar · ordenado por pasillos del Mercadona` : 'Ordenada por pasillos del Mercadona'}</div></div>
       <div class="btn-row"><button class="btn sm ghost" data-action="cp-orden">↕ Pasillos</button></div></div>
     <form class="cp-add" id="cp-form" autocomplete="off"><input id="cp-q" list="cp-hist" placeholder="Añadir: leche, 2 pechugas, pan…" enterkeyhint="done"><button class="btn primary" type="submit" aria-label="Añadir">＋</button>
       <datalist id="cp-hist">${historialCompra().slice(0, 150).map(n => `<option value="${esc(n)}">`).join('')}</datalist></form>
@@ -146,6 +147,7 @@ Object.assign(Actions, {
     const m = modal(`<h3>${esc(x.nombre)}</h3>
       <div class="form-grid"><div class="full"><label for="cpe-n">Producto</label><input id="cpe-n" value="${esc(x.nombre)}"></div>
         <div class="full"><label for="cpe-c">Cantidad</label><input id="cpe-c" value="${esc(x.cantidad || '')}" placeholder="2, 1 kg, 6 latas…"></div>
+        <div class="full"><label for="cpe-p">Precio por unidad (€)</label><input id="cpe-p" inputmode="decimal" value="${precioAjustes()[dspNorm(x.nombre)] ?? ''}" placeholder="${(pl => pl ? `${pl.fuente === 'ticket' ? 'Último ticket' : 'Aprox.'}: ${String(pl.unidad).replace('.', ',')}` : 'Opcional')(precioLinea({ nombre: x.nombre }))}"><small class="muted">Vacío = se usa el de vuestros tickets o uno orientativo.</small></div>
         <div class="full"><label>Pasillo</label><div class="cp-secs">${ordenPasillos().map(k => `<button type="button" class="${k === sec ? 'on' : ''}" data-s="${k}">${PAS[k][2]} ${PAS[k][1]}</button>`).join('')}</div></div></div>
       <div class="actions"><button class="btn danger ghost" id="cpe-del">Borrar</button><button class="btn primary" id="cpe-ok">Guardar</button></div>`);
     let elegido = sec;
@@ -157,6 +159,9 @@ Object.assign(Actions, {
         await DB.update('compra', x.id, { nombre, cantidad, seccion: elegido }); await reloadTable('compra');
         // Si lo mueves de pasillo, se aprende para la próxima vez
         if (elegido !== pasilloDe(nombre)) await ajGuardar('compra_aprendido', { ...aprendido(), [dspNorm(nombre)]: elegido });
+        const pv = m.el.querySelector('#cpe-p').value.trim().replace(',', '.'), P = { ...precioAjustes() }, k = dspNorm(nombre), antes = P[k];
+        if (pv && !isNaN(+pv)) P[k] = +pv; else delete P[k];
+        if (P[k] !== antes) await ajGuardar('compra_precios', P);
       });
       if (r !== FAIL) { m.close(); render(); }
     });
@@ -172,3 +177,55 @@ Object.assign(Actions, {
     pinta();
   }
 });
+
+/* ---------- Precio estimado de la lista ----------
+   Orden de preferencia para cada artículo:
+   1. Lo que pagasteis la última vez (tickets escaneados en Alimentación).
+   2. El precio que pongas tú a mano al editar el artículo (ajuste compra_precios).
+   3. Una tabla orientativa de precios típicos de supermercado (aprox., para hacerse una idea). */
+const PRECIO_REF = [
+  [/leche/, 0.95, 'litro'], [/yogur/, 0.35], [/queso fresco|burgos/, 1.6], [/queso/, 2.6], [/mantequilla/, 2.2], [/nata/, 1.1], [/huevo/, 2.6, 'docena'],
+  [/pan de molde|molde/, 1.3], [/barra|baguette|\bpan\b/, 0.6], [/tostada|biscote/, 1.4], [/galleta/, 1.3], [/cereal/, 1.9], [/avena/, 1.2], [/magdalena|bolleria|croissant/, 1.8],
+  [/cafe/, 3.6], [/cola ?cao|cacao/, 3.2], [/infusion|te\b/, 1.3], [/azucar/, 1.1], [/harina/, 0.8], [/sal\b/, 0.4], [/aceite de oliva|aceite/, 6.5, 'litro'], [/vinagre/, 0.8],
+  [/arroz/, 1.4, 'kg'], [/macarron|espagueti|pasta|fideo|tallarin/, 1.0], [/lenteja|garbanzo|alubia/, 1.3], [/tomate frito|tomate triturado/, 0.9], [/atun/, 3.2], [/sardina|caballa|conserva/, 1.6],
+  [/pechuga|pollo/, 5.5], [/pavo/, 2.2], [/carne picada|picada/, 4.5], [/lomo/, 5.5], [/ternera|filete/, 7.5], [/hamburguesa/, 3.5], [/salchicha/, 1.8], [/jamon york|york|pavo loncha/, 1.9],
+  [/jamon/, 3.2], [/chorizo|salchichon|fuet|embutido/, 2.2], [/merluza/, 5.5], [/salmon/, 7.5], [/bacalao/, 6], [/gamba|langostino/, 6.5], [/pescado/, 5.5],
+  [/platano|banana/, 1.9, 'kg'], [/manzana/, 2.2, 'kg'], [/naranja/, 1.8, 'kg'], [/mandarina/, 2.2, 'kg'], [/pera/, 2.3, 'kg'], [/kiwi/, 3.2, 'kg'], [/fresa/, 2.8], [/uva/, 2.8, 'kg'], [/fruta/, 2.2, 'kg'],
+  [/patata/, 1.6, 'kg'], [/cebolla/, 1.4, 'kg'], [/ajo/, 0.9], [/tomate/, 2.3, 'kg'], [/lechuga|ensalada/, 1.1], [/zanahoria/, 1.0, 'kg'], [/pimiento/, 2.6, 'kg'], [/calabacin/, 1.8, 'kg'],
+  [/berenjena/, 2.0, 'kg'], [/brocoli/, 1.6], [/espinaca/, 1.5], [/champi/, 1.6], [/pepino/, 1.4, 'kg'], [/aguacate/, 2.6], [/limon/, 1.9, 'kg'], [/verdura/, 1.8],
+  [/agua/, 0.35, 'botella'], [/zumo/, 1.4], [/refresco|coca|fanta/, 1.2], [/cerveza/, 0.5, 'lata'], [/vino/, 3],
+  [/papel higienico/, 3.8], [/servilleta|rollo de cocina|papel de cocina/, 2.2], [/detergente/, 6], [/suavizante/, 2.5], [/lavavajillas|fairy/, 2.2], [/lejia/, 1.0], [/friegasuelos|limpiador/, 1.6],
+  [/gel|champu/, 1.8], [/pasta de dientes|dentifrico/, 1.6], [/desodorante/, 1.8], [/panal|toallita/, 4.5], [/bolsa de basura|basura/, 1.5], [/pizza/, 2.6], [/congelad/, 2.5], [/helado/, 2.8]
+];
+const precioAjustes = () => (typeof ajV === 'function' && ajV('compra_precios')) || {};
+const tokCompra = s => dspNorm(s).replace(/[^a-z0-9ñ ]/g, ' ').split(' ').filter(w => w.length > 2 && !['con', 'sin', 'para', 'del', 'las', 'los', 'una', 'uno'].includes(w)).map(w => w.replace(/(es|s)$/, ''));
+/** Último precio por unidad pagado por algo con ese nombre (tickets escaneados) */
+function precioTicket(nombre) {
+  const q = tokCompra(nombre); if (!q.length) return null;
+  const C = (S.despensa || []).filter(x => x.precio != null && num(x.precio) > 0).map(x => ({ x, t: tokCompra(`${x.nombre || ''} ${x.original || ''}`) }))
+    .filter(o => q.every(w => o.t.some(t => t.startsWith(w) || w.startsWith(t))));
+  if (!C.length) return null;
+  C.sort((a, b) => String(b.x.fecha_compra || b.x.created_at || '').localeCompare(String(a.x.fecha_compra || a.x.created_at || '')));
+  const x = C[0].x; return { p: round2(precioUnidad(x)), fuente: 'ticket', fecha: x.fecha_compra || null };
+}
+/** Precio estimado de una línea de la lista: { total, unidad, fuente } o null */
+function precioLinea(it) {
+  const man = precioAjustes()[dspNorm(it.nombre)];
+  const base = man != null ? { p: num(man), fuente: 'manual' } : precioTicket(it.nombre) || (() => { const n = dspNorm(it.nombre), r = PRECIO_REF.find(([re]) => re.test(n)); return r ? { p: r[1], fuente: 'ref', ud: r[2] } : null; })();
+  if (!base) return null;
+  const c = String(it.cantidad || '').trim().toLowerCase().replace(',', '.');
+  let mult = 1, m;
+  if ((m = c.match(/^(\d+(?:\.\d+)?)\s*(kg|kilo|kilos)$/))) mult = base.ud === 'kg' || base.fuente !== 'ref' ? +m[1] : +m[1];
+  else if ((m = c.match(/^(\d+)\s*(g|gr|gramos)$/))) mult = +m[1] / 1000;
+  else if ((m = c.match(/^(\d+(?:\.\d+)?)/))) mult = +m[1];
+  return { total: round2(base.p * Math.max(mult, 0)), unidad: base.p, fuente: base.fuente };
+}
+function tarjetaPrecioCompra(act, hechos) {
+  const L = act.map(x => [x, precioLinea(x)]), H = hechos.map(x => [x, precioLinea(x)]);
+  if (!L.length && !H.length) return '';
+  const tot = round2(sum(L.filter(l => l[1]), l => l[1].total)), carro = round2(sum(H.filter(l => l[1]), l => l[1].total));
+  const con = L.filter(l => l[1]).length, tick = L.filter(l => l[1] && l[1].fuente === 'ticket').length;
+  return `<div class="cp-precio"><div class="cpp-i">🧾</div><div class="cpp-t"><small>Precio estimado</small><b>≈ ${fmtEUR(tot)}</b>
+    <span>${con} de ${L.length} con precio${tick ? ` · ${tick} de vuestros tickets` : ''}${L.length - con ? ` · ${L.length - con} sin precio` : ''}</span></div>
+    ${H.length ? `<div class="cpp-c"><small>En el carro</small><b>${fmtEUR(carro)}</b></div>` : ''}</div>`;
+}
