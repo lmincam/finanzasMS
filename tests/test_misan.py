@@ -33,7 +33,7 @@ def test_hub_lo_proximo_lleva_a_su_app(app):
     a = app
     a.ir('hub')
     a.ev('S.semDia = 1; render()')   # mañana
-    a.page.locator('.wk-dia .wk-it', has_text='Pechuga de pollo').click(); a.page.wait_for_timeout(200)
+    a.page.locator('.wk-it:visible', has_text='Pechuga de pollo').first.click(); a.page.wait_for_timeout(200)
     assert a.ev('S.tab') == 'frigo'
 
 
