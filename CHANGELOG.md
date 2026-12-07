@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.21.2 — 2026-12-08
+- Precio orientativo: yogures, kéfir y similares se calculan por pack (no por unidad) y las marcas de fabricante (Danone, Puleva, Alhambra, Coca-Cola, Fairy…) cuentan un 50 % más que la marca blanca.
+
 ## 6.21.1 — 2026-12-08
 - Precio orientativo de la compra: tabla ampliada de ~90 a ~200 productos, entiende nombres sin «de» («rollo papel cocina») y elige la coincidencia más concreta («sal lavavajillas» ya no cuesta como la sal, «estropajo» no se confunde con «ajo»).
 
