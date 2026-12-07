@@ -137,11 +137,11 @@ Actions['hoy-viaje'] = el => { S.acRuta = el.dataset.id; Actions.tab({ dataset: 
    Se puede asignar a ese día o a todas las veces que se repite.
    Ajustes: agenda_resp = { ev: { 'título|inicio': persona }, tit: { título: persona } }
    ===================================================================== */
-const PERSONAS = [['luis', 'Luis', '👨'], ['julia', 'Julia', '👩'], ['familia', 'Familia', '👨‍👩‍👧']];
+const PERSONAS = [['luis', 'Luis', '👨🏻'], ['julia', 'Julia', '👩🏻'], ['familia', 'Familia', '👨🏻‍👩🏻‍👧🏻']];   // tono de piel claro
 const respMapa = () => ({ ev: {}, tit: {}, ...((typeof ajV === 'function' && ajV('agenda_resp')) || {}) });
 const claveEv = e => `${e.t}|${e.ini}`;
 function responsableDe(e) { const m = respMapa(), ke = m.ev[claveEv(e)], k = ke === '-' ? null : ke || m.tit[e.t]; return PERSONAS.find(p => p[0] === k) || null; }
-const chipResp = e => { const p = responsableDe(e); return p ? `<span class="resp resp-${p[0]}">${p[2]} ${p[1]}</span>` : ''; };
+const chipResp = e => { const p = responsableDe(e); return p ? `<span class="resp-sq resp-${p[0]}" title="Se encarga ${p[1]}"><span>${p[2]}</span><b>${p[1]}</b></span>` : ''; };
 Actions['ev-resp'] = el => {
   const A = eventosFamilia(); if (!A) return;
   const e = A.ev.find(x => claveEv(x) === el.dataset.k); if (!e) return;
