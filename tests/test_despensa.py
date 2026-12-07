@@ -51,11 +51,17 @@ def test_tirar_y_usar(app):
     a.page.click('[data-action="dsp-usar"][data-id="dp2"]'); a.page.wait_for_timeout(250)
     assert a.ev("S.despensa.find(x => x.id === 'dp2').cantidad") == 3
     a.page.click('[data-action="dsp-tirar"][data-id="dp2"]'); a.page.wait_for_timeout(150)
-    a.page.click('.modal [data-n="1"]'); a.page.wait_for_timeout(300)
+    a.page.click('#du-ok'); a.page.wait_for_timeout(300)
     tir = a.ev("S.despensa.filter(x => x.estado === 'tirado' && x.nombre === 'Yogur griego').map(x => x.valor_tirado)")
     assert tir == [0.65]                                             # 3,90 € / 6 yogures
     assert a.ev("S.despensa.find(x => x.id === 'dp2').cantidad") == 2
-    a.page.click('[data-action="dsp-fin"][data-id="dp1"]'); a.page.wait_for_timeout(250)
+    a.page.click('[data-action="dsp-gastar"][data-id="dp2"]'); a.page.wait_for_timeout(150)   # gastar unidades: de 2 yogures, 1
+    a.page.click('#du-ok'); a.page.wait_for_timeout(300)
+    assert a.ev("S.despensa.find(x => x.id === 'dp2').cantidad") == 1
+    a.page.click('[data-action="dsp-gastar"][data-id="dp1"]'); a.page.wait_for_timeout(150)
+    a.page.click('.dsp-u-env summary'); a.page.fill('#du-env', '6'); a.page.click('#du-env-ok'); a.page.wait_for_timeout(300)   # era un pack de 6
+    assert a.ev("S.despensa.find(x => x.id === 'dp1').cantidad") == 6
+    a.page.click('[data-k="6"]'); a.page.click('#du-ok'); a.page.wait_for_timeout(300)
     assert a.ev("S.despensa.find(x => x.id === 'dp1').estado") == 'consumido'
     assert abs(a.ev("resumenMesDsp(ymOf(todayISO())).tirado") - 3.15) < 0.001
 
@@ -107,3 +113,10 @@ def test_ticket_que_cuadra_se_guarda_solo(app):
     assert 'cuadra al céntimo' in a.texto('.modal')
     a.page.click('#dsp-undo'); a.page.wait_for_timeout(400)
     assert a.ev("dspActivos().length") == antes
+
+
+def test_unidades_por_envase(app):
+    a = app
+    assert a.ev("unidadesEnvase('YOGUR NATURAL 6X125G')") == 6
+    assert a.ev("unidadesEnvase('Huevos docena')") == 12
+    assert a.ev("unidadesEnvase('Leche entera')") == 1

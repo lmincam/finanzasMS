@@ -3523,3 +3523,21 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
   .dsp-rv{grid-template-columns:24px 52px minmax(0,1fr);grid-template-areas:"c f m" "d d d"}
   .dsp-rv>.dsp-foto{grid-area:f}.dsp-rv-d{padding-left:0}
 }
+
+/* ---------- MISAN 6.7 · Gastar unidades ---------- */
+.dsp-u-p{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.dsp-u-p b{display:block}.dsp-u-p small{color:var(--muted);font-size:12.5px}
+.dsp-u-st{display:flex;align-items:center;justify-content:center;gap:22px;margin:6px 0 12px}
+.dsp-u-b{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:26px;font-weight:600;cursor:pointer}
+.dsp-u-b:disabled{opacity:.35;cursor:default}
+.dsp-u-n{text-align:center;min-width:70px}.dsp-u-n b{display:block;font-size:40px;font-weight:800;line-height:1}.dsp-u-n small{color:var(--muted);font-size:12px}
+.dsp-u-ch{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.dsp-u-ch button{border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.dsp-u-ch button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dsp-u-res{text-align:center;margin-bottom:8px}
+.dsp-u-env{margin:6px 0 4px;font-size:13.5px}.dsp-u-env summary{cursor:pointer;color:var(--blue);font-weight:600}
+.dsp-u-envf{display:flex;align-items:flex-end;gap:8px}.dsp-u-envf label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.dsp-u-envf input{width:90px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--txt)}
+.dsp-it{grid-template-columns:44px minmax(0,1fr) auto auto}
+.dsp-it>.dsp-foto{width:44px;height:44px}
+@media (max-width:640px){.dsp-it{grid-template-columns:44px minmax(0,1fr) auto}.dsp-it>.dsp-foto{grid-area:e}}

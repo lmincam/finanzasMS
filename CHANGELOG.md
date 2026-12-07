@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 6.7.0 — 07/12/2026 · Gastar por unidades
+- **✓ Gastar pregunta cuántas unidades:** con − y + o con botones rápidos (1, 2, 3… o todo) eliges cuántas has gastado; el producto se queda con las que quedan (de 6 yogures gastas 2 y quedan 4). Si gastas todas, sale de la lista.
+- **Tirar** usa el mismo selector de unidades.
+- **Packs:** si un producto entró como 1 y en realidad es un envase de varias unidades, en esa misma ventana dices cuántas trae («¿El envase trae varias unidades?») y el precio se reparte entre ellas.
+- Al leer el ticket, si el nombre lo dice («6x125g», «pack 4», «12 huevos», «docena»…) ya se cuentan las unidades; en la confirmación se ven y se pueden cambiar.
+
 ## 6.6.0 — 07/12/2026 · Confirmar el ticket y fotos de los productos
 - **Icono más sobrio:** «MS» en blanco sobre azul marino, con una fina línea dorada.
 - **Siempre confirmas el ticket:** después de leerlo sale «¿Es correcto lo leído?» con cada producto, su foto, cantidad, sitio y caducidad. Puedes corregir o desmarcar y nada se guarda hasta que pulsas «Confirmar y guardar». Si las líneas suman el total del ticket, lo indica.

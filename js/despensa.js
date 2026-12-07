@@ -198,6 +198,16 @@ async function leerConClaude(file, avance) {
 
 /** Nombre legible a partir del texto del ticket («Q. LONCHAS HAVARTI» → «Q. lonchas havarti»). */
 const nombreLegible = s => { const t = String(s || '').trim().replace(/\s+/g, ' '); if (t !== t.toUpperCase()) return t; const l = t.toLowerCase(); return l.charAt(0).toUpperCase() + l.slice(1); };
+/** Unidades que trae un envase según su nombre («6x125g», «pack 4», «12 huevos», «docena»…); 1 si no lo dice. */
+function unidadesEnvase(txt) {
+  const t = dspNorm(txt);
+  if (/media docena/.test(t)) return 6;
+  if (/docena/.test(t)) return 12;
+  const m = t.match(/\b(\d{1,2}) ?x ?\d/) || t.match(/pack (?:de )?(\d{1,2})\b/) || t.match(/\b(\d{1,2}) ?pack/) || t.match(/\b(\d{1,2}) ?(?:uds?|unidades|u)\b/)
+    || t.match(/\b(\d{1,2}) (?:huevos|yogures|yogur|natillas|flanes|latas|briks?|bricks?|botellas|botellines|sobres|tarrinas|bolsitas|piezas|rollos|vasitos|petit)/);
+  const n = m ? +m[1] : 1;
+  return n >= 2 && n <= 48 ? n : 1;
+}
 /** Convierte lo leído en filas para revisar, con sitio y caducidad aproximados. */
 function filasRevision(leido) {
   const compra = leido.fecha || todayISO();
@@ -205,7 +215,7 @@ function filasRevision(leido) {
     const est = estimarProducto(it.nombre || it.original), ia = it.ia || {};
     const comida = ia.comida !== undefined ? (ia.comida && est.comida) : est.comida;   // si cualquiera de los dos dice que no es comida, se desmarca
     const ubi = ia.ubicacion || est.ubicacion || 'despensa', dias = ia.dias || diasPorUbicacion(est, ubi);
-    return { incl: comida, comida, nombre: it.nombre || nombreLegible(it.original), original: it.original, cantidad: it.cantidad || 1, precio: it.precio,
+    return { incl: comida, comida, nombre: it.nombre || nombreLegible(it.original), original: it.original, cantidad: (it.cantidad || 1) * unidadesEnvase((it.original || '') + ' ' + (it.nombre || '')), envases: it.cantidad || 1, precio: it.precio,
       ubicacion: ubi, caduca: addDiasDsp(compra, Math.max(1, Math.round(dias))), emoji: est.emoji, categoria: est.categoria, peso: it.peso || null };
   });
 }
@@ -291,7 +301,7 @@ function filaDsp(x) {
     <div class="dsp-cad"><b>${e.txt}</b><small>${x.caduca ? `${x.caduca_estimada === false ? '' : '≈ '}${fmtDateShort(x.caduca)}` : ''}</small></div>
     <div class="dsp-acc">
       ${num(x.cantidad) > 1 ? `<button class="mini" data-action="dsp-usar" data-id="${x.id}" title="Usar uno">−1</button>` : ''}
-      <button class="mini dsp-ok" data-action="dsp-fin" data-id="${x.id}" title="Gastado: nos lo hemos comido">✓</button>
+      <button class="mini dsp-ok" data-action="dsp-gastar" data-id="${x.id}" title="Gastar: elige cuántas unidades">✓</button>
       <button class="mini dsp-tir" data-action="dsp-tirar" data-id="${x.id}" title="Tirado a la basura">🗑</button>
       <button class="mini" data-action="dsp-mas" data-id="${x.id}" title="Más opciones" aria-label="Más opciones">⋯</button>
     </div></div>`;
@@ -427,9 +437,9 @@ function revisarTicket(leido) {
       <label class="dsp-rv-c"><input type="checkbox" class="rv-incl" ${f.incl ? 'checked' : ''} aria-label="Incluir"></label>
       ${fotoHTML({ ...f, tienda }, f.emoji, true)}
       <div class="dsp-rv-m"><input class="rv-nom" value="${esc(f.nombre)}" aria-label="Nombre">
-        <small>${f.original && f.original !== f.nombre ? esc(f.original) + ' · ' : ''}${f.precio != null ? fmtEUR(f.precio) : ''}${f.peso ? ' · ' + esc(f.peso) : ''}${f.comida ? '' : ' · <b>no es comida</b>'}</small></div>
+        <small>${f.original && f.original !== f.nombre ? esc(f.original) + ' · ' : ''}${f.precio != null ? fmtEUR(f.precio) : ''}${f.peso ? ' · ' + esc(f.peso) : ''}${f.envases && f.cantidad !== f.envases ? ` · ${fmtU(f.envases)} envase${f.envases === 1 ? '' : 's'} × ${fmtU(f.cantidad / f.envases)} ud` : ''}${f.comida ? '' : ' · <b>no es comida</b>'}</small></div>
       <div class="dsp-rv-d">
-        <input class="rv-cant" inputmode="decimal" value="${esc(numInput(f.cantidad))}" aria-label="Cantidad" title="Unidades">
+        <input class="rv-cant" inputmode="decimal" value="${esc(numInput(f.cantidad))}" aria-label="Unidades" title="Unidades (por ejemplo, 6 yogures)">
         <select class="rv-ubi" aria-label="Dónde se guarda">${opU(f.ubicacion)}</select>
         <input class="rv-cad" type="date" value="${f.caduca}" aria-label="Caduca"></div></div>`;
   const m = modal(`<h3>¿Es correcto lo leído?</h3>
@@ -518,10 +528,9 @@ Object.assign(Actions, {
     const x = dspById(el.dataset.id); if (!x) return; const c = num(x.cantidad);
     const confirmar = async n => { const r = await withSaving(null, () => tirarDsp(x, n)); if (r !== FAIL) { toast(r > 0 ? `Apuntado: ${fmtEUR(r)} a la basura 😕` : 'Apuntado como tirado', 'warn', 3500); render(); } };
     if (c <= 1) return confirmar(c || 1);
-    const m = modal(`<h3>¿Cuántos tiras?</h3><p class="small muted">${esc(x.nombre)} · quedan ${fmtNum(c, c % 1 ? 1 : 0)}</p>
-      <div class="btn-row"><button class="btn" data-n="1">Uno</button><button class="btn danger" data-n="${c}">Todos (${fmtNum(c, c % 1 ? 1 : 0)})</button></div>`);
-    m.el.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; m.close(); confirmar(num(b.dataset.n)); });
+    elegirUnidades(x, 'tirar', confirmar);
   },
+  'dsp-gastar': el => { const x = dspById(el.dataset.id); if (x) elegirUnidades(x, 'gastar', n => gastarDsp(x, n)); },
   'dsp-mas': el => {
     const x = dspById(el.dataset.id); if (!x) return; const e = estadoCaducidad(x), est = estimarProducto(x.nombre);
     const mov = x.movimiento_id ? (S.movimientos || []).find(mm => mm.id === x.movimiento_id) : null;
@@ -628,3 +637,56 @@ Actions['dsp-foto'] = async el => {
     <div class="actions"><a class="btn" href="https://tienda.mercadona.es/search-results?query=${q}" target="_blank" rel="noopener">Buscar en Mercadona</a>${f ? `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">Ficha</a>` : ''}<button class="btn primary" data-close>Cerrar</button></div>`);
   m.el.querySelector('[data-close]').addEventListener('click', m.close);
 };
+
+/* =====================================================================
+   GASTAR O TIRAR UNIDADES
+   «Gastar» pregunta cuántas unidades: de 6 yogures gastas 2 y quedan 4.
+   Si el producto entró como 1 (un pack), se puede decir cuántas unidades
+   trae el envase y se reparte el precio entre ellas.
+   ===================================================================== */
+const fmtU = n => fmtNum(n, n % 1 ? 1 : 0);
+async function gastarDsp(x, n) {
+  const resto = round2(num(x.cantidad) - n);
+  await dspGuardar(x.id, resto > 0.001 ? { cantidad: resto } : { cantidad: 0, estado: 'consumido', fecha_fin: todayISO() },
+    resto > 0.001 ? `${x.nombre}: gastad${n === 1 ? 'a 1' : `as ${fmtU(n)}`} · quedan ${fmtU(resto)}` : `${x.nombre}: gastado ✓`);
+}
+function elegirUnidades(x, modo, alElegir) {
+  const tirar = modo === 'tirar';
+  let total = num(x.cantidad) || 1, n = tirar ? 1 : Math.min(1, total);
+  const m = modal(`<h3>${tirar ? '¿Cuántas tiras?' : '¿Cuántas has gastado?'}</h3>
+    <div class="dsp-u-p">${fotoHTML(x, estimarProducto(x.nombre).emoji, true)}<div><b>${esc(x.nombre)}</b><small id="du-q"></small></div></div>
+    <div class="dsp-u-st"><button type="button" class="dsp-u-b" data-d="-1" aria-label="Menos">−</button><div class="dsp-u-n"><b id="du-n"></b><small>unidades</small></div><button type="button" class="dsp-u-b" data-d="1" aria-label="Más">+</button></div>
+    <div class="dsp-u-ch" id="du-ch"></div>
+    <div id="du-res" class="small muted dsp-u-res"></div>
+    <details class="dsp-u-env"><summary>¿El envase trae varias unidades?</summary>
+      <p class="small muted">Si entró como ${fmtU(total)} y en realidad ${total === 1 ? 'es un pack' : 'son packs'} (por ejemplo, 6 yogures), dime cuántas unidades trae cada envase.</p>
+      <div class="dsp-u-envf"><label>Unidades por envase <input type="number" id="du-env" min="2" max="48" inputmode="numeric" placeholder="6"></label><button type="button" class="btn sm" id="du-env-ok">Aplicar</button></div></details>
+    <div class="actions"><button class="btn ghost" data-close>Cancelar</button><button class="btn ${tirar ? 'danger' : 'primary'}" id="du-ok"></button></div>`);
+  m.el.classList.add('dsp-modal');
+  const pinta = () => {
+    n = Math.max(1, Math.min(total, n));
+    m.el.querySelector('#du-n').textContent = fmtU(n);
+    m.el.querySelector('#du-q').textContent = `Quedan ${fmtU(total)} · ${DSP_UBI[x.ubicacion] ? DSP_UBI[x.ubicacion][1] : ''}`;
+    const r = round2(total - n);
+    m.el.querySelector('#du-res').innerHTML = r > 0.001 ? `Después quedarán <b>${fmtU(r)}</b>` : `${tirar ? 'Se tira' : 'Se gasta'} <b>todo</b> y sale de la lista`;
+    const op = [...new Set([1, 2, 3, 4, 6].filter(k => k < total).concat([total]))];
+    m.el.querySelector('#du-ch').innerHTML = op.map(k => `<button type="button" class="${k === n ? 'on' : ''}" data-k="${k}">${k === total ? `Todo (${fmtU(k)})` : fmtU(k)}</button>`).join('');
+    m.el.querySelector('#du-ok').textContent = `${tirar ? 'Tirar' : 'Gastar'} ${fmtU(n)}`;
+    m.el.querySelectorAll('.dsp-u-b').forEach(b => { b.disabled = (+b.dataset.d < 0 && n <= 1) || (+b.dataset.d > 0 && n >= total); });
+  };
+  m.el.addEventListener('click', async e => {
+    const b = e.target.closest('.dsp-u-b'); if (b) { n += +b.dataset.d; pinta(); return; }
+    const k = e.target.closest('[data-k]'); if (k) { n = num(k.dataset.k); pinta(); return; }
+    if (e.target.closest('[data-close]')) { m.close(); return; }
+    if (e.target.id === 'du-env-ok') {
+      const u = Math.round(num(m.el.querySelector('#du-env').value));
+      if (!(u >= 2 && u <= 48)) { toast('Pon entre 2 y 48 unidades', 'warn'); return; }
+      const nuevo = round2(total * u), ini = round2((num(x.cantidad_inicial) || total) * u);
+      const r = await withSaving(e.target, async () => { await DB.update('despensa', x.id, { cantidad: nuevo, cantidad_inicial: ini }); await reloadTable('despensa'); }, `Ahora hay ${fmtU(nuevo)} unidades`);
+      if (r !== FAIL) { x = dspById(x.id) || x; total = nuevo; m.el.querySelector('.dsp-u-env').open = false; pinta(); render(); }
+      return;
+    }
+    if (e.target.id === 'du-ok') { m.close(); alElegir(n); }
+  });
+  pinta(); pintarFotos(m.el);
+}
