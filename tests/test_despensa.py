@@ -77,11 +77,15 @@ def test_pegar_ticket_revisar_y_guardar(app):
     assert 'ya se había metido' in a.texto('.modal')
 
 
-def test_tarjeta_en_inicio(movil):
+def test_tarjeta_en_el_hub(movil):
+    """El frigorífico ya no está en Finanzas: es la app Alimentación, con su tarjeta en el hub de MISAN."""
     a = movil
     a.ir('dashboard')
-    assert 'Frigorífico' in a.texto('.dsp-card') and 'Pechuga de pollo' in a.texto('.dsp-card')
-    a.page.click('.dsp-card'); a.page.wait_for_timeout(200)
-    assert a.ev('S.tab') == 'despensa'
+    assert a.page.locator('.dsp-card').count() == 0
+    a.ir('hub')
+    tarjeta = '.hb-app[data-app="alimentacion"]'
+    assert 'Pechuga de pollo' in a.texto(tarjeta)
+    a.page.click(tarjeta); a.page.wait_for_timeout(200)
+    assert a.ev('S.tab') == 'despensa' and a.ev("document.body.classList.contains('app-alimentacion')")
     a.ev("Actions['dsp-scan']()"); a.page.wait_for_timeout(100)
     assert a.ev("document.documentElement.scrollWidth") <= 392

@@ -1,6 +1,8 @@
-# Patrimonio Miñán Sánchez · v3
+# MISAN · Familia Miñán Sánchez
 
-App web personal de control de patrimonio y finanzas familiares.
+App web de la familia. La primera pantalla es el **hub** de MISAN, que da paso a cada aplicación:
+**Finanzas (FIMISAN)**, **Alimentación** (frigorífico), **Bebé**, **Casa**, **Documentos** y **Personal**.
+Todas comparten el inicio de sesión, los datos de Supabase y los ajustes.
 Interfaz en **GitHub Pages**, datos en **Supabase**.
 
 ## Estructura
@@ -70,6 +72,13 @@ CHANGELOG.md          Qué cambia en cada versión
 2. Si el `CHANGELOG.md` indica cambios de base de datos, ejecuta **entero** `sql/esquema_completo.sql` en Supabase → **SQL Editor → Run**. Solo añade lo que falte, nunca borra datos, y al final muestra una comprobación con ✅/❌.
 3. En GitHub: **Add file → Upload files** → arrastra los archivos que hayan cambiado, **respetando sus carpetas** → **Commit changes**.
 4. Espera 1-3 minutos (pestaña **Actions** en verde) y recarga la app. Comprueba el número de versión en la cabecera.
+
+## MISAN: el hub y las aplicaciones
+
+- `js/misan.js`: el hub (`Views.hub`), la cabecera de cada aplicación y las aplicaciones aún vacías.
+- `APPS` (en `estado.js`): cada aplicación con su nombre, colores, icono y pestañas. Las pestañas que no son de ninguna app son de Finanzas.
+- Para añadir una aplicación: su entrada en `APPS`, sus pestañas en `TABS`, sus `<section id="tab-…">` en `index.html` y su `Views.<pestaña>`.
+- Fuera de Finanzas no salen el menú de abajo, el «+» ni el menú lateral: la navegación de Finanzas sigue siendo la de siempre.
 
 ## Cómo está pensada para crecer
 

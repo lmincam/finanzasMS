@@ -18,7 +18,7 @@ const S = {
   period: { mode: 'mes', ref: ymOf(todayISO()), from: addMonths(ymOf(todayISO()), -2), to: ymOf(todayISO()) },
   movFilter: { mes: ymOf(todayISO()), cuenta: '', tipo: '', q: '' },
   movLimit: 150,
-  tab: 'dashboard', connected: false, loaded: false,
+  tab: 'hub', connected: false, loaded: false,
   importCuenta: null, importData: null
 };
 const TIPO_CUENTA = { corriente: 'Corriente', ahorro: 'Ahorro', efectivo: 'Efectivo', inversion: 'Inversión' };
@@ -33,6 +33,7 @@ const TIPO_ACTIVO = { fondo: 'Fondo de inversión', etf: 'ETF', accion: 'Acción
 const CLASE_ACTIVO = { renta_variable: 'Renta variable', renta_fija: 'Renta fija', monetario: 'Monetario', liquidez: 'Liquidez', inmobiliario: 'Inmobiliario', materias_primas: 'Materias primas / oro', cripto: 'Cripto', otro: 'Otro' };
 const PALETTE = ['#1e3a8a', '#0891b2', '#16a34a', '#ca8a04', '#dc2626', '#7c3aed', '#db2777', '#ea580c', '#0d9488', '#64748b'];
 const TABS = [
+  ['hub', 'MISAN'], ['bebe', 'Bebé'], ['casa', 'Casa'], ['documentos', 'Documentos'], ['personal', 'Personal'],
   ['dashboard', 'Resumen'], ['calendario', 'Calendario'], ['cierre', 'Cierre de mes'], ['despensa', 'Frigorífico'], ['cuentas', 'Movimientos'], ['pendientes', 'Te deben'], ['simuladores', 'Calculadoras'], ['planificacion', 'Metas y previsión'], ['patrimonio', 'Resumen'],
   ['inversiones', 'Inversiones'], ['inmuebles', 'Inmuebles'], ['vehiculos', 'Vehículos'], ['pertenencias', 'Pertenencias'], ['prestados', 'Os deben'], ['notas', 'Notas'], ['deudas', 'Deudas'], ['seguros', 'Seguros'], ['vencimientos', 'Vencimientos'], ['analisis', 'Análisis'],
   ['futuro', 'Proyección'], ['renta', 'Renta'], ['auditoria', 'Evolución'],
@@ -41,13 +42,24 @@ const TABS = [
 /** Navegación en 5 secciones (barra inferior en el móvil, superior en el ordenador). Cada sección agrupa pestañas. */
 const SECCIONES = [
   // Cada sección responde a UNA pregunta; dentro, sus pestañas siempre visibles
-  { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'analisis', 'cierre', 'despensa'], extra: ['calendario'] },
+  { k: 'inicio', l: 'Inicio', i: 'home', q: '¿Cómo vamos?', tabs: ['dashboard', 'analisis', 'cierre'], extra: ['calendario'] },
   { k: 'movimientos', l: 'Movimientos', i: 'arrows', q: '¿Qué ha pasado?', tabs: ['cuentas', 'categorias', 'pendientes'] },
   // Patrimonio: el Resumen enseña todo y cada fila abre su apartado, así que en el móvil sus pestañas no van en el menú de arriba (en el menú lateral del ordenador, sí)
   { k: 'patrimonio', l: 'Patrimonio', i: 'wallet', q: '¿Qué tenemos?', tabs: ['patrimonio'], extra: ['inversiones', 'inmuebles', 'vehiculos', 'deudas', 'seguros', 'pertenencias', 'prestados', 'auditoria'] },
   { k: 'planificar', l: 'Futuro', i: 'target', q: '¿Qué viene?', tabs: ['vencimientos', 'planificacion', 'futuro', 'renta', 'simuladores', 'notas'] },
   { k: 'ajustes', l: 'Ajustes', i: 'sliders', tabs: ['ajustes'] }
 ];
+/** MISAN: la app de la familia. El hub (inicio) da paso a cada aplicación; Finanzas (FIMISAN) es una de ellas.
+    Cada app tiene sus pestañas; las que no se listan aquí son de Finanzas (las de SECCIONES). */
+const APPS = [
+  { k: 'finanzas', n: 'Finanzas', marca: 'FIMISAN', d: 'Cuentas, patrimonio y futuro', i: 'wallet', c1: '#34d399', c2: '#047857', tabs: ['dashboard'] },
+  { k: 'alimentacion', n: 'Alimentación', d: 'Frigorífico, despensa y caducidades', i: 'apple', c1: '#fbbf24', c2: '#ea580c', tabs: ['despensa'] },
+  { k: 'bebe', n: 'Bebé', d: 'Pediatra, vacunas y crecimiento', i: 'baby', c1: '#f9a8d4', c2: '#db2777', tabs: ['bebe'], esqueleto: true },
+  { k: 'casa', n: 'Casa', d: 'Tareas, mantenimiento y consumos', i: 'home', c1: '#7dd3fc', c2: '#0369a1', tabs: ['casa'], esqueleto: true },
+  { k: 'documentos', n: 'Documentos', d: 'DNI, pasaportes, garantías y papeles', i: 'folder', c1: '#c4b5fd', c2: '#6d28d9', tabs: ['documentos'], esqueleto: true },
+  { k: 'personal', n: 'Personal', d: 'Objetivos, deporte y hábitos', i: 'run', c1: '#fca5a5', c2: '#b91c1c', tabs: ['personal'], esqueleto: true }
+];
+const appDe = tab => tab === 'hub' ? null : (APPS.find(a => a.k !== 'finanzas' && a.tabs.includes(tab)) || APPS[0]);
 const seccionDe = tab => SECCIONES.find(s => s.tabs.includes(tab) || (s.extra || []).includes(tab)) || SECCIONES[0];
 
 /* ---------- Registros de módulos ----------

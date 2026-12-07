@@ -10,6 +10,18 @@
 /** Navegación: 5 secciones (arriba en el ordenador, barra inferior en el móvil) y, dentro de cada una, sus pestañas. */
 S.ultimaSub = S.ultimaSub || {};
 function renderTabs() {
+  // MISAN: el hub y cada aplicación tienen su propia cabecera; el menú de abajo es solo de Finanzas
+  const app = appDe(S.tab);
+  document.body.classList.toggle('en-hub', !app);
+  for (const a of APPS) document.body.classList.toggle('app-' + a.k, app === a);
+  if (app) S.ultimaApp[app.k] = S.tab;
+  pintarCabecera(app); pintarBarraApp(app);
+  if (!app || app.k !== 'finanzas') {
+    document.body.classList.remove('con-sidenav');
+    for (const id of ['#tabs', '#bottomnav', '#sidenav', '#subtabs']) { const x = $(id); if (x) { x.innerHTML = ''; if (id === '#subtabs') x.hidden = true; } }
+    $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + S.tab));
+    return;
+  }
   const sec = seccionDe(S.tab); S.ultimaSub[sec.k] = S.tab;
   const nombre = k => (TABS.find(t => t[0] === k) || [k, k])[1];
   const btnSec = (x, cls) => `<button class="${cls} ${x.k === sec.k ? 'active' : ''}" data-action="sec" data-sec="${x.k}" aria-label="${x.l}">${icono(x.i)}<span>${x.l}</span></button>`;
@@ -56,7 +68,7 @@ function render() {
   destroyCharts();
   renderTabs();
   const el = $('#tab-' + S.tab);
-  if (!S.connected && S.tab !== 'ajustes') {
+  if (!S.connected && S.tab !== 'ajustes' && S.tab !== 'hub') {
     el.innerHTML = `<div class="card"><div class="empty">🔌 La aplicación aún no está conectada a Supabase.<br><br>
       <button class="btn primary" data-action="tab" data-tab="ajustes">Ir a ⚙️ Ajustes para configurarla</button></div></div>`;
     return;
@@ -97,7 +109,12 @@ function bindEvents() {
 (function boot() {
   const v = $('#app-version'); if (v) v.textContent = 'v' + APP_VERSION;
   const dv = $('#drawer-version'); if (dv) dv.textContent = 'v' + APP_VERSION;
-  const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h;
+  // MISAN: al abrir la app (el icono del móvil abre «#dashboard» o nada) se empieza en el hub;
+  // al recargar, o con un enlace a otra pestaña, se respeta la pestaña
+  const h = location.hash.slice(1); let vivo = false;
+  try { vivo = sessionStorage.getItem('misan_vivo') === '1'; sessionStorage.setItem('misan_vivo', '1'); } catch (e) { /* sin almacenamiento */ }
+  S.tab = TABS.some(t => t[0] === h) && (vivo || !['', 'hub', 'dashboard'].includes(h)) ? h : 'hub';
+  if (location.hash.slice(1) !== S.tab) history.replaceState(null, '', '#' + S.tab);
   setupChartDefaults();
   Tema.aplicar();
   bindEvents();

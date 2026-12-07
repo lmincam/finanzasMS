@@ -1,9 +1,9 @@
 {
-  "name": "Patrimonio Miñán Sánchez",
-  "short_name": "Patrimonio MS",
-  "description": "Control del patrimonio y las finanzas de la familia",
+  "name": "MISAN · Familia Miñán Sánchez",
+  "short_name": "MISAN",
+  "description": "La app de la familia Miñán Sánchez: finanzas, alimentación, casa y más",
   "lang": "es",
-  "start_url": "./#dashboard",
+  "start_url": "./#hub",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -15,6 +15,7 @@
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Frigorífico", "short_name": "Frigorífico", "url": "./#despensa" },
     { "name": "Registrar movimiento", "short_name": "Registrar", "url": "./#cuentas" },
     { "name": "Previsión y metas", "short_name": "Previsión", "url": "./#planificacion" }
   ]

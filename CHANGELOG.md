@@ -1,5 +1,14 @@
 # Historial de versiones
 
+## 6.0.0 — 07/12/2026 · MISAN
+- **MISAN, la app de la familia.** Al abrir la app (también desde el icono del móvil) sale primero el hub de MISAN, y desde ahí se entra a cada aplicación. Mismo inicio de sesión, mismos datos de Supabase y mismos ajustes para todas.
+- **Hub:** saludo con la fecha, una frase con lo que toca mirar hoy, accesos rápidos (apuntar gasto, escanear ticket, buscar), una tarjeta por aplicación con sus datos al día y «Lo próximo»: lo que caduca en el frigorífico y los vencimientos de las próximas dos semanas, juntos y por fecha. Funciona en modo claro, oscuro y con los números ocultos.
+- **Finanzas (FIMISAN)** es ahora una aplicación más del hub, igual que antes por dentro. El botón de cuadritos de la cabecera (o el logo) vuelve a MISAN.
+- **Alimentación:** el frigorífico sale de Finanzas › Inicio y pasa a ser su propia aplicación. La tarjeta del frigorífico ya no está en el Resumen de Finanzas, sino en el hub.
+- **Bebé, Casa, Documentos y Personal:** aplicaciones preparadas, todavía sin contenido.
+- Al recargar la página se mantiene la pestaña en la que estabas; los enlaces a una pestaña concreta (#cuentas…) siguen funcionando.
+- No hay cambios de base de datos (el frigorífico necesita el bloque 17 de `sql/esquema_completo.sql`, de la 5.75.0).
+
 ## 5.75.0 — 07/12/2026
 - **Nuevo: Mi frigorífico** (Inicio › Frigorífico). Lo que tenéis en la nevera, el congelador y la despensa, y cuándo caduca, para no tirar comida.
   - **Escanear ticket** (botón de la pestaña o menú «+»): con el **ticket digital en PDF** de Mercadona se lee solo (también los productos a peso); también vale una **foto** del ticket de papel (se lee en el propio móvil) o **pegar el texto**. Antes de guardar se revisa la lista: nombre, cantidad, dónde va y fecha.
