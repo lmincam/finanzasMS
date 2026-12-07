@@ -196,7 +196,7 @@ Views.hub = () => {
       </div>
     </section>
     ${!S.connected ? `<div class="banner amber hb-conn">La app aún no está conectada a Supabase. <button class="btn sm" data-action="tab" data-tab="misan-ajustes">Configurar en Ajustes</button></div>` : ''}
-    <section class="hb-dock no-swipe">${(typeof appsDelPerfil === 'function' ? appsDelPerfil() : APPS).map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
+    <section class="hb-dock no-swipe ${_tabPrev === 'hub' ? 'quieto' : ''}">${(typeof appsDelPerfil === 'function' ? appsDelPerfil() : APPS).map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
       <span class="hb-sq">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}${porApp[a.k] ? `<i class="hb-bd">${porApp[a.k]}</i>` : ''}</span>
       <span class="hb-in">${esc(a.n)}</span><small>${esc(miniApp(a, D))}</small></button>`).join('')}</section>
     ${semanaHub(AV, D)}
@@ -236,6 +236,9 @@ function semanaHub(AV, D) {
     <div class="wk-strip">${dias.map(d => `<button class="wk-d ${d.j === sel ? 'on' : ''} ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}" data-action="wk-dia" data-i="${d.j}">${d.esp.length ? `<em class="wk-de">${d.esp[0].e}</em>` : ''}
       <small>${d.i === 0 ? 'Hoy' : d.t.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${d.t.getDate()}</b><span class="wk-dots">${dot(d)}</span></button>`).join('')}</div>
     <div class="wk-dia ${dias[sel].esp.length ? 'esp' : ''}"><div class="wk-dt">${esc(nomDia(dias[sel]))}<small>${dias[sel].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>${filas(dias[sel])}</div>
+    <div class="wk-lista">${dias.map(d => { const L = [...d.esp.filter(x => !d.ev.some(e => e.t === x.txt)).map(x => `<div class="wm-esp">${x.e} ${esc(x.txt)}</div>`), ...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoMini), ...d.ev.map(filaEventoMini)];
+      return `<div class="wm-d ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''} ${L.length ? '' : 'vacio'}"><div class="wm-f"><small>${d.i === 0 ? 'Hoy' : d.i === 1 ? 'Mañ' : d.t.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${d.t.getDate()}</b></div>
+        <div class="wm-l">${L.length ? L.join('') : '<span class="wm-nada">Libre</span>'}</div></div>`; }).join('')}</div>
     <div class="wk-cols">${dias.map(d => `<div class="wk-col ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}"><div class="wk-ch"><small>${esc(nomDia(d))}</small><b>${d.t.getDate()}</b></div>${filas(d)}</div>`).join('')}</div>
     ${luego ? `<div class="wk-luego">Y ${luego} cosa${luego === 1 ? '' : 's'} más adelante · <button class="link-btn" data-action="ir-a">buscar</button></div>` : ''}
     ${!AG ? `<div class="wk-luego">Agenda sin conectar · <button class="link-btn" data-action="ag-ayuda">cómo se hace</button></div>` : ''}
@@ -244,6 +247,13 @@ function semanaHub(AV, D) {
 function filaAvisoW(x) {
   const a = appPorClave(x.app) || { c1: '#94a3b8', c2: '#475569', n: '' };
   return `<button class="wk-it av ${x.nivel}" data-action="tab" data-tab="${x.tab}" style="--c1:${a.c1};--c2:${a.c2}"><span class="wk-ic">${icono(x.ic)}</span><span class="wk-tx"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></button>`;
+}
+function filaAvisoMini(x) {
+  return `<button class="wm-it av ${x.nivel}" data-action="tab" data-tab="${x.tab}"><i class="wm-p"></i><b>${esc(x.t)}</b></button>`;
+}
+function filaEventoMini(e) {
+  const p = typeof responsableDe === 'function' ? responsableDe(e) : null;
+  return `<button class="wm-it ev" data-action="ev-resp" data-k="${esc(claveEv(e))}"><span class="wm-h">${e.todo ? 'Día' : e.ini.slice(11, 16)}</span><b>${esc(e.t)}</b>${p ? `<span class="wm-r resp-${p[0]}">${caraResp(p)}</span>` : ''}</button>`;
 }
 function filaEventoW(e) {
   return `<button class="wk-it ev" data-action="ev-resp" data-k="${esc(claveEv(e))}"><span class="wk-hr ${e.todo ? 'td' : ''}">${e.todo ? 'Todo el día' : e.ini.slice(11, 16)}</span><span class="wk-tx"><b>${esc(e.t)}</b><small>${e.todo ? '' : e.fin ? 'hasta las ' + e.fin.slice(11, 16) : ''}${e.lugar ? `${e.todo ? '' : ' · '}${esc(e.lugar)}` : ''}</small>${chipResp(e) ? `<span class="wk-rp">${chipResp(e)}</span>` : ''}</span></button>`;

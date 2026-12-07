@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.19.3 — 2026-12-07
+- iPhone: «Esta semana» muestra los 7 días a la vez en una lista compacta (hora, título y responsable), sin tener que tocar cada día. Los días libres ocupan una línea.
+- Los iconos de las apps ya no repiten la animación al tocar cosas dentro del hub.
+- Algo menos de espacio entre los botones Hoy/Buscar y las apps.
+
 ## 6.19.2 — 2026-12-07
 - Al tocar el tiempo se abre una ventana centrada con el detalle de La Zubia: ahora, avisos, próximas horas, 4 días, humedad, viento, rachas, UV, lluvia y horas de sol.
 
