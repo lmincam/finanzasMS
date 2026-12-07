@@ -27,7 +27,7 @@ function iniciarPWA() {
       if (!document.querySelector('.modal')) location.reload(); else toast('Hay una versión nueva de la app: se aplicará al recargar', 'ok', 6000);
     });
   }
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.prompt = e; if (S.tab === 'ajustes') render(); });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.prompt = e; if (S.tab === 'misan-ajustes') render(); });
   window.addEventListener('appinstalled', () => { PWA.prompt = null; toast('App instalada ✓', 'ok'); });
 }
 

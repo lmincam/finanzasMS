@@ -40,7 +40,7 @@ def test_menu_de_movimiento(movil):
 
 def test_historial(app):
     a = app
-    a.ir('ajustes'); a.page.wait_for_timeout(300)
+    a.ir('misan-ajustes'); a.page.wait_for_timeout(300)   # el historial es de MISAN
     t = a.texto('#hist-list')
     assert 'cambió' in t and 'categoría' in t
 
@@ -239,9 +239,10 @@ def test_foto_de_perfil(app, tmp_path):
     a = app
     png = tmp_path / 'yo.png'
     png.write_bytes(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAAABJRU5ErkJggg=='))
-    a.page.click('#user-chip'); a.page.wait_for_timeout(200)
+    a.ir('hub'); a.page.click('#user-chip'); a.page.wait_for_timeout(200)   # en el hub, el círculo abre los ajustes de MISAN
     a.page.set_input_files('#av-file', str(png)); a.page.wait_for_timeout(600)
     assert a.page.locator('#user-chip img').count() == 1                  # la foto sale en el círculo de arriba
+    a.ir('dashboard')
     assert a.page.locator('#tabs [data-sec="ajustes"]').count() == 0      # Ajustes ya no está en la barra
     assert a.page.locator('[data-action="plus-menu"]').count() >= 1      # botón «+ Añadir»
 

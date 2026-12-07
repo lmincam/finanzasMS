@@ -31,7 +31,7 @@ class App:
 
     def ir(self, tab):
         # En Ajustes, los apartados plegables se abren todos para poder leerlos
-        self.page.evaluate(f"if ('{tab}' === 'ajustes') S.ajOpen = new Proxy({{}}, {{ get: () => true }}); if ('{tab}' === 'dashboard') S.budTabla = true; S.tab='{tab}'; S.dashCierre=null; S.dashCal=false; S.dashDet=null; S.invSel=null; render()")
+        self.page.evaluate(f"if ('{tab}'.endsWith('ajustes')) S.ajOpen = new Proxy({{}}, {{ get: () => true }}); if ('{tab}' === 'dashboard') S.budTabla = true; S.tab='{tab}'; S.dashCierre=null; S.dashCal=false; S.dashDet=null; S.invSel=null; render()")
         self.page.wait_for_timeout(150)
 
     def texto(self, sel):

@@ -3411,3 +3411,46 @@ body.privado .hb-hi span{color:#fff}
 .esq-tag .i{width:15px;height:15px}
 .esq-card .btn .i{width:16px;height:16px}
 body.en-hub{overflow-x:hidden}
+
+/* ---------- MISAN 6.1 · Entrar en una app ---------- */
+.app-portal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;color:#fff;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 38%,color-mix(in srgb,var(--c1) 92%,#fff) 0%,var(--c1) 30%,var(--c2) 78%,color-mix(in srgb,var(--c2) 70%,#000) 100%)}
+.app-portal::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.35),transparent 42%);animation:ap-pulso .65s ease-out both}
+.ap-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ap-ic{width:96px;height:96px;border-radius:30px;display:grid;place-items:center;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 20px 50px -12px rgba(0,0,0,.35);animation:ap-icono .62s cubic-bezier(.2,1.4,.4,1) .12s both}
+.ap-ic .i{width:50px;height:50px;stroke-width:1.9}
+.ap-ic b{font-size:48px;font-weight:800}
+.ap-n{font-size:28px;font-weight:800;letter-spacing:-.03em;animation:ap-texto .45s cubic-bezier(.2,.8,.2,1) .26s both}
+.ap-m{font-size:11px;font-weight:700;letter-spacing:.3em;opacity:.8;animation:ap-texto .45s cubic-bezier(.2,.8,.2,1) .34s both}
+@keyframes ap-icono{from{opacity:0;transform:scale(.3) rotate(-18deg)}to{opacity:1;transform:none}}
+@keyframes ap-texto{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes ap-pulso{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+body.app-entra .appbar,body.app-entra .subtabs,body.app-entra .tab.active>*,body.app-entra .tab.active>.dsp>*{animation:hb-entra .55s cubic-bezier(.2,.8,.2,1) both}
+body.app-entra .tab.active>*:nth-child(2),body.app-entra .tab.active>.dsp>*:nth-child(2){animation-delay:.06s}
+body.app-entra .tab.active>*:nth-child(3),body.app-entra .tab.active>.dsp>*:nth-child(3){animation-delay:.12s}
+body.app-entra .tab.active>*:nth-child(4),body.app-entra .tab.active>.dsp>*:nth-child(4){animation-delay:.18s}
+body.app-entra .tab.active>*:nth-child(n+5),body.app-entra .tab.active>.dsp>*:nth-child(n+5){animation-delay:.24s}
+body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) both}
+@media (prefers-reduced-motion:reduce){.app-portal,body.app-entra *{animation:none!important}}
+
+/* ---------- Ajustes de MISAN y de cada app ---------- */
+.aj-cab{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
+.aj-cab h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.aj-cab p{margin:2px 0 0}
+.aj-cab-ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px;flex:none;
+  background:conic-gradient(from 210deg,#34d399,#38bdf8,#a78bfa,#f472b6,#fbbf24,#34d399);box-shadow:0 8px 20px -8px rgba(167,139,250,.7)}
+.aj-apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+@media (min-width:900px){.aj-apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.aj-app{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;border-radius:16px;padding:10px 12px;cursor:pointer;min-width:0}
+.aj-app:disabled{cursor:default;opacity:.6}
+.aj-app>span:nth-child(2){min-width:0;flex:1}
+.aj-app b{display:block;font-size:14px;font-weight:700}
+.aj-app small{display:block;font-size:11.5px;color:var(--muted)}
+.aj-app-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.aj-app-ic .i{width:18px;height:18px}
+.aj-misan{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--txt);cursor:pointer;margin-bottom:14px}
+.aj-misan>span:nth-child(2){flex:1;min-width:0}
+.aj-misan b{display:block;font-size:15px}
+.aj-misan small{display:block;font-size:12.5px;color:var(--muted)}
+.aj-ver .link-btn{font-size:inherit}

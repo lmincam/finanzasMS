@@ -133,7 +133,7 @@ async function loadAll() {
     setConn('err', 'Error');
     const msg = /relation|does not exist|schema cache/i.test(e.message || '') ? 'Faltan las tablas: ejecuta el script SQL en Supabase.' : (e.message || String(e));
     toast('No se pudo cargar: ' + msg, 'err', 6000);
-    if (S.tab !== 'ajustes') S.tab = 'ajustes';
+    if (S.tab !== 'misan-ajustes') S.tab = 'misan-ajustes';
   } finally { loading(false); render(); }
 }
 async function reloadTable(t) { S[t] = await DB.all(t); if (t === 'categorias') colorearCategorias(); }
