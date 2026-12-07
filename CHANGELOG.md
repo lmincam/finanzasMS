@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.16.0 — 07/12/2026 · Ordenar apps arrastrando y responsables en la agenda
+- **Ordena las apps del hub a tu gusto:** mantén pulsada una app en el móvil (o arrástrala con el ratón en el ordenador); las apps tiemblan, la llevas a su sitio y al soltar se guarda en tu inicio.
+- **Responsable de cada evento:** toca un evento en «Esta semana» y elige 👨 Luis, 👩 Julia o 👨‍👩‍👧 Familia (o nadie). Se puede aplicar solo a ese día o a todas las veces que se repite. Sale debajo del nombre del evento, en el hub y en Hoy. Se guarda en MISAN, no en Google Calendar.
+- En el ordenador, la barra de búsqueda del hub ocupa todo el ancho, hasta la última app.
+
 ## 6.15.0 — 07/12/2026 · «Esta semana» rediseñada
 - **Nuevo diseño de la semana en el hub**, como el Calendario del iPhone: arriba, una franja roja con lo pendiente (vencido o caducado), que se despliega al tocarla; debajo, una tira con los 7 días y puntos de colores (azul = eventos, rojo/ámbar = avisos).
 - **En el móvil** se toca un día y aparece su lista: avisos con el icono de su app y eventos con la hora en grande y una franja azul.

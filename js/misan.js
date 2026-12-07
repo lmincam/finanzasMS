@@ -102,7 +102,7 @@ function filaEvento(e) {
   const hora = e.todo ? (e.fin && e.fin !== dia ? `Hasta el ${+e.fin.slice(8, 10)} ${MES_AG[+e.fin.slice(5, 7) - 1]}` : 'Todo el día') : e.ini.slice(11, 16) + (e.fin ? '–' + e.fin.slice(11, 16) : '');
   return `<div class="ag-ev ${d <= 0 ? 'hoy' : d === 1 ? 'man' : ''}">
     <div class="ag-d"><small>${DSEM_AG[dw]}</small><b>${dd}</b><small>${MES_AG[m - 1]}</small></div>
-    <div class="ag-t"><b>${esc(e.t)}</b><small>${esc(hora)}${e.lugar ? ` · ${esc(e.lugar)}` : ''}</small></div>
+    <div class="ag-t"><b>${esc(e.t)}</b>${typeof chipResp === 'function' ? chipResp(e) : ''}<small>${esc(hora)}${e.lugar ? ` · ${esc(e.lugar)}` : ''}</small></div>
     ${cuando ? `<span class="ag-c">${cuando}</span>` : ''}</div>`;
 }
 function agendaHub() {
@@ -189,7 +189,7 @@ Views.hub = () => {
       </div>
     </section>
     ${!S.connected ? `<div class="banner amber hb-conn">La app aún no está conectada a Supabase. <button class="btn sm" data-action="tab" data-tab="misan-ajustes">Configurar en Ajustes</button></div>` : ''}
-    <section class="hb-dock">${(typeof appsDelPerfil === 'function' ? appsDelPerfil() : APPS).map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
+    <section class="hb-dock no-swipe">${(typeof appsDelPerfil === 'function' ? appsDelPerfil() : APPS).map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
       <span class="hb-sq">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}${porApp[a.k] ? `<i class="hb-bd">${porApp[a.k]}</i>` : ''}</span>
       <span class="hb-in">${esc(a.n)}</span><small>${esc(miniApp(a, D))}</small></button>`).join('')}</section>
     ${semanaHub(AV, D)}
@@ -237,7 +237,7 @@ function filaAvisoW(x) {
   return `<button class="wk-it av ${x.nivel}" data-action="tab" data-tab="${x.tab}" style="--c1:${a.c1};--c2:${a.c2}"><span class="wk-ic">${icono(x.ic)}</span><span class="wk-tx"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></button>`;
 }
 function filaEventoW(e) {
-  return `<div class="wk-it ev"><span class="wk-hr ${e.todo ? 'td' : ''}">${e.todo ? 'Todo el día' : e.ini.slice(11, 16)}</span><span class="wk-tx"><b>${esc(e.t)}</b><small>${e.todo ? '' : e.fin ? 'hasta las ' + e.fin.slice(11, 16) : ''}${e.lugar ? `${e.todo ? '' : ' · '}${esc(e.lugar)}` : ''}</small></span></div>`;
+  return `<button class="wk-it ev" data-action="ev-resp" data-k="${esc(claveEv(e))}"><span class="wk-hr ${e.todo ? 'td' : ''}">${e.todo ? 'Todo el día' : e.ini.slice(11, 16)}</span><span class="wk-tx"><b>${esc(e.t)}</b>${chipResp(e)}<small>${e.todo ? '' : e.fin ? 'hasta las ' + e.fin.slice(11, 16) : ''}${e.lugar ? `${e.todo ? '' : ' · '}${esc(e.lugar)}` : ''}</small></span></button>`;
 }
 Object.assign(Actions, { 'wk-dia': el => { S.semDia = +el.dataset.i; render(); }, 'wk-pend': () => { S.wkPend = !S.wkPend; render(); } });
 /** Evento de la agenda como fila de la línea de tiempo (misma forma que un aviso). */

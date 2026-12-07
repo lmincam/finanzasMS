@@ -66,3 +66,100 @@ Views.hoy = () => {
     ${nCompra ? `<button class="card hoy-c" data-action="tab" data-tab="compra">🛒 <b>${nCompra}</b> cosa${nCompra === 1 ? '' : 's'} en la lista de la compra <span>›</span></button>` : ''}`;
 };
 Actions['hoy-viaje'] = el => { S.acRuta = el.dataset.id; Actions.tab({ dataset: { tab: 'ac-rutas' } }); };
+
+/* =====================================================================
+   ORDENAR LAS APPS DEL HUB ARRASTRANDO
+   Mantén pulsada una app (en el móvil) o arrástrala (con el ratón): las
+   apps tiemblan, la mueves a su sitio y al soltar se guarda en tu inicio.
+   ===================================================================== */
+(function arrastrarApps() {
+  let pulsado = null, t = null, arr = null, x0 = 0, y0 = 0, fantasma = null, movido = false, bloqueaClick = false;
+  const dock = () => document.querySelector('.hb-dock');
+  const fin = async guardar => {
+    clearTimeout(t); t = null;
+    if (arr) {
+      arr.classList.remove('arrastrando'); arr.style.transform = '';
+      if (fantasma) { fantasma.remove(); fantasma = null; }
+      const d = dock(); if (d) d.classList.remove('editando');
+      document.body.classList.remove('arrastrando-app');
+      if (guardar && movido && d) {
+        const orden = [...d.querySelectorAll('.hb-ico')].map(b => b.dataset.app), p = miPerfil();
+        const todas = [...orden, ...APPS.map(a => a.k).filter(k => !orden.includes(k))];
+        try { await ajGuardar(perfilK(), { ...p, orden: todas }); toast('Orden guardado ✓', 'ok', 1800); } catch (e) { toast('No se ha podido guardar el orden', 'err'); }
+      }
+      bloqueaClick = true; setTimeout(() => { bloqueaClick = false; }, 350);
+    }
+    arr = null; pulsado = null; movido = false;
+  };
+  const empezar = (el, x, y) => {
+    arr = el; const d = dock(); if (!d) return;
+    d.classList.add('editando'); el.classList.add('arrastrando'); document.body.classList.add('arrastrando-app');
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* sin vibración */ }
+    x0 = x; y0 = y;
+  };
+  const mover = (x, y) => {
+    if (!arr) return;
+    arr.style.transform = `translate(${x - x0}px,${y - y0}px) scale(1.12)`;
+    arr.style.pointerEvents = 'none';
+    const bajo = document.elementFromPoint(x, y), dest = bajo && bajo.closest('.hb-ico');
+    arr.style.pointerEvents = '';
+    if (dest && dest !== arr && dest.parentNode === arr.parentNode) {
+      const r = arr.getBoundingClientRect(), L = [...arr.parentNode.children], iA = L.indexOf(arr), iD = L.indexOf(dest);
+      dest.parentNode.insertBefore(arr, iA < iD ? dest.nextSibling : dest);
+      const r2 = arr.getBoundingClientRect(); x0 += r2.left - r.left; y0 += r2.top - r.top;   // que siga bajo el dedo
+      arr.style.transform = `translate(${x - x0}px,${y - y0}px) scale(1.12)`; movido = true;
+    }
+  };
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('.hb-ico'); if (!el || e.button > 0) return;
+    pulsado = el; x0 = e.clientX; y0 = e.clientY;
+    clearTimeout(t);
+    t = setTimeout(() => { if (pulsado === el) empezar(el, x0, y0); }, e.pointerType === 'mouse' ? 220 : 420);
+  });
+  document.addEventListener('pointermove', e => {
+    if (arr) { mover(e.clientX, e.clientY); return; }
+    if (pulsado && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) {
+      if (e.pointerType === 'mouse') { empezar(pulsado, x0, y0); mover(e.clientX, e.clientY); } else { clearTimeout(t); pulsado = null; }   // en el móvil, mover antes de tiempo es desplazar la pantalla
+    }
+  });
+  // En el iPhone, mientras se arrastra no se desplaza la pantalla
+  document.addEventListener('touchmove', e => { if (arr) e.preventDefault(); }, { passive: false });
+  document.addEventListener('pointerup', () => fin(true));
+  document.addEventListener('pointercancel', () => fin(false));
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.hb-ico')) e.preventDefault(); });
+  // Tras arrastrar, el «clic» de soltar no abre la app
+  document.addEventListener('click', e => { if (bloqueaClick && e.target.closest && e.target.closest('.hb-ico')) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
+/* =====================================================================
+   RESPONSABLE DE CADA EVENTO DE LA AGENDA
+   Se elige en MISAN (no en Google Calendar): tocando el evento en el hub.
+   Se puede asignar a ese día o a todas las veces que se repite.
+   Ajustes: agenda_resp = { ev: { 'título|inicio': persona }, tit: { título: persona } }
+   ===================================================================== */
+const PERSONAS = [['luis', 'Luis', '👨'], ['julia', 'Julia', '👩'], ['familia', 'Familia', '👨‍👩‍👧']];
+const respMapa = () => ({ ev: {}, tit: {}, ...((typeof ajV === 'function' && ajV('agenda_resp')) || {}) });
+const claveEv = e => `${e.t}|${e.ini}`;
+function responsableDe(e) { const m = respMapa(), ke = m.ev[claveEv(e)], k = ke === '-' ? null : ke || m.tit[e.t]; return PERSONAS.find(p => p[0] === k) || null; }
+const chipResp = e => { const p = responsableDe(e); return p ? `<span class="resp resp-${p[0]}">${p[2]} ${p[1]}</span>` : ''; };
+Actions['ev-resp'] = el => {
+  const A = eventosFamilia(); if (!A) return;
+  const e = A.ev.find(x => claveEv(x) === el.dataset.k); if (!e) return;
+  const act = responsableDe(e), m0 = respMapa(), esSerie = !!m0.tit[e.t] && !m0.ev[claveEv(e)];
+  const repite = A.ev.filter(x => x.t === e.t).length > 1;
+  const m = modal(`<h3>${esc(e.t)}</h3><div class="small muted">${fmtDate(e.ini.slice(0, 10))}${e.todo ? ' · todo el día' : ' · ' + e.ini.slice(11, 16)}${e.lugar ? ' · ' + esc(e.lugar) : ''}</div>
+    <div class="aj-gt" style="margin-top:14px">¿Quién se encarga?</div>
+    <div class="resp-op">${PERSONAS.map(p => `<button class="${act && act[0] === p[0] ? 'on' : ''}" data-p="${p[0]}"><span>${p[2]}</span>${p[1]}</button>`).join('')}<button class="${act ? '' : 'on'}" data-p=""><span>➖</span>Nadie</button></div>
+    ${repite ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="resp-serie" ${esSerie ? 'checked' : ''}> Todas las veces que se repite «${esc(e.t)}»</label>` : ''}`);
+  m.el.classList.add('dsp-modal');
+  m.el.querySelector('.resp-op').addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-p]'); if (!b) return;
+    const p = b.dataset.p, serie = !!(m.el.querySelector('#resp-serie') || {}).checked, mapa = respMapa(), k = claveEv(e);
+    const nuevo = { ev: { ...mapa.ev }, tit: { ...mapa.tit } };
+    if (serie) { delete nuevo.ev[k]; for (const x of A.ev.filter(y => y.t === e.t)) delete nuevo.ev[claveEv(x)]; if (p) nuevo.tit[e.t] = p; else delete nuevo.tit[e.t]; }
+    else { if (p) nuevo.ev[k] = p; else { delete nuevo.ev[k]; if (nuevo.tit[e.t]) nuevo.ev[k] = '-'; } }
+    // limpia lo de eventos que ya pasaron
+    const hoy = todayISO(); for (const kk of Object.keys(nuevo.ev)) if ((kk.split('|')[1] || '').slice(0, 10) < addDiasDsp(hoy, -2)) delete nuevo.ev[kk];
+    const r = await withSaving(b, () => ajGuardar('agenda_resp', nuevo)); if (r !== FAIL) { m.close(); render(); }
+  });
+};
