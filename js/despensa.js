@@ -328,9 +328,9 @@ function renderDespensa(tab = 'frigo') {
 
   S.ultimaInv = tab;
   const nSitio = u => dspActivos().filter(x => x.ubicacion === u).length;
-  el.innerHTML = `<div class="inv-seg">${Object.entries(DSP_TABS).map(([t, u]) => `<button class="${t === tab ? 'on' : ''}" data-action="tab" data-tab="${t}"><span>${DSP_UBI[u][0]}</span>${DSP_TXT[t][0]}<small>${nSitio(u)}</small></button>`).join('')}</div>
-    <div class="section-head"><div><h2>${emoU} ${tit}</h2><div class="sub">${sub}</div></div>
-      <div class="btn-row"><button class="btn primary" data-action="dsp-scan">📷 Foto al ticket</button><button class="btn" data-action="dsp-new" data-ubi="${ubi}">+ A mano</button></div></div>
+  el.innerHTML = `<div class="inv-seg">${Object.entries(DSP_TABS).map(([t, u]) => `<button class="${t === tab ? 'on' : ''}" data-action="tab" data-tab="${t}"><span class="inv-ic">${icono({ nevera: 'nevera', congelador: 'snow', despensa: 'tarro' }[u])}</span><b>${DSP_TXT[t][0]}</b><small>${nSitio(u)}</small></button>`).join('')}</div>
+    <div class="section-head"><div><h2>${tit}</h2><div class="sub">${sub}</div></div>
+      <div class="btn-row"><button class="btn primary" data-action="dsp-scan">${icono('camara')} Foto al ticket</button><button class="btn" data-action="dsp-new" data-ubi="${ubi}">${icono('plus')} A mano</button></div></div>
     <div class="iv-stats dsp-stats">
       <div><span>En casa</span><b>${R.n}</b><small>${R.valor > 0 ? `${fmtEUR(R.valor, 0)} en comida` : 'productos'}</small></div>
       <div class="${R.pronto ? 'dsp-s-amb' : ''}"><span>Caduca pronto</span><b>${R.pronto}</b><small>hoy y próximos ${dspPronto()} días</small></div>

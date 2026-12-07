@@ -43,6 +43,14 @@ function pintarCabecera(app) {
 }
 
 /** Barra de la aplicación (fuera de Finanzas): su icono, su nombre y, si tiene varias, sus pestañas. */
+/* Iconos de línea de Alimentación (mismo trazo que el resto de la app) */
+Object.assign(ICONOS, {
+  cesta: '<path d="M4 9h16l-1.6 9.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8L4 9z"/><path d="M8.5 9 11 4M15.5 9 13 4M9 13v3M12 13v3M15 13v3"/>',
+  chef: '<path d="M7 14.5A4 4 0 0 1 6.5 6.6 4.5 4.5 0 0 1 12 4a4.5 4.5 0 0 1 5.5 2.6 4 4 0 0 1-.5 7.9"/><path d="M7 14.5V20h10v-5.5M7 17h10"/>',
+  nevera: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M6 10h12M9 6.5v1.5M9 13v3"/>',
+  camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  tarro: '<path d="M8 3h8v3H8zM7 6h10l1 3v9.5A2.5 2.5 0 0 1 15.5 21h-7A2.5 2.5 0 0 1 6 18.5V9l1-3z"/><path d="M6 12h12M6 17h12"/>'
+});
 function pintarBarraApp(app) {
   requestAnimationFrame(() => { const on = document.querySelector('.ab-tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   const bar = $('#appbar'); if (!bar) return;
@@ -53,8 +61,8 @@ function pintarBarraApp(app) {
   const pest = app.tabs.filter(k => k !== app.ajustes);
   const gear = app.ajustes ? `<button class="ab-gear ${S.tab === app.ajustes ? 'on' : ''}" data-action="tab" data-tab="${app.ajustes}" title="Ajustes de ${esc(app.n)}" aria-label="Ajustes de ${esc(app.n)}">${icono('gear')}</button>` : '';
   // El nombre de la app ya está en la cabecera: aquí solo pestañas y ajustes
-  bar.innerHTML = `${app.barra ? `<div class="ab-tabs ab-big">${app.barra.map(([k, l, g]) => { const on = (g || [k]).includes(S.tab), dest = g ? (g.includes(S.ultimaInv) ? S.ultimaInv : g[0]) : k;
-      return `<button class="${on ? 'on' : ''}" data-action="tab" data-tab="${dest}">${(m => m ? `<span class="ab-e">${m[1]}</span><span>${esc(m[2])}</span>` : esc(l))(l.match(/^(\p{Extended_Pictographic}\S*)\s+(.+)$/u))}</button>`; }).join('')}</div>`
+  bar.innerHTML = `${app.barra ? `<div class="ab-tabs ab-big">${app.barra.map(([k, l, g, ic]) => { const on = (g || [k]).includes(S.tab), dest = g ? (g.includes(S.ultimaInv) ? S.ultimaInv : g[0]) : k;
+      return `<button class="${on ? 'on' : ''}" data-action="tab" data-tab="${dest}">${ic ? `<span class="ab-e">${icono(ic)}</span>` : ''}<span>${esc(l)}</span></button>`; }).join('')}</div>`
     : pest.length > 1 ? `<div class="ab-tabs">${pest.map(k => `<button class="${k === S.tab ? 'on' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>` : `<div class="ab-sub">${esc(app.d)}</div>`}${gear}`;
 }
 

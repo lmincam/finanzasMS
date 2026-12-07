@@ -95,12 +95,12 @@ function filaCompra(x) {
 
 Views.compra = () => {
   const el = $('#tab-compra'); if (!el) return;
-  if (!compraOk()) { el.innerHTML = `<div class="section-head"><div><h2>🛒 Compra</h2></div></div><div class="banner amber">Para usar la lista de la compra, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 18) y recarga.</div>`; return; }
+  if (!compraOk()) { el.innerHTML = `<div class="section-head"><div><h2>Lista de la compra</h2></div></div><div class="banner amber">Para usar la lista de la compra, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 18) y recarga.</div>`; return; }
   const act = compraActivos(), hechos = (S.compra || []).filter(x => x.hecho), orden = ordenPasillos();
   const grupos = orden.map(k => [k, act.filter(x => pasilloDe(x.nombre) === k).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))]).filter(([, l]) => l.length);
   const sug = sugerenciasCompra();
   const faltaMenu = typeof faltanParaMenu === 'function' ? faltanParaMenu().filter(n => !act.some(x => dspNorm(x.nombre) === dspNorm(n))) : [];
-  el.innerHTML = `${tarjetaPrecioCompra(act, hechos)}<div class="section-head"><div><h2>🛒 Compra</h2><div class="sub">${act.length ? `${act.length} por comprar · ordenado por pasillos del Mercadona` : 'Ordenada por pasillos del Mercadona'}</div></div>
+  el.innerHTML = `${tarjetaPrecioCompra(act, hechos)}<div class="section-head"><div><h2>Lista de la compra</h2><div class="sub">${act.length ? `${act.length} por comprar · ordenado por pasillos del Mercadona` : 'Ordenada por pasillos del Mercadona'}</div></div>
       <div class="btn-row"><button class="btn sm ghost" data-action="cp-orden">↕ Pasillos</button></div></div>
     <form class="cp-add" id="cp-form" autocomplete="off"><input id="cp-q" list="cp-hist" placeholder="Añadir: leche, 2 pechugas, pan…" enterkeyhint="done"><button class="btn primary" type="submit" aria-label="Añadir">＋</button>
       <datalist id="cp-hist">${historialCompra().slice(0, 150).map(n => `<option value="${esc(n)}">`).join('')}</datalist></form>

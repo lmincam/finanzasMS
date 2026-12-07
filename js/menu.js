@@ -78,12 +78,12 @@ const kcalDia = f => sum((S.menu || []).filter(x => x.fecha === f), x => num(x.k
 
 Views.menu = () => {
   const el = $('#tab-menu'); if (!el) return;
-  if (!menuOk()) { el.innerHTML = `<div class="section-head"><div><h2>📅 Menú</h2></div></div><div class="banner amber">Para usar el menú semanal, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 18) y recarga.</div>`; return; }
+  if (!menuOk()) { el.innerHTML = `<div class="section-head"><div><h2>Menú</h2></div></div><div class="banner amber">Para usar el menú semanal, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 18) y recarga.</div>`; return; }
   const hoy = todayISO(), lunes = S.mnLunes || lunesMenu(hoy), dias = diasSemana(lunes), cfg = menuCfg(), moms = momentosActivos();
   const esEsta = lunes === lunesMenu(hoy), kHoy = kcalDia(hoy), pct = Math.min(100, Math.round(kHoy / cfg.kcal * 100));
   const falta = faltanParaMenu(), vacios = dias.filter(d => d >= hoy).reduce((n, d) => n + ['comida', 'cena'].filter(m => !menuDe(d, m).length).length, 0);
   const hFin = `${+dias[6].slice(8, 10)} ${MES_AG[+dias[6].slice(5, 7) - 1]}`;
-  el.innerHTML = `<div class="section-head"><div><h2>📅 Menú semanal</h2><div class="sub">Kcal aproximadas por ración de adulto · objetivo ${cfg.kcal} kcal/día</div></div></div>
+  el.innerHTML = `<div class="section-head"><div><h2>Menú semanal</h2><div class="sub">Kcal aproximadas por ración de adulto · objetivo ${cfg.kcal} kcal/día</div></div></div>
     ${esEsta ? `<div class="card mn-hoy"><div class="mn-hoy-h"><div><span class="mn-hoy-d">Hoy · ${DIA_L[(new Date(hoy + 'T12:00:00').getDay() + 6) % 7]}</span><b>${kHoy ? `${kHoy} kcal` : 'Sin menú'}</b></div>
         <div class="mn-ring" style="--p:${pct}"><span>${pct}%</span></div></div>
       <div class="mn-hoy-l">${moms.map(m => huecoMenu(hoy, m, true)).join('')}</div></div>` : ''}

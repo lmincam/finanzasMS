@@ -165,7 +165,7 @@ Views.recetas = () => {
   const casi = R.filter(r => r.falta.length === 1 && r.nPri >= 2).sort(orden);
   const urg = dspActivos().filter(x => ['hoy', 'pronto'].includes(estadoCaducidad(x).k));
   const chip = (k, l) => `<button class="${F === k ? 'active' : ''}" data-action="rc-filtro" data-v="${k}">${l}</button>`;
-  el.innerHTML = `<div class="section-head"><div><h2>🍳 Recetas</h2><div class="sub">Con lo que tenéis en frigorífico, congelador y despensa</div></div></div>
+  el.innerHTML = `<div class="section-head"><div><h2>Recetas</h2><div class="sub">Con lo que tenéis en frigorífico, congelador y despensa</div></div></div>
     ${urg.length ? `<div class="card dsp-urg"><div class="card-head"><h3>⏰ Aprovecha primero</h3></div><div class="dsp-urg-l">${urg.map(x => `<span>${estimarProducto(x.nombre).emoji} ${esc(x.nombre)} <small>${estadoCaducidad(x).txt.replace('Caduca ', '')}</small></span>`).join('')}</div>
       <div class="small muted" style="margin-top:8px">Las recetas que los usan salen primero.</div></div>` : ''}
     <div class="per-chips dsp-chips" style="margin-bottom:12px">${chip('todas', 'Todas')}${chip('rapidas', '⚡ Rápidas (20 min o menos)')}</div>

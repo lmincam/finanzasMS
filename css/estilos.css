@@ -4054,3 +4054,21 @@ button.wk-it.ev{cursor:pointer}
 .ms-l li.bien{background:color-mix(in srgb,#10b981 9%,var(--card));color:var(--muted)}
 .ms-pie{font-size:11.5px;color:var(--muted);margin-top:8px}
 .bd-bar{height:10px;border-radius:6px;background:var(--card3);overflow:hidden;margin:4px 0 10px}.bd-bar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#0ea5e9);border-radius:6px}
+/* MISAN 6.21 · Alimentación coherente: iconos de línea en la barra y en frigorífico/congelador/despensa */
+.ab-tabs.ab-big{padding:4px;border-radius:16px;gap:4px}
+.ab-tabs.ab-big button{border-radius:12px;color:var(--muted);font-weight:650;transition:background .15s,color .15s}
+.ab-tabs.ab-big button .ab-e{display:grid;place-items:center;line-height:1}
+.ab-tabs.ab-big button .ab-e .i{width:19px;height:19px;stroke-width:2}
+.ab-tabs.ab-big button.on{background:var(--card);color:var(--c2,var(--txt));box-shadow:0 2px 8px -2px rgba(15,23,42,.18)}
+.ab-tabs.ab-big button.on span:last-child{color:var(--txt)}
+@media (max-width:899px){.ab-tabs.ab-big button{gap:3px!important;padding:8px 2px!important}.ab-tabs.ab-big .ab-e .i{width:21px;height:21px}}
+/* Sub-pestañas del inventario: mismo lenguaje, un nivel por debajo */
+.inv-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--card3);margin:0 0 16px}
+.inv-seg button{flex-direction:row!important;justify-content:center;gap:8px!important;padding:9px 6px!important;border:0!important;border-radius:12px!important;background:none!important;color:var(--muted)!important;box-shadow:none}
+.inv-seg button .inv-ic{display:grid;place-items:center;font-size:0}.inv-seg button .inv-ic .i{width:18px;height:18px;stroke-width:2}
+.inv-seg button b{font-size:13.5px;font-weight:650}
+.inv-seg button small{font-size:11px!important;font-weight:750;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--card);display:grid;place-items:center;opacity:1!important}
+.inv-seg button.on{background:var(--card)!important;color:var(--txt)!important;box-shadow:0 2px 8px -2px rgba(15,23,42,.18)}
+.inv-seg button.on .inv-ic{color:#ea580c}
+.inv-seg button.on small{background:#ea580c;color:#fff}
+@media (max-width:480px){.inv-seg button{display:grid!important;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:6px!important;row-gap:3px;padding:8px 4px!important}.inv-seg button b{grid-column:1 / -1;grid-row:2;text-align:center;font-size:13px}.inv-seg button .inv-ic{grid-row:1;grid-column:1}.inv-seg button small{grid-row:1;grid-column:2;justify-self:start;width:auto}}

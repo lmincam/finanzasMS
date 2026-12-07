@@ -55,7 +55,7 @@ const APPS = [
   { k: 'finanzas', n: 'Finanzas', d: 'Cuentas, patrimonio y futuro', i: 'wallet', c1: '#34d399', c2: '#047857', tabs: ['dashboard'], ajustes: 'ajustes' },
   { k: 'alimentacion', n: 'Alimentación', d: 'Frigo, despensa, compra y menú', i: 'apple', c1: '#fbbf24', c2: '#ea580c', tabs: ['frigo', 'congela', 'despensa', 'menu', 'compra', 'recetas', 'ali-ajustes'], ajustes: 'ali-ajustes',
     // 4 pestañas grandes; «En casa» agrupa frigorífico, congelador y despensa
-    barra: [['casa', '🏠 En casa', ['frigo', 'congela', 'despensa']], ['menu', '📅 Menú'], ['compra', '🛒 Compra'], ['recetas', '🍳 Recetas']] },
+    barra: [['casa', 'En casa', ['frigo', 'congela', 'despensa'], 'home'], ['menu', 'Menú', null, 'calendar'], ['compra', 'Compra', null, 'cesta'], ['recetas', 'Recetas', null, 'chef']] },
   { k: 'bebe', n: 'Bebé', d: 'Pediatra, vacunas y crecimiento', i: 'baby', c1: '#f9a8d4', c2: '#db2777', tabs: ['bebe'], esqueleto: true },
   { k: 'casa', n: 'Casa', d: 'Tareas, mantenimiento y consumos', i: 'home', c1: '#7dd3fc', c2: '#0369a1', tabs: ['casa'], esqueleto: true },
   { k: 'documentos', n: 'Documentos', d: 'DNI, pasaportes, garantías y papeles', i: 'folder', c1: '#c4b5fd', c2: '#6d28d9', tabs: ['documentos'], esqueleto: true },
