@@ -143,7 +143,9 @@ const respMapa = () => { const m = { ev: {}, tit: {}, ...((typeof ajV === 'funct
   return { ev: Object.fromEntries(Object.entries(m.ev).map(([k, v]) => [U(k), v])), tit: Object.fromEntries(Object.entries(m.tit).map(([k, v]) => [U(k), v])) }; };
 const claveEv = e => `${e.t}|${e.ini}`;
 function responsableDe(e) { const m = respMapa(), ke = m.ev[claveEv(e)], k = ke === '-' ? null : ke || m.tit[e.t]; return PERSONAS.find(p => p[0] === k) || null; }
-const chipResp = e => { const p = responsableDe(e); return p ? `<span class="resp-sq resp-${p[0]}" title="Se encarga ${p[1]}"><span>${p[2]}</span><b>${p[1]}</b></span>` : ''; };
+/** Icono de la persona: emoji con tono de piel; la familia, un dibujo de grupo (el emoji de familia con tono de piel no se ve bien en todos los equipos). */
+const caraResp = p => p[0] === 'familia' ? icono('users') : p[2];
+const chipResp = e => { const p = responsableDe(e); return p ? `<span class="resp-sq resp-${p[0]}" title="Se encarga ${p[1]}"><span>${caraResp(p)}</span><b>${p[1]}</b></span>` : ''; };
 Actions['ev-resp'] = el => {
   const A = eventosFamilia(); if (!A) return;
   const e = A.ev.find(x => claveEv(x) === el.dataset.k); if (!e) return;
@@ -151,7 +153,7 @@ Actions['ev-resp'] = el => {
   const repite = A.ev.filter(x => x.t === e.t).length > 1;
   const m = modal(`<h3>${esc(e.t)}</h3><div class="small muted">${fmtDate(e.ini.slice(0, 10))}${e.todo ? ' · todo el día' : ' · ' + e.ini.slice(11, 16)}${e.lugar ? ' · ' + esc(e.lugar) : ''}</div>
     <div class="aj-gt" style="margin-top:14px">¿Quién se encarga?</div>
-    <div class="resp-op">${PERSONAS.map(p => `<button class="${act && act[0] === p[0] ? 'on' : ''}" data-p="${p[0]}"><span>${p[2]}</span>${p[1]}</button>`).join('')}<button class="${act ? '' : 'on'}" data-p=""><span>➖</span>Nadie</button></div>
+    <div class="resp-op">${PERSONAS.map(p => `<button class="${act && act[0] === p[0] ? 'on' : ''} rp-${p[0]}" data-p="${p[0]}"><span>${caraResp(p)}</span>${p[1]}</button>`).join('')}<button class="${act ? '' : 'on'}" data-p=""><span>➖</span>Nadie</button></div>
     ${repite ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="resp-serie" ${esSerie ? 'checked' : ''}> Todas las veces que se repite «${esc(e.t)}»</label>` : ''}`);
   m.el.classList.add('dsp-modal');
   m.el.querySelector('.resp-op').addEventListener('click', async ev => {

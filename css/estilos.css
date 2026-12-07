@@ -3894,3 +3894,8 @@ button.wk-it.ev{cursor:pointer}
 }
 .resp-op button span{font-size:30px}
 .resp-sq{overflow:hidden}.resp-sq span{white-space:nowrap;max-width:100%}.resp-sq.resp-familia span{font-size:13px;letter-spacing:-3px}
+/* Familia: dibujo de grupo en blanco en vez del emoji */
+.resp-sq.resp-familia span{font-size:inherit;letter-spacing:0;display:grid;place-items:center}
+.resp-sq.resp-familia .i{width:24px;height:24px;stroke-width:2.2;color:#fff}
+.wk-col .resp-sq.resp-familia .i{width:20px;height:20px}
+.resp-op .rp-familia .i{width:30px;height:30px;color:#047857}

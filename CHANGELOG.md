@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.18.1 — 07/12/2026
+- Responsable «Familia»: un dibujo de grupo en blanco dentro del cuadrado verde, en vez del emoji de familia, que en el ordenador y en algunos móviles salía como tres caras fuera del recuadro.
+
 ## 6.18.0 — 07/12/2026 · Agenda en mayúsculas
 - Los eventos de Google Calendar (nombre y lugar) se ven siempre en MAYÚSCULAS en MISAN, se escriban como se escriban en el calendario: en el hub, en Hoy, en el buscador y en las notificaciones. Los responsables ya asignados se mantienen.
 
