@@ -64,7 +64,7 @@ function proximoViaje() { const h = todayISO(); return rutas().filter(r => r.ini
 
 Views['ac-rutas'] = () => {
   const el = $('#tab-ac-rutas'); if (!el) return;
-  if (!acOk('ac_rutas')) { el.innerHTML = '<div class="banner amber">Para usar la autocaravana, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 19) y recarga.</div>'; return; }
+  if (!acOk('ac_rutas')) { el.innerHTML = '<div class="banner amber">Para usar la autocaravana, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 20) y recarga.</div>'; return; }
   const r = S.acRuta && (S.ac_rutas || []).find(x => x.id === S.acRuta);
   if (r) return pintarRuta(el, r);
   const L = rutas();
@@ -169,7 +169,7 @@ const inv = () => S.ac_inventario || [];
 const etiquetasUsadas = () => [...new Set([...AC_ETQ, ...inv().flatMap(x => x.etiquetas || [])])];
 Views['ac-inv'] = () => {
   const el = $('#tab-ac-inv'); if (!el) return;
-  if (!acOk('ac_inventario')) { el.innerHTML = '<div class="banner amber">Para usar el inventario, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 19) y recarga.</div>'; return; }
+  if (!acOk('ac_inventario')) { el.innerHTML = '<div class="banner amber">Para usar el inventario, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 20) y recarga.</div>'; return; }
   const modo = S.acModo || 'todo', F = S.acEtq || [], E = etiquetasUsadas();
   const chips = E.map(t => `<button class="${F.includes(t) ? 'on' : ''}" data-action="ac-etq" data-t="${esc(t)}">${esc(t)}</button>`).join('');
   let L = inv();

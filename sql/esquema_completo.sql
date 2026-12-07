@@ -1074,7 +1074,7 @@ create table if not exists public.push_subs (
   created_at  timestamptz default now()
 );
 do $$ declare t text; begin
-  foreach t in array array['compra','menu','push_subs','ac_rutas','ac_inventario'] loop
+  foreach t in array array['compra','menu','push_subs'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists acceso_personal on public.%I', t);
     execute format('create policy acceso_personal on public.%I for all to authenticated using (public.es_permitido()) with check (public.es_permitido())', t);
@@ -1086,7 +1086,7 @@ notify pgrst, 'reload schema';
 
 
 -- #####################################################################
---  BLOQUE 19 · MISAN: autocaravana (rutas e inventario) (v6.12.0)
+--  BLOQUE 20 · MISAN: autocaravana (rutas e inventario) (v6.12.0)
 -- #####################################################################
 -- Rutas: paradas = lista de { nombre, lat, lng, tipo, fecha, noches, p4n, notas } en orden.
 create table if not exists public.ac_rutas (
@@ -1131,7 +1131,7 @@ select 'Tabla ' || t as elemento,
        case when to_regclass('public.' || t) is not null then '✅ OK' else '❌ FALTA' end as estado
 from unnest(array['cuentas','categorias','movimientos','inmuebles','vehiculos','deudas','snapshots','ajustes',
                   'valoraciones','precios_m2','amortizaciones','amortizaciones_plan','aportaciones_periodicas',
-                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas','despensa','banco_cuentas','banco_mov','compra','menu','push_subs']) as t
+                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas','despensa','banco_cuentas','banco_mov','compra','menu','push_subs','ac_rutas','ac_inventario']) as t
 union all
 select 'Columna ' || tb || '.' || col,
        case when exists (select 1 from information_schema.columns
