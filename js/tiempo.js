@@ -153,3 +153,23 @@ Actions['fe-edit'] = el => {
     finally { S.cacheRapida = null; ocupado = false; quita(); }
   }, { passive: true });
 })();
+
+/* ---------- Uso de la base de datos (estimación desde los datos cargados) ----------
+   Supabase gratis: 500 MB de base de datos. Las fotos de tickets no se guardan nunca, solo los datos leídos. */
+function renderUsoBDCard() {
+  const tablas = Object.keys(ORDER).map(t => [t, t === 'ajustes' ? S.ajustesRows : S[t]]).filter(([, v]) => Array.isArray(v));
+  const T = tablas.map(([t, v]) => { const b = new Blob([JSON.stringify(v)]).size; return { t, n: v.length, b }; }).sort((a, b) => b.b - a.b);
+  const datos = T.reduce((s, x) => s + x.b, 0), filas = T.reduce((s, x) => s + x.n, 0);
+  // Postgres ocupa más que el JSON (cabeceras de fila, índices, historial interno): ×3 es una estimación prudente; +25 MB fijos del propio Supabase
+  const est = datos * 3 / 1048576 + 25, pct = Math.min(100, est / 500 * 100);
+  const mb = b => b > 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+  return `<div class="card"><h3>💾 Uso de la base de datos</h3>
+    <div class="bd-bar"><i style="width:${Math.max(2, pct).toFixed(1)}%"></i></div>
+    <p class="small"><b>≈ ${est.toFixed(0)} MB de 500 MB</b> (${pct.toFixed(1).replace('.', ',')} %) · ${filas.toLocaleString('es-ES')} filas, ${mb(datos)} de datos reales.</p>
+    <p class="small muted">Lo que más ocupa: ${T.slice(0, 4).map(x => `${esc(x.t)} ${mb(x.b)}`).join(' · ')}. Las fotos de tickets no se guardan: solo los productos y precios leídos. Las copias de seguridad van aparte (Storage, 1 GB gratis).</p>
+    <button class="btn sm ghost" id="bd-sql">Copiar consulta para ver el dato exacto en Supabase</button></div>`;
+}
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#bd-sql')) return;
+  const sql = "select relname as tabla, pg_size_pretty(pg_total_relation_size(relid)) as tamano, n_live_tup as filas from pg_stat_user_tables order by pg_total_relation_size(relid) desc;\nselect pg_size_pretty(pg_database_size(current_database())) as total;";
+  (navigator.clipboard ? navigator.clipboard.writeText(sql) : Promise.reject()).then(() => toast('Copiada: pégala en Supabase › SQL Editor › Run'), () => toast('No se pudo copiar'));
+});

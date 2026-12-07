@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.20.1 — 2026-12-07
+- Cada ticket escaneado enseña precios a la lista de la compra (todas las líneas, también lo que no va a la nevera; en productos a peso, también el €/kg). La tabla orientativa se corrige sola con la desviación media frente a vuestros precios reales. Solo se guardan números en un ajuste pequeño (máx. 800 productos); la foto no se guarda nunca.
+- Ajustes de MISAN › Uso de la base de datos: estimación de lo que ocupa frente a los 500 MB gratis y consulta para ver el dato exacto en Supabase.
+
 ## 6.20.0 — 2026-12-07
 - Compra: tarjeta fija arriba con el precio estimado de la lista y lo que llevas en el carro. Cada artículo muestra su precio: el último pagado según vuestros tickets, el que pongas a mano (al editarlo) o uno orientativo.
 - Menú: tarjeta «Salud del menú» que revisa el equilibrio de la semana (pescado y pescado azul, legumbre, carne roja, procesados, fritos, verdura diaria, fruta, huevos, repeticiones, días y cenas muy calóricas) y avisa de lo que conviene cambiar.

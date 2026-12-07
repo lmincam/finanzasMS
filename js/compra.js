@@ -199,9 +199,36 @@ const PRECIO_REF = [
 ];
 const precioAjustes = () => (typeof ajV === 'function' && ajV('compra_precios')) || {};
 const tokCompra = s => dspNorm(s).replace(/[^a-z0-9ñ ]/g, ' ').split(' ').filter(w => w.length > 2 && !['con', 'sin', 'para', 'del', 'las', 'los', 'una', 'uno'].includes(w)).map(w => w.replace(/(es|s)$/, ''));
-/** Último precio por unidad pagado por algo con ese nombre (tickets escaneados) */
+/* Memoria de precios (ajuste «precios_ticket»): { nombre normalizado: [precio unidad, precio kg|null, fecha, veces] }.
+   Se alimenta sola con cada ticket que escaneáis; solo guarda números, nunca la foto. Unos pocos KB. */
+const memPrecios = () => (typeof ajV === 'function' && ajV('precios_ticket')) || {};
+async function aprenderPreciosTicket(lineas, fecha) {
+  const M = { ...memPrecios() }; let n = 0;
+  for (const l of lineas) {
+    const p = num(l.precio), c = num(l.cantidad) || 1; if (!(p > 0) || !l.nombre) continue;
+    const kg = l.peso ? parseFloat(String(l.peso).replace(',', '.')) : null;
+    const k = dspNorm(l.nombre), prev = M[k];
+    M[k] = [round2(p / c), kg > 0 ? round2(p / kg) : (prev ? prev[1] : null), fecha || todayISO(), (prev ? prev[3] : 0) + 1]; n++;
+  }
+  if (!n) return;
+  // Tope de 800 productos: se olvidan los que hace más tiempo que no se compran
+  const E = Object.entries(M); if (E.length > 800) { E.sort((a, b) => String(b[1][2]).localeCompare(String(a[1][2]))); for (const [k] of E.slice(800)) delete M[k]; }
+  M._cal = calibrarReferencia(M);
+  await ajGuardar('precios_ticket', M);
+}
+/** Cuánto se desvía la tabla orientativa de vuestros precios reales (mediana): corrige los artículos que aún no tienen ticket */
+function calibrarReferencia(M) {
+  const r = Object.entries(M).filter(([k]) => k !== '_cal').map(([k, v]) => { const ref = PRECIO_REF.find(([re]) => re.test(k)); return ref && !ref[2] ? v[0] / ref[1] : null; }).filter(x => x && x > .3 && x < 3).sort((a, b) => a - b);
+  return r.length >= 5 ? Math.round(r[r.length >> 1] * 100) / 100 : 1;
+}
+const coincideCp = (q, t) => q.every(w => t.some(x => x.startsWith(w) || w.startsWith(x)));
+/** Último precio por unidad pagado por algo con ese nombre (memoria de tickets y, si no, la despensa) */
 function precioTicket(nombre) {
   const q = tokCompra(nombre); if (!q.length) return null;
+  const M = memPrecios(), exacto = M[dspNorm(nombre)];
+  if (exacto) return { p: exacto[0], kg: exacto[1], fuente: 'ticket', fecha: exacto[2] };
+  const cand = Object.entries(M).filter(([k]) => k !== '_cal' && coincideCp(q, tokCompra(k))).sort((a, b) => String(b[1][2]).localeCompare(String(a[1][2])) || a[0].length - b[0].length);
+  if (cand.length) { const v = cand[0][1]; return { p: v[0], kg: v[1], fuente: 'ticket', fecha: v[2] }; }
   const C = (S.despensa || []).filter(x => x.precio != null && num(x.precio) > 0).map(x => ({ x, t: tokCompra(`${x.nombre || ''} ${x.original || ''}`) }))
     .filter(o => q.every(w => o.t.some(t => t.startsWith(w) || w.startsWith(t))));
   if (!C.length) return null;
@@ -211,12 +238,11 @@ function precioTicket(nombre) {
 /** Precio estimado de una línea de la lista: { total, unidad, fuente } o null */
 function precioLinea(it) {
   const man = precioAjustes()[dspNorm(it.nombre)];
-  const base = man != null ? { p: num(man), fuente: 'manual' } : precioTicket(it.nombre) || (() => { const n = dspNorm(it.nombre), r = PRECIO_REF.find(([re]) => re.test(n)); return r ? { p: r[1], fuente: 'ref', ud: r[2] } : null; })();
+  const base = man != null ? { p: num(man), fuente: 'manual' } : precioTicket(it.nombre) || (() => { const n = dspNorm(it.nombre), r = PRECIO_REF.find(([re]) => re.test(n)); return r ? { p: round2(r[1] * ((memPrecios()._cal) || 1)), fuente: 'ref', ud: r[2] } : null; })();
   if (!base) return null;
   const c = String(it.cantidad || '').trim().toLowerCase().replace(',', '.');
   let mult = 1, m;
-  if ((m = c.match(/^(\d+(?:\.\d+)?)\s*(kg|kilo|kilos)$/))) mult = base.ud === 'kg' || base.fuente !== 'ref' ? +m[1] : +m[1];
-  else if ((m = c.match(/^(\d+)\s*(g|gr|gramos)$/))) mult = +m[1] / 1000;
+  if ((m = c.match(/^(\d+(?:\.\d+)?)\s*(kg|kilo|kilos|g|gr|gramos)$/))) { const kgs = /^g/.test(m[2]) ? +m[1] / 1000 : +m[1]; if (base.kg) return { total: round2(base.kg * kgs), unidad: base.kg, fuente: base.fuente }; mult = kgs; }
   else if ((m = c.match(/^(\d+(?:\.\d+)?)/))) mult = +m[1];
   return { total: round2(base.p * Math.max(mult, 0)), unidad: base.p, fuente: base.fuente };
 }

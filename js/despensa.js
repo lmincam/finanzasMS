@@ -477,6 +477,9 @@ function revisarTicket(leido) {
         categoria: estimarProducto(r.querySelector('.rv-nom').value).categoria, caduca: cad, caduca_estimada: cad === f.caduca, fecha_compra: fecha, precio: f.precio != null ? round2(f.precio) : null,
         tienda: tienda || null, ticket: total != null ? ref : null, movimiento_id: vincular ? mov.id : null, estado: 'activo', autor };
     });
+    // Precios: se aprenden de TODAS las líneas del ticket (también lo que no va a la nevera). La foto no se guarda nunca.
+    const todas = [...m.el.querySelectorAll('.dsp-rv')].map(r => { const f = filas[+r.dataset.i]; return { nombre: r.querySelector('.rv-nom').value.trim() || f.nombre, original: f.original, cantidad: num(r.querySelector('.rv-cant').value) || f.cantidad || 1, precio: f.precio, peso: f.peso }; });
+    if (typeof aprenderPreciosTicket === 'function') aprenderPreciosTicket(todas, fecha).catch(e => console.warn('precios', e));
     const r = await withSaving(btn, async () => { await DB.insert('despensa', rows); await reloadTable('despensa'); }, `${rows.length} producto${rows.length === 1 ? '' : 's'} al frigorífico ✓`);
     if (r !== FAIL) { m.close(); S.dspF = { ver: 'todo', ubi: '', q: '' }; if (!DSP_TABS[S.tab]) Actions.tab({ dataset: { tab: 'frigo' } }); else render(); }
   });
