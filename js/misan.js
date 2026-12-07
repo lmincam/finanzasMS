@@ -165,8 +165,7 @@ Views['ali-ajustes'] = () => {
       `<div class="form-grid"><div><label for="ali-pronto">«Caduca pronto»: hoy y los próximos… (días)</label><input type="number" id="ali-pronto" min="1" max="10" value="${pronto}"></div>
         <div class="full actions"><button class="btn primary" data-action="ali-save-pronto" ${S.connected ? '' : 'disabled'}>Guardar</button></div></div>
         <p class="small muted">Se aplica a toda la familia: al frigorífico, a su tarjeta del hub y a «Lo próximo».</p>`)])}
-    ${ajGrupo('Tickets del súper', [ajSec('ali-auto', 'check', '#16a34a', 'Guardar la compra sola', dspAuto() ? 'Sí, cuando el ticket cuadra al céntimo' : 'No: siempre se revisa antes',
-      `<label class="chk"><input type="checkbox" id="ali-auto" ${dspAuto() ? 'checked' : ''}> Si las líneas leídas suman exactamente el total del ticket, guardarlo directamente (con opción de deshacer). Si no cuadra, siempre se revisa antes.</label>`),
+    ${ajGrupo('Tickets del súper', [
       ajSec('ali-ia', 'sparkle', '#7c3aed', 'Leer tickets con IA (de pago, opcional)', cfg.key ? 'Activada en este dispositivo' : 'Desactivada · gratis, se leen en el móvil',
       `<p class="small muted" style="margin-top:0"><b>No hace falta.</b> Sin clave, todo es gratis: el ticket se lee en el propio móvil. La API de Claude es un servicio aparte de tu suscripción a Claude y se paga por uso (unos céntimos por ticket), por eso viene desactivada. La clave se guarda <b>solo en este dispositivo</b>.</p>
        <div class="form-grid"><div class="full"><label for="ali-key">Clave de la API (console.anthropic.com)</label><input id="ali-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(cfg.key)}"></div>
@@ -174,8 +173,6 @@ Views['ali-ajustes'] = () => {
         <div class="full actions">${cfg.key ? '<button class="btn ghost" data-action="ali-key-del">Quitar</button>' : ''}<button class="btn primary" data-action="ali-key-save">Guardar</button></div></div>`)])}
     <div class="aj-ver small muted">Alimentación · MISAN ${APP_VERSION} · <button class="link-btn" data-action="tab" data-tab="misan-ajustes">Ajustes de MISAN</button></div>`;
   el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
-  const au = el.querySelector('#ali-auto');
-  if (au) au.addEventListener('change', () => { try { localStorage.setItem('pf_dsp_auto', au.checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } toast(au.checked ? 'La compra se guardará sola cuando cuadre ✓' : 'Revisarás cada compra antes de guardarla', 'ok'); render(); });
 };
 
 /* ---------- Navegación entre aplicaciones, con animación ---------- */

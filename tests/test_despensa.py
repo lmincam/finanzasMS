@@ -68,7 +68,7 @@ def test_pegar_ticket_revisar_y_guardar(app):
     a.page.fill('#dsp-txt', TICKET); a.page.click('#dsp-txt-ok'); a.page.wait_for_timeout(150)
     assert a.page.locator('.dsp-rv').count() == 6
     assert a.page.locator('.dsp-rv.off').count() == 2               # bolsa y detergente, desmarcados
-    assert 'Guardar 4 productos' in a.texto('#rv-ok')
+    assert 'guardar 4 productos' in a.texto('#rv-ok')
     a.page.click('#rv-ok'); a.page.wait_for_timeout(400)
     assert a.ev("S.tab") == 'frigo' and a.ev("dspActivos().length") == antes + 4
     pollo = a.ev("S.despensa.find(x => x.original === 'PECHUGA POLLO FILETES')")

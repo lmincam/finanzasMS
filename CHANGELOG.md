@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.6.0 — 07/12/2026 · Confirmar el ticket y fotos de los productos
+- **Icono más sobrio:** «MS» en blanco sobre azul marino, con una fina línea dorada.
+- **Siempre confirmas el ticket:** después de leerlo sale «¿Es correcto lo leído?» con cada producto, su foto, cantidad, sitio y caducidad. Puedes corregir o desmarcar y nada se guarda hasta que pulsas «Confirmar y guardar». Si las líneas suman el total del ticket, lo indica.
+- **Foto de cada producto**, sacada gratis de Open Food Facts (base de datos abierta con muchos productos de Mercadona y otros súper): primero de la tienda del ticket y, si no, de cualquiera. Sale en la confirmación y en frigorífico, congelador y despensa. Al tocarla se amplía, con un botón para buscar el producto en la web de Mercadona. Las fotos se guardan en el móvil para no buscarlas otra vez.
+
 ## 6.5.0 — 07/12/2026 · Recetas y todo gratis
 - **🍳 Recetas** (nueva pestaña en Alimentación): un recetario de unas 50 recetas caseras se cruza con lo que hay en frigorífico, congelador y despensa. Salen primero las que puedes hacer ya y aprovechan lo que caduca antes, luego las que solo necesitan una cosa más. Cada receta dice qué ingredientes tuyos usa, si hay que descongelar algo y cómo se hace. Filtro de rápidas (20 min o menos). Gratis y sin IA.
 - **El ticket se guarda solo también sin IA:** si lo leído en el móvil (foto, PDF o texto pegado) suma exactamente el total del ticket, se guarda directamente con «Deshacer». La IA queda como opción de pago, desactivada, y así se explica en la app.

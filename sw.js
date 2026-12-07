@@ -7,7 +7,7 @@
      se guardan en el dispositivo para que abra al instante y sin cobertura.
    • NUNCA guarda las llamadas a Supabase (tus datos van por otro camino).
    ===================================================================== */
-const CACHE = 'patrimonio-v6.5.0';
+const CACHE = 'patrimonio-v6.6.0';
 // Logos de bancos y comercios: caché propia que NO se borra al publicar una versión nueva (si no, se volvían a descargar cada vez)
 const LOGOS = 'fimisan-logos-1';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Logos (favicons): caché propia y permanente, sin volver a pedirlos a internet
-  if (/(^|\.)google\.com$/.test(url.hostname) && url.pathname.startsWith('/s2/favicons') || /gstatic\.com$/.test(url.hostname) && url.pathname.includes('favicon')) {
+  if (/(^|\.)google\.com$/.test(url.hostname) && url.pathname.startsWith('/s2/favicons') || /gstatic\.com$/.test(url.hostname) && url.pathname.includes('favicon') || url.hostname === 'images.openfoodfacts.org') {
     e.respondWith(caches.open(LOGOS).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone()); return r; }).catch(() => hit))));
     return;
   }

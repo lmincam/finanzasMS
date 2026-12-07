@@ -285,7 +285,7 @@ function filaDsp(x) {
   const e = estadoCaducidad(x), u = DSP_UBI[x.ubicacion] || DSP_UBI.despensa, emo = estimarProducto(x.nombre).emoji;
   const cant = num(x.cantidad) !== 1 ? `<span class="dsp-cant">×${fmtNum(num(x.cantidad), num(x.cantidad) % 1 ? 1 : 0)}</span>` : '';
   return `<div class="dsp-it ${e.cls}">
-    <span class="dsp-emo" aria-hidden="true">${emo}</span>
+    ${fotoHTML(x, emo)}
     <div class="dsp-m"><b>${esc(x.nombre)}${cant}</b>
       <small>${u[0]} ${u[1]}${x.tienda ? ` · ${esc(x.tienda)}` : ''}${x.fecha_compra ? ` · comprado ${fmtDateShort(x.fecha_compra)}` : ''}</small></div>
     <div class="dsp-cad"><b>${e.txt}</b><small>${x.caduca ? `${x.caduca_estimada === false ? '' : '≈ '}${fmtDateShort(x.caduca)}` : ''}</small></div>
@@ -339,6 +339,7 @@ function renderDespensa(tab = 'frigo') {
       <p class="small muted">«Aprov.»: de lo que se acabó ese mes, qué parte (en €) os comisteis en vez de tirarla.</p></details>` : ''}`;
   const inp = el.querySelector('#dsp-q');
   if (inp) inp.addEventListener('input', () => { F.q = inp.value; const pos = inp.selectionStart; renderDespensa(tab); const i2 = el.querySelector('#dsp-q'); if (i2) { i2.focus(); i2.setSelectionRange(pos, pos); } });
+  pintarFotos(el);
   const det = el.querySelector('.dsp-hist'); if (det) det.addEventListener('toggle', () => { S.dspHist = det.open; });
 }
 for (const t of Object.keys(DSP_TABS)) Views[t] = () => renderDespensa(t);
@@ -359,7 +360,7 @@ Actions['dsp-scan'] = () => {
   if (!despensaOk()) { Actions.tab({ dataset: { tab: 'frigo' } }); return; }
   const cfg = claudeCfg();
   const m = modal(`<h3>Escanear ticket</h3>
-    <p class="small muted" style="margin-top:4px">Se lee gratis en el móvil, se comprueba que las líneas suman el total y se reparte en frigorífico, congelador y despensa con su caducidad. <b>Si cuadra al céntimo, se guarda solo</b>; si no, lo revisas antes.</p>
+    <p class="small muted" style="margin-top:4px">Se lee gratis en el móvil, se comprueba que las líneas suman el total y se reparte en frigorífico, congelador y despensa con su caducidad. Antes de guardar nada te enseño lo leído, con la foto de cada producto, para que lo confirmes.</p>
     <div class="small muted dsp-noia">💡 Lo más fiable y gratis: el <b>ticket digital en PDF</b> de Mercadona (app o email). Con foto, que salga el ticket entero, recto y con buena luz.</div>
     <div class="dsp-src">
       <label class="dsp-srcb dsp-srcb-main"><input type="file" accept="image/*" capture="environment" id="dsp-f-foto" hidden><span>📷</span><div><b>Hacer foto al ticket</b><small>Ticket entero, estirado y con luz</small></div></label>
@@ -381,8 +382,7 @@ Actions['dsp-scan'] = () => {
       const leido = await fn(); m.close();
       const ref = ticketRef(leido), repetido = ref && (S.despensa || []).some(x => x.ticket === ref);
       if (leido.cuadra === undefined) leido.cuadra = cuadraTicket(leido);
-      if (leido.cuadra && !repetido && dspAuto()) await guardarTicketAuto(leido);
-      else revisarTicket(leido);
+      revisarTicket(leido);   // siempre se confirma antes de guardar
     }
     catch (e) { console.error(e); aviso(''); m.el.querySelectorAll('.dsp-srcb').forEach(b => b.classList.remove('off')); toast(e.message || String(e), 'err', 6000); }
   };
@@ -425,13 +425,16 @@ function revisarTicket(leido) {
   const opU = sel => Object.entries(DSP_UBI).map(([k, [e, l]]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${e} ${l}</option>`).join('');
   const fila = (f, i) => `<div class="dsp-rv ${f.incl ? '' : 'off'}" data-i="${i}">
       <label class="dsp-rv-c"><input type="checkbox" class="rv-incl" ${f.incl ? 'checked' : ''} aria-label="Incluir"></label>
+      ${fotoHTML({ ...f, tienda }, f.emoji, true)}
       <div class="dsp-rv-m"><input class="rv-nom" value="${esc(f.nombre)}" aria-label="Nombre">
         <small>${f.original && f.original !== f.nombre ? esc(f.original) + ' · ' : ''}${f.precio != null ? fmtEUR(f.precio) : ''}${f.peso ? ' · ' + esc(f.peso) : ''}${f.comida ? '' : ' · <b>no es comida</b>'}</small></div>
       <div class="dsp-rv-d">
         <input class="rv-cant" inputmode="decimal" value="${esc(numInput(f.cantidad))}" aria-label="Cantidad" title="Unidades">
         <select class="rv-ubi" aria-label="Dónde se guarda">${opU(f.ubicacion)}</select>
         <input class="rv-cad" type="date" value="${f.caduca}" aria-label="Caduca"></div></div>`;
-  const m = modal(`<h3>Revisa la compra</h3>
+  const m = modal(`<h3>¿Es correcto lo leído?</h3>
+    <div class="small muted" style="margin:-4px 0 8px">Mira cada producto con su foto. Corrige o desmarca lo que no esté bien y confirma. No se guarda nada hasta que confirmes.</div>
+    ${cuadraTicket(leido) ? `<div class="banner green dsp-cuadra">✓ Las líneas suman exactamente el total del ticket (${fmtEUR(total)}).</div>` : ''}
     ${leido.ia && !leido.cuadra && leido.total != null ? '<div class="banner amber">La IA no ha conseguido que las líneas sumen el total del ticket: revisa precios y que no falte nada antes de guardar.</div>' : ''}
     <div class="dsp-rv-h">${tienda ? `<b>${esc(tienda)}</b> · ` : ''}${fmtDate(fecha)}${total != null ? ` · total <b>${fmtEUR(total)}</b>` : ''}${leido.ia ? ' · ✨ leído con IA' : leido.ocr ? ' · leído de la foto' : ''}</div>
     ${repetido ? '<div class="banner amber">Este ticket ya se había metido en el frigorífico. Si lo guardas otra vez, los productos saldrán repetidos.</div>' : ''}
@@ -440,10 +443,11 @@ function revisarTicket(leido) {
     ${mov ? `<label class="chk dsp-mov"><input type="checkbox" id="rv-mov" checked> Vincular con el gasto del banco «${esc(mov.concepto || '—')}» del ${fmtDate(mov.fecha)} (${fmtEUR(-num(mov.importe))})</label>` : ''}
     <div class="small muted dsp-rv-ayuda">Fechas aproximadas según el tipo de producto. Cámbialas si el envase dice otra cosa. Lo gris no se guarda (limpieza, higiene, bolsas…).</div>
     <div class="dsp-rv-l">${filas.map(fila).join('')}</div>
-    <div class="actions"><button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="rv-ok">Guardar ${filas.filter(f => f.incl).length} productos</button></div>`);
+    <div class="actions"><button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="rv-ok">Confirmar y guardar ${filas.filter(f => f.incl).length} productos</button></div>`);
   m.el.classList.add('dsp-modal', 'dsp-rv-modal');
+  pintarFotos(m.el);
   const btn = m.el.querySelector('#rv-ok');
-  const contar = () => { const n = m.el.querySelectorAll('.rv-incl:checked').length; btn.textContent = `Guardar ${n} producto${n === 1 ? '' : 's'}`; btn.disabled = !n; };
+  const contar = () => { const n = m.el.querySelectorAll('.rv-incl:checked').length; btn.textContent = `Confirmar y guardar ${n} producto${n === 1 ? '' : 's'}`; btn.disabled = !n; };
   m.el.querySelector('[data-close]').addEventListener('click', m.close);
   m.el.addEventListener('change', e => {
     const r = e.target.closest('.dsp-rv'); if (!r) return; const f = filas[+r.dataset.i];
@@ -554,3 +558,73 @@ Object.assign(Actions, {
     catch (e) { const box = m.el.querySelector('#dsp-rec'); if (box) box.textContent = e.message || String(e); }
   }
 });
+
+/* =====================================================================
+   FOTO DE CADA PRODUCTO (de internet, gratis)
+   Se busca en Open Food Facts, la base de datos abierta de alimentos,
+   que tiene fotos de muchos productos de Mercadona (Hacendado…) y de
+   otros súper. Primero entre los productos de la tienda del ticket y,
+   si no, en todos. Se guarda en el dispositivo para no buscar dos veces.
+   Tocar la foto la amplía y deja buscar el producto en la web de Mercadona.
+   ===================================================================== */
+const FOTO_KEY = 'pf_dsp_fotos';
+let _fotos = null;
+const fotosCache = () => _fotos || (_fotos = (() => { try { return JSON.parse(localStorage.getItem(FOTO_KEY) || '{}'); } catch (e) { return {}; } })());
+const guardarFotos = () => { try { const c = fotosCache(), ks = Object.keys(c); if (ks.length > 500) ks.slice(0, ks.length - 500).forEach(k => delete c[k]); localStorage.setItem(FOTO_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } };
+const claveFoto = x => dspNorm(x.nombre || x.original || '');
+const tiendaDe = x => dspNorm(x.tienda || (x.ticket || '').split('|')[0] || 'mercadona').split(' ')[0] || 'mercadona';
+
+async function buscarEnOFF(q, tienda) {
+  const u = new URL('https://es.openfoodfacts.org/cgi/search.pl');
+  const p = { search_terms: q, search_simple: 1, action: 'process', json: 1, page_size: 6, fields: 'product_name,image_front_small_url,image_front_url,code,brands,stores' };
+  if (tienda) Object.assign(p, { tagtype_0: 'stores', tag_contains_0: 'contains', tag_0: tienda });
+  for (const [k, v] of Object.entries(p)) u.searchParams.set(k, v);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) return null;
+    const j = await r.json(), hit = (j.products || []).find(x => x.image_front_small_url || x.image_front_url);
+    return hit ? { img: hit.image_front_small_url || hit.image_front_url, big: hit.image_front_url || hit.image_front_small_url, n: hit.product_name || q, marca: hit.brands || '', url: `https://es.openfoodfacts.org/producto/${hit.code}` } : null;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+const _fPend = {};
+function cargarFoto(x) {
+  const k = claveFoto(x), c = fotosCache();
+  if (!k) return Promise.resolve(null);
+  if (k in c) return Promise.resolve(c[k] || null);
+  if (_fPend[k]) return _fPend[k];
+  const tienda = tiendaDe(x), q = String(x.nombre || x.original).trim();
+  return (_fPend[k] = (async () => {
+    let f = await buscarEnOFF(q, tienda);
+    if (!f && x.original && x.original !== q) f = await buscarEnOFF(x.original, tienda);
+    if (!f) f = await buscarEnOFF(q, null);
+    c[k] = f || false; guardarFotos(); delete _fPend[k];
+    return f;
+  })());
+}
+/** Hueco de la foto: sale el emoji y, cuando llega la foto, la foto. */
+function fotoHTML(x, emo, grande) {
+  const f = fotosCache()[claveFoto(x)];
+  return `<button type="button" class="dsp-foto ${grande ? 'g' : ''}" data-action="dsp-foto" data-n="${esc(x.nombre || '')}" data-o="${esc(x.original || '')}" data-t="${esc(x.tienda || '')}" aria-label="Ver foto">${f ? `<img src="${esc(f.img)}" alt="" loading="lazy">` : `<span>${emo || '🛒'}</span>`}</button>`;
+}
+/** Busca, de una en una, las fotos que falten en lo que se ve. */
+let _fCola = Promise.resolve();
+function pintarFotos(root) {
+  const c = fotosCache();
+  (root || document).querySelectorAll('.dsp-foto').forEach(el => {
+    const x = { nombre: el.dataset.n, original: el.dataset.o, tienda: el.dataset.t }, k = claveFoto(x);
+    if (k in c || el.dataset.busca) return;
+    el.dataset.busca = '1'; el.classList.add('cargando');
+    _fCola = _fCola.then(() => cargarFoto(x)).then(f => {
+      document.querySelectorAll('.dsp-foto').forEach(e2 => { if (claveFoto({ nombre: e2.dataset.n, original: e2.dataset.o }) === k) { e2.classList.remove('cargando'); if (f) e2.innerHTML = `<img src="${esc(f.img)}" alt="" loading="lazy">`; } });
+    });
+  });
+}
+Actions['dsp-foto'] = async el => {
+  const x = { nombre: el.dataset.n, original: el.dataset.o, tienda: el.dataset.t };
+  const f = await cargarFoto(x), q = encodeURIComponent(x.nombre || x.original);
+  const m = modal(`<h3>${esc(x.nombre || x.original)}</h3>${x.original && x.original !== x.nombre ? `<div class="small muted">En el ticket: ${esc(x.original)}</div>` : ''}
+    ${f ? `<div class="dsp-foto-big"><img src="${esc(f.big)}" alt=""></div><div class="small muted">Foto de referencia: <b>${esc(f.n)}</b>${f.marca ? ` · ${esc(f.marca)}` : ''} (Open Food Facts). Puede no ser exactamente el mismo envase.</div>`
+      : '<div class="empty">No he encontrado foto de este producto.</div>'}
+    <div class="actions"><a class="btn" href="https://tienda.mercadona.es/search-results?query=${q}" target="_blank" rel="noopener">Buscar en Mercadona</a>${f ? `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">Ficha</a>` : ''}<button class="btn primary" data-close>Cerrar</button></div>`);
+  m.el.querySelector('[data-close]').addEventListener('click', m.close);
+};

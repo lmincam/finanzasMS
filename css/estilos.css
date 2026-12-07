@@ -3505,3 +3505,21 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
 .rc-ing.falta{background:var(--card3);color:var(--muted)}
 .rc-pasos{margin:12px 0 2px;padding-left:22px;font-size:14px;line-height:1.5}
 .rc-pasos li{margin-bottom:6px}
+
+/* ---------- MISAN 6.6 · Icono sobrio y fotos de producto ---------- */
+.logo-misan{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 4px 12px -4px rgba(0,0,0,.5)!important}
+.dsp-foto{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0;display:grid;place-items:center;overflow:hidden;cursor:pointer;font-size:24px}
+.dsp-foto img{width:100%;height:100%;object-fit:contain;background:#fff}
+.dsp-foto.g{width:52px;height:52px}
+.dsp-foto.cargando{animation:dsp-lat 1.2s ease-in-out infinite}
+@keyframes dsp-lat{50%{opacity:.5}}
+.dsp-rv{align-items:center}
+.dsp-foto-big{margin:12px 0 8px;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line);display:grid;place-items:center;max-height:52vh}
+.dsp-foto-big img{max-width:100%;max-height:50vh;object-fit:contain}
+.dsp-cuadra{margin-bottom:8px}
+.dsp-rv{grid-template-columns:28px 52px minmax(0,1fr) auto}
+.dsp-rv>.dsp-foto{grid-column:2}
+@media (max-width:640px){
+  .dsp-rv{grid-template-columns:24px 52px minmax(0,1fr);grid-template-areas:"c f m" "d d d"}
+  .dsp-rv>.dsp-foto{grid-area:f}.dsp-rv-d{padding-left:0}
+}
