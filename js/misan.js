@@ -148,40 +148,63 @@ function tarjetaApp(a, D) {
     ${cuerpo}</button>`;
 }
 
+/** Línea corta bajo cada app del hub: su dato de un vistazo. */
+function miniApp(a, D) {
+  if (a.esqueleto) return 'Próximamente';
+  if (a.k === 'finanzas') return D.fin ? `${fmtEUR(D.fin.gastos, 0)} este mes` : 'Cuentas y patrimonio';
+  if (a.k === 'alimentacion') { if (!D.dsp) return 'Frigo, compra y menú'; const nC = typeof compraActivos === 'function' ? compraActivos().length : 0; return D.urgDsp.length ? `${D.urgDsp.length} caduca${D.urgDsp.length === 1 ? '' : 'n'} pronto` : nC ? `${nC} en la compra` : `${D.dsp.n} en casa`; }
+  return a.d;
+}
+function filaAviso(x) {
+  const a = appPorClave(x.app) || { c1: '#94a3b8', c2: '#475569' };
+  return `<button class="av-it ${x.nivel}" data-action="tab" data-tab="${x.tab}" style="--c1:${a.c1};--c2:${a.c2}">
+    <span class="av-ic">${icono(x.ic)}</span><span class="av-tx"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span><span class="av-app">${esc(a.n || '')}</span></button>`;
+}
 Views.hub = () => {
   const el = $('#tab-hub'); if (!el) return;
   const D = datosHub(), ahora = new Date(), h = ahora.getHours();
   const saludo = h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
   const quien = Auth && Auth.user && typeof nombreUsuario === 'function' ? nombreUsuario(Auth.user.email) : '';
   const fecha = ahora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  const accesos = [
-    ['Apuntar gasto', 'plus', 'quick-open', 'data-tipo="gasto"', '#34d399'],
-    ['Escanear ticket', 'receipt', 'dsp-scan', '', '#fbbf24'],
-    ['Buscar', 'search', 'ir-a', '', '#a5b4fc']
-  ];
-  el.innerHTML = `<div class="hb">
+  const AV = D.conDatos && typeof avisosMisan === 'function' ? avisosMisan() : [], porApp = {};
+  for (const x of AV) if (x.nivel !== 'info') porApp[x.app] = (porApp[x.app] || 0) + 1;
+  const urg = AV.filter(x => x.nivel === 'rojo').length, AG = typeof eventosFamilia === 'function' ? eventosFamilia() : null;
+  const evHoy = AG ? AG.ev.filter(e => e.ini.slice(0, 10) <= todayISO()).length : 0;
+  const frase = !D.conDatos ? 'Conecta la app en Ajustes para ver lo de hoy.'
+    : [urg ? `${urg} aviso${urg === 1 ? '' : 's'} urgente${urg === 1 ? '' : 's'}` : '', evHoy ? `${evHoy} evento${evHoy === 1 ? '' : 's'} hoy` : ''].filter(Boolean).join(' · ') || 'Todo en orden. Nada urgente en casa.';
+  const hoyMenu = typeof menuOk === 'function' && menuOk() ? ['comida', 'cena'].map(m => (S.menu || []).find(x => x.fecha === todayISO() && x.momento === m)).filter(Boolean) : [];
+  const L = S.avTodo ? AV : AV.slice(0, 5);
+  el.innerHTML = `<div class="hb hb2">
     <section class="hb-hero">
       <div class="hb-aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="hb-hero-in">
         <div class="hb-date">${esc(fecha)}</div>
         <h1 class="hb-hi">${saludo}${quien ? `, <span>${esc(quien)}</span>` : ''}</h1>
-        <p class="hb-say">${esc(fraseHub(D))}</p>
-        <div class="hb-quick">${accesos.map(([t, ic, ac, extra, c]) => `<button class="hb-q" data-action="${ac}" ${extra} style="--qc:${c}">${icono(ic)}<span>${t}</span></button>`).join('')}</div>
+        <p class="hb-say">${esc(frase)}</p>
+        ${hoyMenu.length ? `<button class="hb-menu" data-action="tab" data-tab="menu">${hoyMenu.map(x => `<span>${x.momento === 'cena' ? '🌙' : '🍽️'} ${esc(x.plato)}</span>`).join('')}</button>` : ''}
+        <button class="hb-search" data-action="ir-a">${icono('search')}<span>Buscar en MISAN…</span><kbd>⌘K</kbd></button>
       </div>
     </section>
     ${!S.connected ? `<div class="banner amber hb-conn">La app aún no está conectada a Supabase. <button class="btn sm" data-action="tab" data-tab="misan-ajustes">Configurar en Ajustes</button></div>` : ''}
-    ${agendaHub()}
-    <div class="hb-apps">${APPS.map(a => tarjetaApp(a, D)).join('')}</div>
-    <section class="hb-next">
-      <div class="hb-h"><h3>Lo próximo</h3><span>${D.prox.length ? `${D.prox.length} ${D.prox.length > 1 ? 'avisos' : 'aviso'}` : ''}</span></div>
-      ${D.prox.length ? `<div class="hb-list">${D.prox.slice(0, 6).map(x => { const a = appPorClave(x.app);
-        return `<button class="hb-it ${x.d < 0 ? 'tarde' : x.d <= 1 ? 'ya' : ''}" data-action="tab" data-tab="${x.tab}" style="--c1:${a.c1};--c2:${a.c2}"><span class="hb-it-ic">${icono(x.ic)}</span><span class="hb-it-t"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span><span class="hb-it-app">${esc(a.n)}</span></button>`; }).join('')}
-        ${D.prox.length > 6 ? `<button class="hb-more" data-action="tab" data-tab="vencimientos">Ver todo</button>` : ''}</div>`
-        : `<div class="hb-ok">${icono('check')}<span>${D.conDatos ? 'Nada pendiente en las próximas dos semanas.' : 'Aquí saldrán caducidades y vencimientos.'}</span></div>`}
-    </section>
+    <section class="hb-dock">${APPS.map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
+      <span class="hb-sq">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}${porApp[a.k] ? `<i class="hb-bd">${porApp[a.k]}</i>` : ''}</span>
+      <span class="hb-in">${esc(a.n)}</span><small>${esc(miniApp(a, D))}</small></button>`).join('')}</section>
+    <div class="hb-cols">
+      <section class="hb-av"><div class="hb-h"><h3>🔔 Avisos</h3><span>${AV.length ? `${AV.length}` : ''}</span></div>
+        ${AV.length ? `<div class="av-l">${L.map(filaAviso).join('')}</div>${AV.length > 5 ? `<button class="hb-more" data-action="av-todo">${S.avTodo ? 'Ver menos' : `Ver todos (${AV.length})`}</button>` : ''}`
+          : `<div class="hb-ok">${icono('check')}<span>${D.conDatos ? 'Nada que atender. Todo en orden.' : 'Aquí saldrán caducidades, vencimientos y alertas.'}</span></div>`}</section>
+      ${agendaHub()}
+    </div>
+    <div class="hb-acc">
+      <button data-action="quick-open" data-tipo="gasto">${icono('plus')}<span>Gasto</span></button>
+      <button data-action="dsp-scan">${icono('receipt')}<span>Ticket</span></button>
+      <button data-action="tab" data-tab="compra">🛒<span>Compra</span></button>
+      <button data-action="tab" data-tab="menu">📅<span>Menú</span></button>
+    </div>
     <footer class="hb-foot"><span>MISAN · v${APP_VERSION}</span><button class="link-btn" data-action="tab" data-tab="misan-ajustes">Ajustes de MISAN</button></footer>
   </div>`;
 };
+Actions['av-todo'] = () => { S.avTodo = !S.avTodo; render(); };
 
 /* ---------- Aplicaciones aún vacías ---------- */
 function renderEsqueleto(k) {
@@ -206,6 +229,10 @@ Views['ali-ajustes'] = () => {
       `<div class="form-grid"><div><label for="ali-pronto">«Caduca pronto»: hoy y los próximos… (días)</label><input type="number" id="ali-pronto" min="1" max="10" value="${pronto}"></div>
         <div class="full actions"><button class="btn primary" data-action="ali-save-pronto" ${S.connected ? '' : 'disabled'}>Guardar</button></div></div>
         <p class="small muted">Se aplica a toda la familia: al frigorífico, a su tarjeta del hub y a «Lo próximo».</p>`)])}
+    ${ajGrupo('Menú semanal', [ajSec('ali-menu', 'clock', '#0ea5e9', 'Kcal y comidas del día', `Objetivo ${typeof menuCfg === 'function' ? menuCfg().kcal : 2000} kcal · ${typeof menuCfg === 'function' && menuCfg().merienda ? 'con' : 'sin'} merienda`,
+      `<div class="form-grid"><div><label for="ali-kcal">Kcal al día (por persona)</label><input type="number" id="ali-kcal" min="1000" max="4000" step="50" value="${typeof menuCfg === 'function' ? menuCfg().kcal : 2000}"></div>
+        <div class="full"><label class="chk"><input type="checkbox" id="ali-mer" ${typeof menuCfg !== 'function' || menuCfg().merienda ? 'checked' : ''}> Incluir merienda en el menú</label></div>
+        <div class="full actions"><button class="btn primary" data-action="ali-save-menu">Guardar</button></div></div>`)])}
     ${ajGrupo('Tickets del súper', [
       ajSec('ali-ia', 'sparkle', '#7c3aed', 'Leer tickets con IA (de pago, opcional)', cfg.key ? 'Activada en este dispositivo' : 'Desactivada · gratis, se leen en el móvil',
       `<p class="small muted" style="margin-top:0"><b>No hace falta.</b> Sin clave, todo es gratis: el ticket se lee en el propio móvil. La API de Claude es un servicio aparte de tu suscripción a Claude y se paga por uso (unos céntimos por ticket), por eso viene desactivada. La clave se guarda <b>solo en este dispositivo</b>.</p>
@@ -254,9 +281,13 @@ Object.assign(Actions, {
   hub: volverAlHub,
   'app-open': el => { const a = appPorClave(el.dataset.app); if (!a) return;
     const ult = S.ultimaApp[a.k], destino = ult && appDe(ult) === a && ult !== a.ajustes ? ult : a.tabs[0];
-    entrarEnApp(a, destino, el.closest('.hb-app')); },
+    entrarEnApp(a, destino, el.closest('.hb-ico')); },
   // El círculo del usuario abre los ajustes de donde estés: los de la app o, en el hub, los de MISAN
   'mis-ajustes': () => { const a = appDe(S.tab); Actions.tab({ dataset: { tab: (a && a.ajustes) || 'misan-ajustes' } }); },
+  'ali-save-menu': async el => {
+    const k = Math.round(+$('#ali-kcal').value); if (!(k >= 1000 && k <= 4000)) { toast('Pon entre 1000 y 4000 kcal', 'warn'); return; }
+    const r = await withSaving(el, () => ajGuardar('menu_cfg', { ...(ajV('menu_cfg') || {}), kcal: k, merienda: $('#ali-mer').checked }), 'Guardado'); if (r !== FAIL) render();
+  },
   'ali-save-pronto': async el => {
     const v = Math.round(+$('#ali-pronto').value);
     if (!(v >= 1 && v <= 10)) { toast('Pon entre 1 y 10 días', 'warn'); return; }

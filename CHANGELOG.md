@@ -1,5 +1,15 @@
 # Historial de versiones
 
+## 6.9.0 — 07/12/2026 · Hub nuevo, avisos, buscador, compra, menú y autocaravana
+- **Hub rediseñado:** saludo con lo urgente del día, el menú de hoy, buscador, las 7 aplicaciones como iconos (con un número rojo si tienen algo urgente y su dato de un vistazo), **Avisos** y **Agenda** juntos (lado a lado en el ordenador) y accesos rápidos: gasto, ticket, compra y menú.
+- **Avisos comunes:** lo que caduca, vencimientos (seguros, ITV, IBI, recibos…) y alertas rojas de Finanzas, juntos y por urgencia, con la app de cada uno.
+- **Notificaciones en el móvil**, aunque la app esté cerrada: lo que caduca (9:00), vencimientos (3 días antes y el mismo día) y la agenda (1 h antes; todo el día, a las 8:00). Se activan en cada móvil en Ajustes de MISAN. Las envía la tarea `avisos.yml` de GitHub cada 15 minutos.
+- **Buscador global:** busca a la vez en todas las apps (pantallas, movimientos por concepto o importe, cuentas, seguros, vehículos, préstamos, notas, frigorífico, compra, menú, recetas y agenda), agrupado por app, con filtros, resaltado y búsquedas recientes.
+- **Compra** (Alimentación): lista compartida ordenada por pasillos del Mercadona; cada producto se coloca solo al escribirlo, se puede cambiar de pasillo (y lo aprende) y ordenar los pasillos como tu tienda. Sugiere lo que se ha acabado en casa y lo que falta para el menú. Se actualiza sola cada 20 s.
+- **Menú semanal** (Alimentación): hoy en grande con sus kcal y «hecho», la semana con desayuno, comida, merienda y cena, kcal por día frente a tu objetivo, «Proponer» (aprovecha lo que caduca, no repite y alterna), copiar la semana anterior y «Lo que falta».
+- **Autocaravana:** nueva aplicación, todavía vacía.
+- Base de datos: bloque 18 de `sql/esquema_completo.sql` (tablas compra, menu y push_subs).
+
 ## 6.8.0 — 07/12/2026 · Agenda de la familia
 - **El calendario compartido de Google sale en el hub de MISAN**, justo debajo del saludo: los 5 eventos más próximos uno detrás de otro (día, hora, lugar y «Hoy», «Mañana», «En 3 días»…) y «Ver todos» para el resto de los próximos meses.
 - Lo trae cada media hora una tarea de GitHub (`calendario.yml`) con la dirección secreta iCal del calendario, guardada como secreto `GCAL_ICS_URL` (no sale de GitHub). Entiende eventos de día entero, repeticiones, excepciones y cambios de una sola repetición.

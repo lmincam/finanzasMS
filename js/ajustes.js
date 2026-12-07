@@ -87,6 +87,7 @@ function renderAjustesMisan() {
   el.innerHTML = `
     <div class="aj-cab"><span class="aj-cab-ic"><img src="icons/icono.svg" alt="" draggable="false"></span><div><h2>Ajustes de MISAN</h2><p class="small muted">Comunes a toda la familia y a todas las aplicaciones</p></div></div>
     ${renderSesionCard()}
+    ${typeof renderPushCard === 'function' ? renderPushCard() : ''}
     <div class="aj-gt">Ajustes de cada aplicación</div><div class="aj-apps">${apps}</div>
     ${ajGrupo('Este dispositivo', [
       ajSec('app', 'download', '#475569', 'App y avisos', `${inst ? 'Instalada' : 'Sin instalar'} · avisos ${avOn ? 'activados' : 'desactivados'}`, renderAppCard()),
@@ -110,6 +111,7 @@ function renderAjustesMisan() {
     <div class="aj-ver small muted">MISAN · versión ${APP_VERSION}</div>`;
   el.querySelectorAll('details[data-aj]').forEach(d => d.addEventListener('toggle', () => { (S.ajOpen = S.ajOpen || {})[d.dataset.aj] = d.open; }));
   cargarListaCopias();
+  if (typeof pintarPushCard === 'function') pintarPushCard();
 }
 function ejemploVentana() {
   const ym = ymOf(todayISO()); const [y, m] = ym.split('-').map(Number);

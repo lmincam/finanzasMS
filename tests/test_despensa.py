@@ -90,8 +90,8 @@ def test_tarjeta_en_el_hub(movil):
     a.ir('dashboard')
     assert a.page.locator('.dsp-card').count() == 0
     a.ir('hub')
-    tarjeta = '.hb-app[data-app="alimentacion"]'
-    assert 'Pechuga de pollo' in a.texto(tarjeta)
+    tarjeta = '.hb-ico[data-app="alimentacion"]'
+    assert 'caducan pronto' in a.texto(tarjeta) and a.ev("avisosMisan().some(x => x.t === 'Pechuga de pollo')")
     a.page.click(tarjeta); a.page.wait_for_function("S.tab === 'frigo'"); a.page.wait_for_timeout(700)
     assert a.ev('S.tab') == 'frigo' and a.ev("document.body.classList.contains('app-alimentacion')")
     a.ev("Actions['dsp-scan']()"); a.page.wait_for_timeout(100)

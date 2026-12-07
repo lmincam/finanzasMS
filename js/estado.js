@@ -34,7 +34,7 @@ const CLASE_ACTIVO = { renta_variable: 'Renta variable', renta_fija: 'Renta fija
 const PALETTE = ['#1e3a8a', '#0891b2', '#16a34a', '#ca8a04', '#dc2626', '#7c3aed', '#db2777', '#ea580c', '#0d9488', '#64748b'];
 const TABS = [
   ['hub', 'MISAN'], ['misan-ajustes', 'Ajustes de MISAN'], ['ali-ajustes', 'Ajustes'], ['bebe', 'Bebé'], ['casa', 'Casa'], ['documentos', 'Documentos'], ['personal', 'Personal'],
-  ['dashboard', 'Resumen'], ['calendario', 'Calendario'], ['cierre', 'Cierre de mes'], ['frigo', 'Frigorífico'], ['congela', 'Congelador'], ['despensa', 'Despensa'], ['recetas', 'Recetas'], ['cuentas', 'Movimientos'], ['pendientes', 'Te deben'], ['simuladores', 'Calculadoras'], ['planificacion', 'Metas y previsión'], ['patrimonio', 'Resumen'],
+  ['dashboard', 'Resumen'], ['calendario', 'Calendario'], ['cierre', 'Cierre de mes'], ['frigo', 'Frigorífico'], ['congela', 'Congelador'], ['despensa', 'Despensa'], ['compra', 'Compra'], ['menu', 'Menú'], ['recetas', 'Recetas'], ['autocaravana', 'Autocaravana'], ['cuentas', 'Movimientos'], ['pendientes', 'Te deben'], ['simuladores', 'Calculadoras'], ['planificacion', 'Metas y previsión'], ['patrimonio', 'Resumen'],
   ['inversiones', 'Inversiones'], ['inmuebles', 'Inmuebles'], ['vehiculos', 'Vehículos'], ['pertenencias', 'Pertenencias'], ['prestados', 'Os deben'], ['notas', 'Notas'], ['deudas', 'Deudas'], ['seguros', 'Seguros'], ['vencimientos', 'Vencimientos'], ['analisis', 'Análisis'],
   ['futuro', 'Proyección'], ['renta', 'Renta'], ['auditoria', 'Evolución'],
   ['categorias', 'Presupuestos'], ['ajustes', 'Ajustes']
@@ -53,10 +53,11 @@ const SECCIONES = [
     Cada app tiene sus pestañas; las que no se listan aquí son de Finanzas (las de SECCIONES). */
 const APPS = [
   { k: 'finanzas', n: 'Finanzas', d: 'Cuentas, patrimonio y futuro', i: 'wallet', c1: '#34d399', c2: '#047857', tabs: ['dashboard'], ajustes: 'ajustes' },
-  { k: 'alimentacion', n: 'Alimentación', d: 'Frigorífico, congelador y despensa', i: 'apple', c1: '#fbbf24', c2: '#ea580c', tabs: ['frigo', 'congela', 'despensa', 'recetas', 'ali-ajustes'], ajustes: 'ali-ajustes' },
+  { k: 'alimentacion', n: 'Alimentación', d: 'Frigo, despensa, compra y menú', i: 'apple', c1: '#fbbf24', c2: '#ea580c', tabs: ['frigo', 'congela', 'despensa', 'compra', 'menu', 'recetas', 'ali-ajustes'], ajustes: 'ali-ajustes' },
   { k: 'bebe', n: 'Bebé', d: 'Pediatra, vacunas y crecimiento', i: 'baby', c1: '#f9a8d4', c2: '#db2777', tabs: ['bebe'], esqueleto: true },
   { k: 'casa', n: 'Casa', d: 'Tareas, mantenimiento y consumos', i: 'home', c1: '#7dd3fc', c2: '#0369a1', tabs: ['casa'], esqueleto: true },
   { k: 'documentos', n: 'Documentos', d: 'DNI, pasaportes, garantías y papeles', i: 'folder', c1: '#c4b5fd', c2: '#6d28d9', tabs: ['documentos'], esqueleto: true },
+  { k: 'autocaravana', n: 'Autocaravana', d: 'Viajes, mantenimiento y equipaje', i: 'van', c1: '#5eead4', c2: '#0f766e', tabs: ['autocaravana'], esqueleto: true },
   { k: 'personal', n: 'Personal', d: 'Objetivos, deporte y hábitos', i: 'run', c1: '#fca5a5', c2: '#b91c1c', tabs: ['personal'], esqueleto: true }
 ];
 /** Aplicación de una pestaña; el hub y los ajustes de MISAN no son de ninguna (null). */

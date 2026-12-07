@@ -1037,6 +1037,54 @@ revoke all on public.despensa from anon;
 grant select, insert, update, delete on public.despensa to authenticated;
 notify pgrst, 'reload schema';
 
+-- #####################################################################
+--  BLOQUE 18 · MISAN: lista de la compra, menú semanal y avisos en el móvil (v6.9.0)
+-- #####################################################################
+-- Lista de la compra compartida (Alimentación › Compra). seccion: pasillo del Mercadona.
+create table if not exists public.compra (
+  id          uuid primary key default gen_random_uuid(),
+  nombre      text not null,
+  cantidad    text,
+  seccion     text,
+  hecho       boolean default false,
+  hecho_en    timestamptz,
+  autor       text,
+  created_at  timestamptz default now()
+);
+-- Menú semanal (Alimentación › Menú). momento: desayuno · comida · merienda · cena.
+create table if not exists public.menu (
+  id          uuid primary key default gen_random_uuid(),
+  fecha       date not null,
+  momento     text not null default 'comida',
+  plato       text not null,
+  kcal        integer,
+  receta      text,
+  hecho       boolean default false,
+  notas       text,
+  autor       text,
+  created_at  timestamptz default now()
+);
+create index if not exists menu_fecha_idx on public.menu(fecha);
+-- Móviles que reciben avisos (notificaciones push). Las envía la tarea avisos.yml de GitHub.
+create table if not exists public.push_subs (
+  endpoint    text primary key,
+  sub         jsonb not null,
+  autor       text,
+  dispositivo text,
+  created_at  timestamptz default now()
+);
+do $$ declare t text; begin
+  foreach t in array array['compra','menu','push_subs'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists acceso_personal on public.%I', t);
+    execute format('create policy acceso_personal on public.%I for all to authenticated using (public.es_permitido()) with check (public.es_permitido())', t);
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+end $$;
+notify pgrst, 'reload schema';
+
+
 
 -- #####################################################################
 --  COMPROBACIÓN FINAL (solo lectura)
@@ -1045,7 +1093,7 @@ select 'Tabla ' || t as elemento,
        case when to_regclass('public.' || t) is not null then '✅ OK' else '❌ FALTA' end as estado
 from unnest(array['cuentas','categorias','movimientos','inmuebles','vehiculos','deudas','snapshots','ajustes',
                   'valoraciones','precios_m2','amortizaciones','amortizaciones_plan','aportaciones_periodicas',
-                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas','despensa','banco_cuentas','banco_mov']) as t
+                  'posiciones','seguros','reglas_categoria','patrimonio_mensual','partidas_previstas','metas','precios','historial','mantenimientos','pertenencias','notas','despensa','banco_cuentas','banco_mov','compra','menu','push_subs']) as t
 union all
 select 'Columna ' || tb || '.' || col,
        case when exists (select 1 from information_schema.columns

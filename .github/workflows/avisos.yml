@@ -1,0 +1,32 @@
+# Notificaciones en los móviles de la familia (Web Push): caducidades, vencimientos y agenda.
+# Secretos: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y VAPID_PRIVATE_KEY.
+name: Avisos en el móvil
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'    # cada 15 minutos
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save --no-audit --no-fund web-push@3
+      - name: Enviar avisos
+        run: node scripts/avisos.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
