@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.8.0 — 07/12/2026 · Agenda de la familia
+- **El calendario compartido de Google sale en el hub de MISAN**, justo debajo del saludo: los 5 eventos más próximos uno detrás de otro (día, hora, lugar y «Hoy», «Mañana», «En 3 días»…) y «Ver todos» para el resto de los próximos meses.
+- Lo trae cada media hora una tarea de GitHub (`calendario.yml`) con la dirección secreta iCal del calendario, guardada como secreto `GCAL_ICS_URL` (no sale de GitHub). Entiende eventos de día entero, repeticiones, excepciones y cambios de una sola repetición.
+- Mientras no esté conectado, la tarjeta explica cómo hacerlo.
+
 ## 6.7.0 — 07/12/2026 · Gastar por unidades
 - **✓ Gastar pregunta cuántas unidades:** con − y + o con botones rápidos (1, 2, 3… o todo) eliges cuántas has gastado; el producto se queda con las que quedan (de 6 yogures gastas 2 y quedan 4). Si gastas todas, sale de la lista.
 - **Tirar** usa el mismo selector de unidades.

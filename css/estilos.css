@@ -3541,3 +3541,21 @@ body.app-entra .topbar .logo{animation:ap-icono .5s cubic-bezier(.2,1.4,.4,1) bo
 .dsp-it{grid-template-columns:44px minmax(0,1fr) auto auto}
 .dsp-it>.dsp-foto{width:44px;height:44px}
 @media (max-width:640px){.dsp-it{grid-template-columns:44px minmax(0,1fr) auto}.dsp-it>.dsp-foto{grid-area:e}}
+
+/* ---------- MISAN 6.8 · Agenda de la familia ---------- */
+.hb-ag{position:relative;z-index:2;max-width:1240px;margin:-64px auto 14px;background:var(--card);border-radius:22px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 14px 34px -14px rgba(15,23,42,.28);border:1px solid var(--line);animation:hb-entra .55s cubic-bezier(.2,.8,.2,1) both}
+.hb-ag~.hb-apps{margin-top:0}
+.hb-conn~.hb-ag{margin-top:14px}
+.ag-l{display:flex;flex-direction:column}
+.ag-ev{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)}
+.ag-ev:first-child{border-top:0}
+.ag-d{display:flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:52px;border-radius:12px;background:var(--card3);line-height:1.05}
+.ag-d b{font-size:19px;font-weight:800}
+.ag-d small{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ag-ev.hoy .ag-d{background:var(--navy);color:#fff}.ag-ev.hoy .ag-d small{color:rgba(255,255,255,.75)}
+.ag-ev.man .ag-d{background:color-mix(in srgb,var(--navy) 14%,var(--card))}
+.ag-t{min-width:0}.ag-t b{display:block;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-t small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-c{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card3);color:var(--muted);white-space:nowrap}
+.ag-ev.hoy .ag-c{background:var(--navy);color:#fff}
+.ag-pasos{padding-left:20px;line-height:1.5;font-size:14px}.ag-pasos li{margin-bottom:8px}

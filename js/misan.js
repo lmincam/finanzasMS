@@ -83,6 +83,46 @@ function fraseHub(D) {
   return p.length ? `Hoy toca mirar: ${p.join(' y ')}.` : 'Todo en orden. Nada urgente en casa.';
 }
 
+/* ---------- Agenda de la familia (calendario compartido de Google) ----------
+   La trae cada media hora la tarea calendario.yml de GitHub a ajustes.calendario_familia. */
+const DSEM_AG = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const MES_AG = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function eventosFamilia() {
+  const v = typeof ajV === 'function' ? ajV('calendario_familia') : null;
+  if (!v || !Array.isArray(v.eventos)) return null;
+  const ahora = new Date(), hoy = todayISO(), hm = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+  const ev = v.eventos.filter(e => { const f = e.fin || e.ini; return e.todo ? f.slice(0, 10) >= hoy : (f.slice(0, 10) > hoy || (f.slice(0, 10) === hoy && f.slice(11, 16) >= hm)); });
+  return { ev, actualizado: v.actualizado };
+}
+function filaEvento(e) {
+  const dia = e.ini.slice(0, 10), d = diasHasta(dia), [y, m, dd] = dia.split('-').map(Number), dw = new Date(y, m - 1, dd).getDay();
+  const cuando = d <= 0 ? 'Hoy' : d === 1 ? 'Mañana' : d < 7 ? `En ${d} días` : '';
+  const hora = e.todo ? (e.fin && e.fin !== dia ? `Hasta el ${+e.fin.slice(8, 10)} ${MES_AG[+e.fin.slice(5, 7) - 1]}` : 'Todo el día') : e.ini.slice(11, 16) + (e.fin ? '–' + e.fin.slice(11, 16) : '');
+  return `<div class="ag-ev ${d <= 0 ? 'hoy' : d === 1 ? 'man' : ''}">
+    <div class="ag-d"><small>${DSEM_AG[dw]}</small><b>${dd}</b><small>${MES_AG[m - 1]}</small></div>
+    <div class="ag-t"><b>${esc(e.t)}</b><small>${esc(hora)}${e.lugar ? ` · ${esc(e.lugar)}` : ''}</small></div>
+    ${cuando ? `<span class="ag-c">${cuando}</span>` : ''}</div>`;
+}
+function agendaHub() {
+  const A = eventosFamilia();
+  if (!A) return `<section class="hb-ag"><div class="hb-h"><h3>📅 Agenda de la familia</h3></div>
+    <div class="small muted">Aquí saldrán los eventos del calendario compartido de Google. Falta conectarlo: <button class="link-btn" data-action="ag-ayuda">cómo se hace</button>.</div></section>`;
+  const todos = S.agTodo, L = todos ? A.ev : A.ev.slice(0, 5);
+  const act = A.actualizado ? Math.round((Date.now() - Date.parse(A.actualizado)) / 60000) : null;
+  return `<section class="hb-ag"><div class="hb-h"><h3>📅 Agenda de la familia</h3><span>${act === null ? '' : act < 60 ? `hace ${Math.max(1, act)} min` : act < 1440 ? `hace ${Math.round(act / 60)} h` : `hace ${Math.round(act / 1440)} d`}</span></div>
+    ${L.length ? `<div class="ag-l">${L.map(filaEvento).join('')}</div>` : '<div class="small muted" style="padding:6px 2px">No hay nada en el calendario en los próximos meses.</div>'}
+    ${A.ev.length > 5 ? `<button class="hb-more" data-action="ag-todo">${todos ? 'Ver solo los 5 próximos' : `Ver todos (${A.ev.length})`}</button>` : ''}</section>`;
+}
+Object.assign(Actions, {
+  'ag-todo': () => { S.agTodo = !S.agTodo; render(); },
+  'ag-ayuda': () => { const m = modal(`<h3>Conectar el calendario de Google</h3>
+    <ol class="ag-pasos"><li>En el ordenador, abre <b>calendar.google.com</b> → junto al calendario de la familia, <b>⋮ › Configuración y uso compartido</b>.</li>
+      <li>Baja hasta <b>«Dirección secreta en formato iCal»</b> y cópiala (es privada: no la compartas).</li>
+      <li>En GitHub, en el repositorio de la app: <b>Settings › Secrets and variables › Actions › New repository secret</b>. Nombre: <code>GCAL_ICS_URL</code>; valor: la dirección copiada.</li>
+      <li>En <b>Actions › Calendario de la familia › Run workflow</b>. En un minuto salen aquí los eventos; luego se actualizan solos cada media hora.</li></ol>
+    <div class="actions"><button class="btn primary" data-close>Entendido</button></div>`); m.el.querySelector('[data-close]').addEventListener('click', m.close); }
+});
+
 /* ---------- Tarjetas de las aplicaciones ---------- */
 function tarjetaApp(a, D) {
   let cuerpo = '', ancha = !a.esqueleto;
@@ -130,6 +170,7 @@ Views.hub = () => {
       </div>
     </section>
     ${!S.connected ? `<div class="banner amber hb-conn">La app aún no está conectada a Supabase. <button class="btn sm" data-action="tab" data-tab="misan-ajustes">Configurar en Ajustes</button></div>` : ''}
+    ${agendaHub()}
     <div class="hb-apps">${APPS.map(a => tarjetaApp(a, D)).join('')}</div>
     <section class="hb-next">
       <div class="hb-h"><h3>Lo próximo</h3><span>${D.prox.length ? `${D.prox.length} ${D.prox.length > 1 ? 'avisos' : 'aviso'}` : ''}</span></div>

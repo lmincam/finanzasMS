@@ -1,0 +1,31 @@
+# Calendario compartido de la familia (Google Calendar) → Supabase (ajustes.calendario_familia), para el hub de MISAN.
+# Secretos: GCAL_ICS_URL (la «Dirección secreta en formato iCal» del calendario), SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY.
+name: Calendario de la familia
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'    # cada media hora
+  workflow_dispatch: {}       # botón "Run workflow" para lanzarlo a mano
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calendario
+  cancel-in-progress: true
+
+jobs:
+  calendario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Leer el calendario
+        run: node scripts/calendario.mjs
+        env:
+          GCAL_ICS_URL: ${{ secrets.GCAL_ICS_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
