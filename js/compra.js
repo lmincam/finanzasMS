@@ -62,6 +62,9 @@ function leerEntrada(txt) {
   let m = t.match(/^(\d+(?:[.,]\d+)?\s*(?:kg|g|gr|l|litros?|ud|uds|unidades|paquetes?|botes?|latas?|docenas?)?)\s+(.+)$/i);
   if (m) { cant = m[1]; t = m[2]; }
   else if ((m = t.match(/^(.+?)\s*[x×]\s*(\d+)$/i))) { t = m[1]; cant = m[2]; }
+  // «carton leche 3», «yogures 2 packs», «agua 6 botellas», «pan 2 uds»: el número del final también es la cantidad
+  // («coca cola 2l» o «aceite 1 l» no: los litros del final son el formato del producto)
+  else if ((m = t.match(/^(.*\D)\s+(\d{1,3}(?:[.,]\d+)?)\s*(kg|g|gr|ud|uds|unidades|paquetes?|packs?|botes?|latas?|botellas?|docenas?|cartones?|bolsas?)?$/i)) && m[1].trim().length > 1) { t = m[1].trim(); cant = m[3] ? `${m[2]} ${m[3]}` : m[2]; }
   t = t.charAt(0).toUpperCase() + t.slice(1);
   return { nombre: t, cantidad: cant || null };
 }
@@ -323,6 +326,7 @@ function precioTicket(nombre) {
 }
 /** Precio estimado de una línea de la lista: { total, unidad, fuente } o null */
 function precioLinea(it) {
+  if (!it.cantidad && /\s\d{1,3}$/.test(String(it.nombre || '').trim())) it = { ...it, ...leerEntrada(it.nombre) };   // filas antiguas: «carton leche 3»
   const man = precioAjustes()[dspNorm(it.nombre)];   // precio a mano: solo para ese nombre exacto
   const base = man != null ? { p: num(man), fuente: 'manual' } : precioTicket(it.nombre) || (() => { const r = refPrecio(it.nombre); return r ? { p: round2(r[1] * ((memPrecios()._cal) || 1) * (MARCAS.test(' ' + dspNorm(it.nombre) + ' ') ? 1.5 : 1)), fuente: 'ref', ud: r[2] } : null; })();
   if (!base) return null;

@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.23.1 — 2026-12-08
+- Compra: un número al final también es la cantidad («carton leche 3» = 3 cartones, «agua 6 botellas», «pan 2 uds») y el precio estimado se multiplica por ella. Los litros del final se entienden como formato («coca cola 2l» es una botella). Lo ya apuntado así también se calcula bien.
+
 ## 6.23.0 — 2026-12-08
 - Offline first en toda MISAN: sin cobertura puedes añadir, editar y borrar como siempre. Cada cambio se aplica al momento en el móvil y queda en una bandeja de salida (sobrevive a cerrar la app); al volver la conexión se envía solo, en orden, y se recargan los datos. Barra superior con los cambios pendientes y aviso al sincronizar. Las altas llevan su id desde el móvil, así se pueden editar o borrar antes de sincronizar.
 - Siguen necesitando conexión: banco, gestión de usuarios, historial, copias en la nube y avisos push.
