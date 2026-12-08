@@ -67,14 +67,30 @@ Views['ac-rutas'] = () => {
   if (!acOk('ac_rutas')) { el.innerHTML = '<div class="banner amber">Para usar la autocaravana, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 20) y recarga.</div>'; return; }
   const r = S.acRuta && (S.ac_rutas || []).find(x => x.id === S.acRuta);
   if (r) return pintarRuta(el, r);
-  const L = rutas();
+  const L = rutas(), h = todayISO();
+  const prox = L.filter(x => x.inicio && (x.fin || x.inicio) >= h).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const hero = prox[0], resto = prox.slice(1), sinF = L.filter(x => !x.inicio), hechas = L.filter(x => x.inicio && (x.fin || x.inicio) < h);
+  const nN = x => sum(x.paradas || [], p => num(p.noches));
+  const meta = x => { const P = x.paradas || [], n = nN(x); return `${P.length} parada${P.length === 1 ? '' : 's'}${n ? ` · ${n} noche${n === 1 ? '' : 's'}` : ''}`; };
+  const cadena = x => (x.paradas || []).map(p => esc(p.nombre.split(',')[0])).join('<i>›</i>');
+  const rango = x => { if (!x.inicio) return 'Sin fechas'; const f = d => new Date(d + 'T12:00:00'), a = f(x.inicio), b = f(x.fin || x.inicio), o = { day: 'numeric', month: 'short' };
+    return x.fin && x.fin !== x.inicio ? `${a.toLocaleDateString('es-ES', o)} – ${b.toLocaleDateString('es-ES', { ...o, year: a.getFullYear() !== b.getFullYear() || a.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })}` : a.toLocaleDateString('es-ES', { ...o, year: 'numeric' }); };
+  const fila = x => { const [k, t] = estadoRuta(x), d = x.inicio ? new Date(x.inicio + 'T12:00:00') : null;
+    return `<button class="ac-fila ${k}" data-action="ac-abrir" data-id="${x.id}">
+      <span class="acf-d">${d ? `<b>${d.getDate()}</b><small>${d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}${d.getFullYear() !== new Date().getFullYear() ? ` ${String(d.getFullYear()).slice(2)}` : ''}</small>` : icono('calendar')}</span>
+      <span class="acf-t"><b>${esc(x.nombre)}</b><small>${k === 'hecha' ? rango(x) + ' · ' : k === 'borrador' ? '' : `${t} · `}${meta(x)}</small>${(x.paradas || []).length ? `<span class="acf-c">${cadena(x)}</span>` : ''}</span>
+      <span class="acf-go">${icono('chevR') || '›'}</span></button>`; };
+  const grupo = (tit, arr) => arr.length ? `<div class="ac-gt">${tit}<small>${arr.length}</small></div><div class="ac-filas">${arr.map(fila).join('')}</div>` : '';
   el.innerHTML = `<div class="section-head"><div><h2>Rutas</h2><div class="sub">Viajes con sus paradas, km, noches y gasoil</div></div>
-      <div class="btn-row"><button class="btn primary" data-action="ac-nueva">＋ Nueva ruta</button><a class="btn" href="https://park4night.com/es" target="_blank" rel="noopener">park4night</a></div></div>
-    ${L.length ? `<div class="ac-rl">${L.map(x => { const [k, t] = estadoRuta(x), P = x.paradas || [];
-      return `<button class="card ac-rc ${k}" data-action="ac-abrir" data-id="${x.id}"><div class="ac-rc-h"><b>${esc(x.nombre)}</b><span class="ac-est ${k}">${t}</span></div>
-        <small>${x.inicio ? `${fmtDate(x.inicio)}${x.fin && x.fin !== x.inicio ? ` – ${fmtDate(x.fin)}` : ''} · ` : ''}${P.length} parada${P.length === 1 ? '' : 's'}${P.length ? ` · ${P.map(p => (AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]).join(' ')}` : ''}</small>
-        ${P.length ? `<div class="ac-rc-p">${esc(P.map(p => p.nombre.split(',')[0]).join(' → '))}</div>` : ''}</button>`; }).join('')}</div>`
-      : '<div class="card"><div class="empty">Aún no hay rutas. Crea la primera con «Nueva ruta» y ve añadiendo paradas: por nombre, tocando el mapa o pegando el enlace de park4night.</div></div>'}`;
+      <div class="btn-row"><a class="btn ac-p4n" href="https://park4night.com/es" target="_blank" rel="noopener" title="Abrir park4night">park4night</a><button class="btn primary ac-btn" data-action="ac-nueva">${icono('plus')}<span>Nueva ruta</span></button></div></div>
+    ${hero ? (() => { const [k, t] = estadoRuta(hero), P = hero.paradas || [];
+      return `<button class="ac-hero ${k}" data-action="ac-abrir" data-id="${hero.id}"><div class="ach-bg"></div>
+        <div class="ah-top"><span class="ah-tag">${k === 'curso' ? '● De viaje' : 'Próximo viaje'}</span><span class="ah-cd">${t}</span></div>
+        <div class="ah-tit">${esc(hero.nombre)}</div><div class="ah-f">${icono('calendar')} ${rango(hero)}</div>
+        ${P.length ? `<div class="ah-p">${P.map(p => `<span><em>${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]}</em>${esc(p.nombre.split(',')[0])}</span>`).join('<i></i>')}</div>` : '<div class="ah-vacio">Aún sin paradas: toca para añadirlas</div>'}
+        <div class="ah-st"><div><b>${P.length}</b><small>paradas</small></div><div><b>${nN(hero)}</b><small>noches</small></div><div><b>${P.filter(p => p.lat != null).length}</b><small>en el mapa</small></div></div></button>`; })() : ''}
+    ${L.length ? `${grupo('Próximos', resto)}${grupo('Ideas sin fecha', sinF)}${grupo('Hechos', hechas)}`
+      : `<div class="card ac-vacio"><div class="acv-i">${icono('ruta')}</div><b>Planifica vuestro primer viaje</b><p>Crea una ruta y añade paradas: por nombre, tocando el mapa o pegando el enlace de park4night. Calcula km, horas de conducción y gasoil.</p><button class="btn primary ac-btn" data-action="ac-nueva">${icono('plus')}<span>Nueva ruta</span></button></div>`}`;
 };
 
 function pintarRuta(el, r) {
@@ -178,7 +194,7 @@ Views['ac-inv'] = () => {
   const zonas = [...new Set([...AC_ZONAS, ...L.map(x => x.zona || 'Sin zona')])].filter(z => L.some(x => (x.zona || 'Sin zona') === z));
   const nC = L.filter(x => x.cargado).length, pct = L.length ? Math.round(nC / L.length * 100) : 0;
   el.innerHTML = `<div class="section-head"><div><h2>Inventario</h2><div class="sub">Todo lo que va en la autocaravana, con sus etiquetas</div></div></div>
-    <div class="inv-seg ac-seg"><button class="${modo === 'todo' ? 'on' : ''}" data-action="ac-modo" data-m="todo"><span>📋</span>Todo<small>${inv().length}</small></button><button class="${modo === 'viaje' ? 'on' : ''}" data-action="ac-modo" data-m="viaje"><span>🧳</span>Preparar viaje<small>${modo === 'viaje' ? `${nC}/${L.length}` : ''}</small></button></div>
+    <div class="ac-seg2"><button class="${modo === 'todo' ? 'on' : ''}" data-action="ac-modo" data-m="todo">${icono('caja')}<span>Todo</span><small>${inv().length}</small></button><button class="${modo === 'viaje' ? 'on' : ''}" data-action="ac-modo" data-m="viaje">${icono('maleta')}<span>Preparar viaje</span>${modo === 'viaje' ? `<small>${nC}/${L.length}</small>` : ''}</button></div>
     ${modo === 'viaje' ? `<div class="small muted" style="margin:0 2px 6px">¿Qué viaje es? Elige etiquetas: sale lo de esas etiquetas y lo de «Siempre».</div>` : ''}
     <div class="ac-etqs">${chips}</div>
     ${modo === 'viaje' ? `<div class="card ac-prog"><div><b>${nC} de ${L.length} cargado</b><span>${pct}%</span></div><i style="--p:${pct}%"></i>${nC ? '<button class="link-btn" data-action="ac-reset">Empezar de cero</button>' : ''}</div>`

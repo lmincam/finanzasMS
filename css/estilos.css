@@ -4119,3 +4119,60 @@ button.wk-it.ev{cursor:pointer}
   .ach-sel .ach-per{margin:0}.ach-sel .ach-per .chip{flex:0 0 auto}
   .ach-dur{margin:0;justify-content:flex-start}}
 @media (min-width:900px){.ach-sel .ach-per{width:max-content}}
+/* MISAN 6.25 · Autocaravana rediseñada */
+.ab-tabs.ab-big{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+#tab-ac-rutas .section-head,#tab-ac-hist .section-head,#tab-ac-inv .section-head{align-items:flex-start}
+.ac-btn,.ach-mas{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#14b8a6,#0f766e)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 16px -8px rgba(15,118,110,.7)}
+.ac-btn .i,.ach-mas .i{width:18px;height:18px}
+.ac-p4n{text-decoration:none!important;font-size:13px}
+@media (max-width:600px){#tab-ac-rutas .section-head{flex-direction:column;gap:10px}#tab-ac-rutas .section-head .btn-row{width:100%;display:grid;grid-template-columns:auto 1fr}#tab-ac-rutas .ac-btn{justify-content:center}}
+/* Próximo viaje */
+.ac-hero{position:relative;overflow:hidden;display:block;width:100%;text-align:left;font:inherit;color:#fff;border:0;cursor:pointer;border-radius:24px;padding:18px 18px 14px;margin:0 0 18px;
+  background:radial-gradient(120% 90% at 100% 0%,#2dd4bf 0%,transparent 55%),linear-gradient(150deg,#0f766e 0%,#115e59 45%,#0f1f3a 100%);box-shadow:0 18px 36px -18px rgba(15,118,110,.8)}
+.ac-hero.curso{background:radial-gradient(120% 90% at 100% 0%,#fbbf24 0%,transparent 55%),linear-gradient(150deg,#d97706 0%,#9a3412 50%,#0f1f3a 100%)}
+.ach-bg{position:absolute;right:-30px;bottom:-40px;width:200px;height:200px;border-radius:50%;border:30px solid rgba(255,255,255,.06);pointer-events:none}
+.ah-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ah-tag{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.ah-cd{font-size:12.5px;font-weight:800;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ah-tit{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:10px 0 4px}
+.ah-f{display:flex;align-items:center;gap:6px;font-size:13.5px;opacity:.9}.ah-f .i{width:15px;height:15px}
+.ah-p{display:flex;align-items:center;flex-wrap:wrap;gap:6px 0;margin:14px 0 12px}
+.ah-p span{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:650;background:rgba(255,255,255,.14);padding:5px 10px 5px 6px;border-radius:999px}
+.ah-p span em{font-style:normal;font-size:13px}
+.ah-p>i{width:12px;height:2px;background:rgba(255,255,255,.4);margin:0 3px}
+.ah-vacio{font-size:13px;opacity:.8;margin:12px 0}
+.ah-st{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
+.ah-st div{text-align:center}.ah-st b{display:block;font-size:20px;font-weight:800}.ah-st small{font-size:11px;opacity:.8}
+/* Listas */
+.ac-gt{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 4px 8px}
+.ac-gt small{font-size:11px;background:var(--card3);border-radius:999px;padding:1px 8px;letter-spacing:0}
+.ac-filas{display:grid;gap:8px}@media (min-width:900px){.ac-filas{grid-template-columns:1fr 1fr}}
+.ac-fila{display:grid;grid-template-columns:52px minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--txt);cursor:pointer;
+  background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px 10px 10px;transition:transform .12s}
+.ac-fila:active{transform:scale(.985)}
+.acf-d{width:52px;height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,#0f766e 10%,var(--card));color:#0f766e}
+.acf-d b{font-size:21px;font-weight:800;line-height:1}.acf-d small{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
+.acf-d .i{width:22px;height:22px}
+.ac-fila.hecha .acf-d{background:var(--card3);color:var(--muted)}
+.ac-fila.borrador .acf-d{background:none;border:1.5px dashed var(--line2);color:var(--muted)}
+.ac-fila.curso .acf-d{background:color-mix(in srgb,#f59e0b 16%,var(--card));color:#b45309}
+[data-theme="dark"] .acf-d{color:#5eead4}
+.acf-t{min-width:0}.acf-t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acf-t small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.acf-c{display:block;font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.acf-c i{font-style:normal;margin:0 5px;opacity:.6}
+.acf-go{color:var(--muted)}.acf-go .i{width:16px;height:16px}
+.ac-vacio{text-align:center;padding:28px 18px}.acv-i{width:60px;height:60px;margin:0 auto 10px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,#0f766e 12%,var(--card));color:#0f766e}.acv-i .i{width:30px;height:30px}
+.ac-vacio b{font-size:17px}.ac-vacio p{color:var(--muted);font-size:13.5px;margin:6px 0 14px}
+/* Inventario: selector */
+.ac-seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--card3);margin:0 0 12px}
+.ac-seg2 button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;font:inherit;font-size:14px;font-weight:650;color:var(--muted);padding:10px 8px;border-radius:12px;cursor:pointer}
+.ac-seg2 button .i{width:18px;height:18px}
+.ac-seg2 button small{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--card)}
+.ac-seg2 button.on{background:var(--card);color:var(--txt);box-shadow:0 2px 8px -2px rgba(15,23,42,.18)}
+.ac-seg2 button.on .i{color:#0f766e}.ac-seg2 button.on small{background:#0f766e;color:#fff}
+.ac-etqs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;flex-wrap:nowrap}.ac-etqs::-webkit-scrollbar{display:none}.ac-etqs>*{flex:none}
+#tab-ac-inv .cp-g{border-radius:18px}
+#tab-ac-inv .cp-gh b{color:#0f766e}
+[data-theme="dark"] #tab-ac-inv .cp-gh b{color:#5eead4}
+#tab-ac-inv .cp-add .btn.primary{background:linear-gradient(135deg,#14b8a6,#0f766e);border-color:transparent}

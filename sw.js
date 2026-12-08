@@ -7,7 +7,7 @@
      se guardan en el dispositivo para que abra al instante y sin cobertura.
    • NUNCA guarda las llamadas a Supabase (tus datos van por otro camino).
    ===================================================================== */
-const CACHE = 'patrimonio-v6.24.2';
+const CACHE = 'patrimonio-v6.25.0';
 // Logos de bancos y comercios: caché propia que NO se borra al publicar una versión nueva (si no, se volvían a descargar cada vez)
 const LOGOS = 'fimisan-logos-1';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];

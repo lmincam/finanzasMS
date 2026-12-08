@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.25.0 — 2026-12-08
+- Autocaravana rediseñada: tarjeta grande del próximo viaje (o del que está en curso) con cuenta atrás, fechas, paradas en cadena y resumen; el resto agrupado en Próximos, Ideas sin fecha y Hechos, con un calendario pequeño por viaje. Botones en verde de la app, pestañas a todo el ancho e Inventario con selector Todo / Preparar viaje con iconos de línea.
+
 ## 6.24.2 — 2026-12-08
 - Histórico de la autocaravana: nuevo selector de periodo en una tarjeta, con atajos tipo segmentado (Todo, 12 meses, años), «Desde → Hasta» con la fecha escrita en grande (al tocar se abre el calendario del móvil) y la duración del periodo. En ordenador va todo en una fila.
 
