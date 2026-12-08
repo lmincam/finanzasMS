@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.24.0 — 2026-12-08
+- Autocaravana › Histórico: eliges el periodo (todo, últimos 12 meses, un año concreto o unas fechas) y salen todos los pueblos y ciudades visitados, con mapa de chinchetas (una por sitio, con el número de visitas), viajes, sitios, provincias y noches. Cada sitio enlaza a su viaje. El pueblo de cada parada se averigua solo por sus coordenadas y se recuerda.
+- Autocaravana con la misma barra de pestañas con iconos que Alimentación (Rutas, Histórico, Inventario).
+
 ## 6.23.2 — 2026-12-08
 - Fuera los botones de ajustes de las apps (engranaje de la barra y «Ajustes» del menú lateral de Finanzas). Los ajustes se abren siempre tocando la foto de perfil: dentro de una app, los de esa app; en el hub, los generales de MISAN.
 

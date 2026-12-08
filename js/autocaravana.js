@@ -68,7 +68,7 @@ Views['ac-rutas'] = () => {
   const r = S.acRuta && (S.ac_rutas || []).find(x => x.id === S.acRuta);
   if (r) return pintarRuta(el, r);
   const L = rutas();
-  el.innerHTML = `<div class="section-head"><div><h2>🗺️ Rutas</h2><div class="sub">Viajes con sus paradas, km, noches y gasoil</div></div>
+  el.innerHTML = `<div class="section-head"><div><h2>Rutas</h2><div class="sub">Viajes con sus paradas, km, noches y gasoil</div></div>
       <div class="btn-row"><button class="btn primary" data-action="ac-nueva">＋ Nueva ruta</button><a class="btn" href="https://park4night.com/es" target="_blank" rel="noopener">park4night</a></div></div>
     ${L.length ? `<div class="ac-rl">${L.map(x => { const [k, t] = estadoRuta(x), P = x.paradas || [];
       return `<button class="card ac-rc ${k}" data-action="ac-abrir" data-id="${x.id}"><div class="ac-rc-h"><b>${esc(x.nombre)}</b><span class="ac-est ${k}">${t}</span></div>
@@ -177,7 +177,7 @@ Views['ac-inv'] = () => {
   else if (F.length) L = L.filter(x => (x.etiquetas || []).some(t => F.includes(t)));
   const zonas = [...new Set([...AC_ZONAS, ...L.map(x => x.zona || 'Sin zona')])].filter(z => L.some(x => (x.zona || 'Sin zona') === z));
   const nC = L.filter(x => x.cargado).length, pct = L.length ? Math.round(nC / L.length * 100) : 0;
-  el.innerHTML = `<div class="section-head"><div><h2>🎒 Inventario</h2><div class="sub">Todo lo que va en la autocaravana, con sus etiquetas</div></div></div>
+  el.innerHTML = `<div class="section-head"><div><h2>Inventario</h2><div class="sub">Todo lo que va en la autocaravana, con sus etiquetas</div></div></div>
     <div class="inv-seg ac-seg"><button class="${modo === 'todo' ? 'on' : ''}" data-action="ac-modo" data-m="todo"><span>📋</span>Todo<small>${inv().length}</small></button><button class="${modo === 'viaje' ? 'on' : ''}" data-action="ac-modo" data-m="viaje"><span>🧳</span>Preparar viaje<small>${modo === 'viaje' ? `${nC}/${L.length}` : ''}</small></button></div>
     ${modo === 'viaje' ? `<div class="small muted" style="margin:0 2px 6px">¿Qué viaje es? Elige etiquetas: sale lo de esas etiquetas y lo de «Siempre».</div>` : ''}
     <div class="ac-etqs">${chips}</div>
@@ -250,3 +250,95 @@ Object.assign(Actions, {
   'ac-cfg-ok': async el => { const v = { consumo: num($('#acc-c').value) || 11, precio: num($('#acc-p').value) || 1.5, lento: Math.max(0, Math.min(60, num($('#acc-l').value))) };
     const r = await withSaving(el, () => ajGuardar('ac_cfg', v), 'Guardado'); if (r !== FAIL) render(); }
 });
+
+/* ---------- Histórico de viajes ----------
+   Eliges un periodo y salen todos los pueblos y ciudades donde habéis estado, con un mapa de chinchetas.
+   El pueblo de cada parada se averigua una vez por sus coordenadas (Nominatim, gratis) y se recuerda
+   en el ajuste «ac_pueblos» para no volver a preguntarlo. */
+const AC_NO_LUGAR = new Set(['casa', 'servicio']);   // salida/llegada y gasolineras no cuentan como sitios visitados
+const kCoord = p => `${(+p.lat).toFixed(3)},${(+p.lng).toFixed(3)}`;
+const pueblosCache = () => ({ ...((typeof ajV === 'function' && ajV('ac_pueblos')) || {}) });
+let _pueblosPend = false;
+async function averiguarPueblos(paradas) {
+  if (_pueblosPend || navigator.onLine === false) return;
+  const C = pueblosCache(), faltan = [...new Map(paradas.filter(p => !C[kCoord(p)]).map(p => [kCoord(p), p])).values()].slice(0, 25);
+  if (!faltan.length) return;
+  _pueblosPend = true; let n = 0;
+  try {
+    for (const p of faltan) {
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat=${p.lat}&lon=${p.lng}`);
+        if (r.ok) { const a = (await r.json()).address || {}; const pu = a.city || a.town || a.village || a.municipality || a.hamlet || a.county;
+          if (pu) { C[kCoord(p)] = [pu, a.province || a.state || '', a.country_code && a.country_code !== 'es' ? (a.country || '') : '']; n++; } }
+      } catch (e) { break; }
+      await new Promise(res => setTimeout(res, 1100));   // Nominatim pide como mucho 1 consulta por segundo
+    }
+    if (n) { await ajGuardar('ac_pueblos', C); if (S.tab === 'ac-hist') render(); }
+  } finally { _pueblosPend = false; }
+}
+function periodoHist() {
+  const h = todayISO(), y = +h.slice(0, 4), P = S.acHist || { k: 'todo' };
+  switch (P.k) {
+    case 'anio': return { ...P, desde: `${P.y}-01-01`, hasta: `${P.y}-12-31`, txt: String(P.y) };
+    case '12m': return { ...P, desde: addDiasDsp(h, -365), hasta: h, txt: 'Últimos 12 meses' };
+    case 'fechas': return { ...P, txt: `${P.desde ? fmtDate(P.desde) : '…'} – ${P.hasta ? fmtDate(P.hasta) : '…'}` };
+    default: return { k: 'todo', desde: '0000-01-01', hasta: '9999-12-31', txt: 'Todos los viajes', y };
+  }
+}
+/** Sitios visitados en el periodo: cada parada con ubicación, su fecha (la suya o la del viaje) y su pueblo */
+function visitasHist(per) {
+  const C = pueblosCache(), out = [], h = todayISO();
+  for (const r of S.ac_rutas || []) {
+    if (!r.inicio || r.inicio > h) continue;            // solo viajes hechos o en curso
+    for (const p of r.paradas || []) {
+      if (p.lat == null || AC_NO_LUGAR.has(p.tipo)) continue;
+      const f = p.fecha || r.inicio;
+      if (f < (per.desde || '0000') || f > (per.hasta || '9999')) continue;
+      const c = C[kCoord(p)];
+      out.push({ r, p, f, pueblo: c ? c[0] : p.nombre.split(',')[0].trim(), prov: c ? c[1] : '', pais: c ? c[2] : '', exacto: !!c });
+    }
+  }
+  return out.sort((a, b) => b.f.localeCompare(a.f));
+}
+Views['ac-hist'] = () => {
+  const el = $('#tab-ac-hist'); if (!el) return;
+  if (!acOk('ac_rutas')) { el.innerHTML = '<div class="banner amber">Para usar la autocaravana, ejecuta entero <code>sql/esquema_completo.sql</code> en Supabase (bloque 20) y recarga.</div>'; return; }
+  const per = periodoHist(), V = visitasHist(per), h = todayISO();
+  const anios = [...new Set((S.ac_rutas || []).filter(r => r.inicio && r.inicio <= h).map(r => +r.inicio.slice(0, 4)))].sort((a, b) => b - a);
+  // Agrupar por pueblo: una chincheta por sitio
+  const G = new Map();
+  for (const v of V) { const k = dspNorm(v.pueblo + '|' + v.prov); if (!G.has(k)) G.set(k, { pueblo: v.pueblo, prov: v.prov, pais: v.pais, vs: [] }); G.get(k).vs.push(v); }
+  const pueblos = [...G.values()], viajes = new Set(V.map(v => v.r.id)), noches = sum(V, v => num(v.p.noches)), provs = new Set(pueblos.map(x => x.prov).filter(Boolean));
+  const chip = (k, txt, extra = '') => `<button class="chip ${per.k === k && (k !== 'anio' || String(per.y) === extra) ? 'on' : ''}" data-action="ach-per" data-k="${k}" data-y="${extra}">${txt}</button>`;
+  el.innerHTML = `<div class="section-head"><div><h2>Histórico de viajes</h2><div class="sub">Dónde habéis estado · ${esc(per.txt)}</div></div></div>
+    <div class="chips ach-per">${chip('todo', 'Todo')}${chip('12m', 'Últimos 12 meses')}${anios.map(y => chip('anio', y, String(y))).join('')}${chip('fechas', 'Elegir fechas')}</div>
+    ${per.k === 'fechas' ? `<div class="ach-fe"><label>Desde<input type="date" id="ach-d" value="${per.desde || ''}"></label><label>Hasta<input type="date" id="ach-h" value="${per.hasta || ''}"></label></div>` : ''}
+    <div class="ac-stats ach-st"><div><span>Viajes</span><b>${viajes.size}</b></div><div><span>Sitios</span><b>${pueblos.length}</b></div><div><span>Provincias</span><b>${provs.size || '—'}</b></div><div><span>Noches</span><b>${noches}</b></div></div>
+    ${V.length ? `<div class="ac-map ach-map" id="ach-map"></div>
+      <div class="ach-l">${pueblos.map(g => { const ds = [...new Set(g.vs.map(v => v.f))].sort(), rs = [...new Map(g.vs.map(v => [v.r.id, v.r])).values()];
+        return `<div class="card ach-it"><div class="ach-n"><b>${esc(g.pueblo)}</b><small>${esc([g.prov, g.pais].filter(Boolean).join(' · '))}</small></div>
+          <div class="ach-d">${ds.length > 1 ? `${fmtDate(ds[ds.length - 1])} y ${ds.length - 1} vez${ds.length === 2 ? '' : 'es'} más` : fmtDate(ds[0])}${sum(g.vs, v => num(v.p.noches)) ? ` · ${sum(g.vs, v => num(v.p.noches))} noche${sum(g.vs, v => num(v.p.noches)) === 1 ? '' : 's'}` : ''}</div>
+          <div class="ach-r">${rs.map(r => `<button class="ach-viaje" data-action="ach-abrir" data-id="${r.id}">${esc(r.nombre)}</button>`).join('')}</div></div>`; }).join('')}</div>`
+      : `<div class="card"><div class="empty">${(S.ac_rutas || []).some(r => r.inicio && r.inicio <= h) ? 'No hay sitios visitados en este periodo.' : 'Aún no hay viajes hechos. Cuando una ruta tenga fecha pasada, sus paradas aparecerán aquí.'}</div></div>`}`;
+  if (V.length) { pintarMapaHist(pueblos); averiguarPueblos(V.filter(v => !v.exacto).map(v => v.p)); }
+};
+async function pintarMapaHist(pueblos) {
+  const box = $('#ach-map'); if (!box) return;
+  try { await cargarLeaflet(); } catch (e) { box.innerHTML = '<div class="ac-map-v">No se ha podido cargar el mapa (¿sin conexión?).</div>'; return; }
+  if (!$('#ach-map') || box.dataset.ok) return; box.dataset.ok = '1';
+  const map = L.map(box, { zoomControl: false, attributionControl: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+  const pts = [];
+  for (const g of pueblos) {
+    const lat = g.vs.reduce((s, v) => s + +v.p.lat, 0) / g.vs.length, lng = g.vs.reduce((s, v) => s + +v.p.lng, 0) / g.vs.length, n = new Set(g.vs.map(v => v.f)).size;
+    pts.push([lat, lng]);
+    L.marker([lat, lng], { icon: L.divIcon({ className: 'ach-pin', html: n > 1 ? `<span class="num"><i>${n}</i></span>` : '<span></span>', iconSize: [26, 34], iconAnchor: [13, 33], popupAnchor: [0, -30] }) }).addTo(map)
+      .bindPopup(`<b>${esc(g.pueblo)}</b>${g.prov ? `<br><small>${esc(g.prov)}</small>` : ''}<br>${[...new Set(g.vs.map(v => v.f))].sort().map(fmtDate).join(', ')}<br><i>${esc([...new Set(g.vs.map(v => v.r.nombre))].join(', '))}</i>`);
+  }
+  if (pts.length === 1) map.setView(pts[0], 10); else map.fitBounds(L.latLngBounds(pts).pad(.15));
+}
+Object.assign(Actions, {
+  'ach-abrir': el => { S.acRuta = el.dataset.id; Actions.tab({ dataset: { tab: 'ac-rutas' } }); window.scrollTo({ top: 0 }); },
+  'ach-per': el => { const k = el.dataset.k, p = S.acHist || {}; S.acHist = k === 'anio' ? { k, y: +el.dataset.y } : k === 'fechas' ? { k, desde: p.desde || `${todayISO().slice(0, 4)}-01-01`, hasta: p.hasta || todayISO() } : { k }; S._sinAnim = true; render(); }
+});
+document.addEventListener('change', e => { if (e.target && (e.target.id === 'ach-d' || e.target.id === 'ach-h')) { S.acHist = { k: 'fechas', desde: $('#ach-d').value || null, hasta: $('#ach-h').value || null }; render(); } });
