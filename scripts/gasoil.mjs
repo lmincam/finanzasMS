@@ -31,8 +31,10 @@ const media = lista => { const v = (lista || []).map(e => parseFloat(String(e['P
 async function precioDia(f) {
   const [y, m, d] = f.split('-'), url = f === HOY ? `${API}/EstacionesTerrestres/` : `${API}/EstacionesTerrestresHist/${d}-${m}-${y}`;
   for (let i = 0; i < 3; i++) {
-    try { const r = await fetch(url, { headers: { Accept: 'application/json' } }); if (r.ok) { const j = await r.json(); return media(j.ListaEESSPrecio); } }
-    catch (e) { /* reintento */ }
+    try { const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (MISAN; precio gasoil familiar)' } });
+      if (r.ok) { const j = JSON.parse((await r.text()).replace(/^\uFEFF/, '')); const m = media(j.ListaEESSPrecio); if (m) return m; console.warn(f, 'respuesta sin precios:', j.ResultadoConsulta || Object.keys(j)); }
+      else console.warn(f, 'HTTP', r.status); }
+    catch (e) { console.warn(f, 'error:', e.message, e.cause ? (e.cause.code || e.cause.message) : ''); }
     await new Promise(r => setTimeout(r, 3000 * (i + 1)));
   }
   return null;
