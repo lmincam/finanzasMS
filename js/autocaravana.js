@@ -16,29 +16,28 @@
    ===================================================================== */
 const acOk = t => !(S.missing && S.missing.has(t));
 const acCfg = () => { const c = { consumo: 13, precio: 1.5, lento: 15, ...((typeof ajV === 'function' && ajV('ac_cfg')) || {}) }; if (c.consumo === 11) c.consumo = 13; return c; };   // 11 era el valor de fábrica anterior
-/* Precio del gasoil de cada viaje: media del gasóleo A en España los días marcados de la ruta
-   (ajustes.gasoil_precios, lo rellena cada día la tarea «Precio del gasoil» de GitHub). */
-const gasoilPrecios = () => (typeof ajV === 'function' && ajV('gasoil_precios')) || {};
-/** € de gasoil de un viaje si ya se conocen sus km (calculados al abrir la ruta o los reales) */
-function gasoilViaje(r) {
-  const K = (typeof ajV === 'function' && ajV('ac_km')) || {}, X = ((typeof ajV === 'function' && ajV('ac_viajes')) || {})[r.id] || {};
-  const km = num(X.km) || (K[r.id] && typeof firmaRuta === 'function' && K[r.id][0] === firmaRuta(r) ? K[r.id][1] / 1000 : 0);
-  return km ? km * acCfg().consumo / 100 * precioGasoilRuta(r).p : 0;
+/* Precio del gasoil: estimación aproximada por meses (media del diésel en España con impuestos,
+   sacada de las noticias del Boletín Petrolero de la UE). Sin consultar servidores: la tabla va en la app
+   y el precio del mes en curso se puede corregir en Ajustes (se guarda en «gasoil_meses»).
+   Cada viaje usa la media de los meses de sus días; los meses sin dato, el último conocido. */
+const GASOIL_MES = { '2023': 1.60, '2024': 1.50, '2025': 1.45, '2025-12': 1.42, '2026-01': 1.40, '2026-02': 1.42, '2026-03': 1.72, '2026-04': 1.78, '2026-05': 1.71,
+  '2026-06': 1.57, '2026-07': 1.55, '2026-08': 1.72, '2026-09': 1.86, '2026-10': 1.92, '2026-11': 1.80, '2026-12': 1.72 };
+const gasoilMeses = () => ({ ...GASOIL_MES, ...((typeof ajV === 'function' && ajV('gasoil_meses')) || {}) });
+function precioGasoilDia(f) {
+  const M = gasoilMeses(), m = f.slice(0, 7);
+  if (M[m] != null) return M[m];
+  const meses = Object.keys(M).filter(k => k.length === 7).sort(), ult = meses[meses.length - 1];
+  if (m > ult) return M[ult];                                 // futuro: el último mes conocido
+  if (M[f.slice(0, 4)] != null) return M[f.slice(0, 4)];    // años anteriores: la media del año
+  return acCfg().precio;
 }
-/** Número de parada sin contar la salida/llegada a casa */
-const numParada = (P, i) => P.slice(0, i + 1).filter(p => p.tipo !== 'casa').length;
 function precioGasoilRuta(r) {
-  const P = gasoilPrecios(), fechas = Object.keys(P).sort(), cfg = acCfg();
-  if (!fechas.length) return { p: cfg.precio, txt: 'precio fijo de ajustes' };
-  const ult = fechas[fechas.length - 1];
-  if (!r || !r.inicio) return { p: P[ult], txt: `último precio (${fmtDate(ult)})` };
+  if (!r || !r.inicio) return { p: precioGasoilDia(todayISO()), txt: 'estimación del mes actual' };
   const dias = []; let d = r.inicio; const fin = r.fin && r.fin >= r.inicio ? r.fin : r.inicio;
   for (let n = 0; d <= fin && n < 90; n++, d = addDiasDsp(d, 1)) dias.push(d);
-  const v = dias.map(x => P[x]).filter(x => x != null);
-  if (v.length) return { p: v.reduce((a, b) => a + b, 0) / v.length, txt: v.length === dias.length ? `media de los ${dias.length} día${dias.length === 1 ? '' : 's'} del viaje` : `media de ${v.length} de ${dias.length} días del viaje` };
-  if (r.inicio > ult) return { p: P[ult], txt: `último precio conocido (${fmtDate(ult)}); se ajustará en esas fechas` };
-  const antes = fechas.filter(x => x <= r.inicio).pop();
-  return antes ? { p: P[antes], txt: `precio del ${fmtDate(antes)}` } : { p: P[fechas[0]], txt: `precio del ${fmtDate(fechas[0])}` };
+  const v = dias.map(precioGasoilDia), meses = [...new Set(dias.map(x => x.slice(0, 7)))];
+  const nom = m => new Date(m + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return { p: v.reduce((a, b) => a + b, 0) / v.length, txt: `estimación de ${meses.length === 1 ? nom(meses[0]) : `${nom(meses[0])} a ${nom(meses[meses.length - 1])}`}${meses[0] > todayISO().slice(0, 7) ? ', con el último precio conocido' : ''}` };
 }
 const AC_TIPOS = { area: ['🅿️', 'Área de autocaravanas'], camping: ['⛺', 'Camping'], libre: ['🌙', 'Pernocta libre'], visita: ['📍', 'Visita'], servicio: ['⛽', 'Servicios / gasolina'], casa: ['🏠', 'Salida / llegada'] };
 const AC_ZONAS = ['Garaje', 'Armarios', 'Cocina', 'Baño', 'Cabina', 'Dormitorio', 'Exterior'];
@@ -266,10 +265,11 @@ function formItem(x) {
 /* ---------- Ajustes ---------- */
 Views['ac-ajustes'] = () => {
   const el = $('#tab-ac-ajustes'); if (!el) return; const c = acCfg();
-  el.innerHTML = `${ajGrupo('Cálculo de las rutas', [ajSec('ac-cfg', 'van', '#0f766e', 'Consumo y precio del gasoil', `${c.consumo} l/100 km · gasoil ${(f => f.length ? `${fmtEUR(gasoilPrecios()[f[f.length - 1]], 3)}/l hoy` : `${fmtEUR(c.precio, 2)}/l`)(Object.keys(gasoilPrecios()).sort())} · ${c.lento} % más lento`,
+  const mesH = todayISO().slice(0, 7), pMes = precioGasoilDia(todayISO()), nomMes = new Date(mesH + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'long' });
+  el.innerHTML = `${ajGrupo('Cálculo de las rutas', [ajSec('ac-cfg', 'van', '#0f766e', 'Consumo y precio del gasoil', `${c.consumo} l/100 km · gasoil ≈ ${fmtEUR(pMes, 2)}/l · ${c.lento} % más lento`,
     `<div class="form-grid"><div><label for="acc-c">Consumo (l/100 km)</label><input id="acc-c" type="number" step="0.1" value="${c.consumo}"></div>
-      <div><label for="acc-p">Precio de reserva (€/l)</label><input id="acc-p" type="number" step="0.01" value="${c.precio}"><small class="muted">Solo si aún no hay precios del Ministerio.</small></div>
-      <div class="full small muted">${(f => f.length ? `⛽ Cada viaje usa la media del gasóleo A en España de sus días (Ministerio, actualizado a diario). Último: ${fmtEUR(gasoilPrecios()[f[f.length - 1]], 3)}/l el ${fmtDate(f[f.length - 1])} · ${f.length} días guardados.` : '⛽ En cuanto se ejecute la tarea «Precio del gasoil» en GitHub, cada viaje usará el precio real de sus días.')(Object.keys(gasoilPrecios()).sort())}</div>
+      <div><label for="acc-p">Gasoil en ${nomMes} (€/l)</label><input id="acc-p" type="number" step="0.01" value="${pMes.toFixed(2)}"><small class="muted">Estimación; corrígela si en la gasolinera ves otro precio.</small></div>
+      <div class="full small muted">⛽ Cada viaje usa el precio aproximado del diésel en España de los meses de sus días (medias del Boletín Petrolero de la UE). Para viajes futuros, el del último mes conocido.</div>
       <div class="full"><label for="acc-l">Más lento que un coche (%)</label><input id="acc-l" type="number" min="0" max="60" value="${c.lento}"><small class="muted">Los tiempos de la ruta son de coche; la autocaravana va más despacio.</small></div>
       <div class="full actions"><button class="btn primary" data-action="ac-cfg-ok">Guardar</button></div></div>`)])}
     <p class="small muted">Mapas: © OpenStreetMap. Rutas: OSRM. park4night no deja que otras apps lean sus sitios; por eso cada parada guarda su enlace.</p>`;
@@ -302,7 +302,8 @@ Object.assign(Actions, {
   'ac-reset': async () => { const ids = inv().filter(x => x.cargado).map(x => x.id);
     const r = await withSaving(null, async () => { await DB.updateIn('ac_inventario', ids, { cargado: false }); await reloadTable('ac_inventario'); }, 'Lista a cero'); if (r !== FAIL) render(); },
   'ac-iedit': el => { const x = inv().find(i => i.id === el.dataset.id); if (x) formItem(x); },
-  'ac-cfg-ok': async el => { const v = { consumo: num($('#acc-c').value) || 13, precio: num($('#acc-p').value) || 1.5, lento: Math.max(0, Math.min(60, num($('#acc-l').value))) };
+  'ac-cfg-ok': async el => { const v = { consumo: num($('#acc-c').value) || 13, precio: acCfg().precio, lento: Math.max(0, Math.min(60, num($('#acc-l').value))) };
+    { const pm = Math.round(num($('#acc-p').value) * 1000) / 1000, mes = todayISO().slice(0, 7); if (pm > .5 && pm < 4 && Math.abs(pm - precioGasoilDia(todayISO())) > .004) { const G = { ...((typeof ajV === 'function' && ajV('gasoil_meses')) || {}), [mes]: pm }; await ajGuardar('gasoil_meses', G); } }
     const r = await withSaving(el, () => ajGuardar('ac_cfg', v), 'Guardado'); if (r !== FAIL) render(); }
 });
 
@@ -461,26 +462,3 @@ function formHistorico() {
   setTimeout(() => q.focus(), 60);
 }
 
-/* ---------- Precio del gasoil desde el propio móvil (respaldo) ----------
-   Si la tarea de GitHub no ha podido descargarlo (el servidor del Ministerio a veces no responde
-   fuera de España), lo intenta la app al abrirse: media del gasóleo A en la provincia de Granada
-   del día y de los días de viajes pasados que falten (pocos cada vez). Como mucho cada 6 horas. */
-async function gasoilDesdeMovil() {
-  if (navigator.onLine === false || !S.connected) return;
-  try { if (Date.now() - (+localStorage.getItem('misan_gasoil_int') || 0) < 6 * 3600e3) return; localStorage.setItem('misan_gasoil_int', String(Date.now())); } catch (e) { return; }
-  const P = { ...gasoilPrecios() }, h = todayISO(), pedir = [];
-  if (P[h] == null) pedir.push(h);
-  for (const r of S.ac_rutas || []) { if (!r.inicio) continue; let d = r.inicio; const fin = r.fin && r.fin >= r.inicio ? r.fin : r.inicio;
-    for (let n = 0; d <= fin && n < 60; n++, d = addDiasDsp(d, 1)) if (d < h && P[d] == null && !pedir.includes(d)) pedir.push(d); }
-  const API = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
-  let n = 0;
-  for (const f of pedir.slice(0, 6)) {
-    const [y, m, d] = f.split('-'), url = f === h ? `${API}/EstacionesTerrestres/FiltroProvincia/18` : `${API}/EstacionesTerrestresHist/FiltroProvincia/${d}-${m}-${y}/18`;
-    try { const r = await fetch(url); if (!r.ok) break; const j = JSON.parse((await r.text()).replace(/^﻿/, ''));
-      const v = (j.ListaEESSPrecio || []).map(e => parseFloat(String(e['Precio Gasoleo A'] || '').replace(',', '.'))).filter(x => x > .5 && x < 4);
-      if (v.length) { P[f] = Math.round(v.reduce((a, b) => a + b, 0) / v.length * 1000) / 1000; n++; } }
-    catch (e) { break; }   // sin acceso (CORS o caído): ya lo hará la tarea de GitHub
-  }
-  if (n) { await ajGuardar('gasoil_precios', P); if (/^ac-/.test(S.tab) || S.tab === 'hub') render(); }
-}
-AfterLoad.push(() => setTimeout(() => gasoilDesdeMovil().catch(() => {}), 4000));

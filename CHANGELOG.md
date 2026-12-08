@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.28.3 — 2026-12-09
+- Gasoil sin consultar servidores del Ministerio: fuera la tarea de GitHub y la consulta desde el móvil. Cada viaje usa una estimación del precio medio del diésel en España por meses (dic 2025 – dic 2026, de las medias del Boletín Petrolero de la UE publicadas en prensa; años anteriores con su media anual). Viajes futuros, el último mes conocido. El precio del mes en curso se puede corregir en los ajustes de la Autocaravana.
+
 ## 6.28.2 — 2026-12-09
 - Ruta de la autocaravana: recuadros de Distancia, Conducción, Noches y Gasoil rediseñados, con el contenido centrado y alineado entre sí, títulos en una línea («Gasoil» y el importe como «≈ 45 €»), 2×2 en el móvil y la nota del gasoil centrada.
 
