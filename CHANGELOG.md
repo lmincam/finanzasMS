@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.26.3 — 2026-12-08
+- Autocaravana › Rutas: fuera el segundo botón «Nueva ruta» de la tarjeta de bienvenida (queda solo el de arriba).
+
 ## 6.26.2 — 2026-12-08
 - Arranque del hub sin saltos: se pinta una sola vez con lo guardado en el móvil y solo se vuelve a pintar si del servidor llega algo distinto; lo que se actualiza al cargar (valoraciones, avisos…) se junta en un único repintado; el tiempo actualiza solo su tarjeta (con hueco reservado); las animaciones de entrada solo se ven al llegar al hub, no en cada repintado, y el fondo animado sigue donde estaba.
 

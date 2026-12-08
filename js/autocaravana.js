@@ -90,7 +90,7 @@ Views['ac-rutas'] = () => {
         ${P.length ? `<div class="ah-p">${P.map(p => `<span><em>${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]}</em>${esc(p.nombre.split(',')[0])}</span>`).join('<i></i>')}</div>` : '<div class="ah-vacio">Aún sin paradas: toca para añadirlas</div>'}
         <div class="ah-st"><div><b>${P.length}</b><small>paradas</small></div><div><b>${nN(hero)}</b><small>noches</small></div><div><b>${P.filter(p => p.lat != null).length}</b><small>en el mapa</small></div></div></button>`; })() : ''}
     ${L.length ? `${grupo('Próximos', resto)}${grupo('Ideas sin fecha', sinF)}${grupo('Hechos', hechas)}`
-      : `<div class="card ac-vacio"><div class="acv-i">${icono('ruta')}</div><b>Planifica vuestro primer viaje</b><p>Crea una ruta y añade paradas: por nombre, tocando el mapa o pegando el enlace de park4night. Calcula km, horas de conducción y gasoil.</p><button class="btn primary ac-btn" data-action="ac-nueva">${icono('plus')}<span>Nueva ruta</span></button></div>`}`;
+      : `<div class="card ac-vacio"><div class="acv-i">${icono('ruta')}</div><b>Planifica vuestro primer viaje</b><p>Crea una ruta con «Nueva ruta» y añade paradas: por nombre, tocando el mapa o pegando el enlace de park4night. Calcula km, horas de conducción y gasoil.</p></div>`}`;
 };
 
 function pintarRuta(el, r) {
