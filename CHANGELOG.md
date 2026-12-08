@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.24.2 — 2026-12-08
+- Histórico de la autocaravana: nuevo selector de periodo en una tarjeta, con atajos tipo segmentado (Todo, 12 meses, años), «Desde → Hasta» con la fecha escrita en grande (al tocar se abre el calendario del móvil) y la duración del periodo. En ordenador va todo en una fila.
+
 ## 6.24.1 — 2026-12-08
 - Histórico de la autocaravana: fechas «Desde / Hasta» siempre visibles (los botones de periodo las rellenan), mapa siempre a la vista (vacío si no hay sitios en ese periodo) y botón «＋ Añadir» para apuntar sitios donde ya estuvisteis, en un viaje nuevo o en uno existente. Funciona también sin cobertura pegando las coordenadas.
 

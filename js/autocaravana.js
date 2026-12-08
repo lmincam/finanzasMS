@@ -276,6 +276,13 @@ async function averiguarPueblos(paradas) {
     if (n) { await ajGuardar('ac_pueblos', C); if (S.tab === 'ac-hist') render(); }
   } finally { _pueblosPend = false; }
 }
+const fFecha = d => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+function durPeriodo(p) {
+  if (!p.desde || !p.hasta) return 'Elige las fechas';
+  const d = Math.round((new Date(p.hasta + 'T12:00:00') - new Date(p.desde + 'T12:00:00')) / 864e5) + 1;
+  if (d < 1) return 'La fecha de inicio es posterior a la de fin';
+  return d < 62 ? `${d} día${d === 1 ? '' : 's'}` : d < 730 ? `${Math.round(d / 30.4)} meses` : `${(d / 365.25).toFixed(1).replace('.', ',').replace(',0', '')} años`;
+}
 function periodoHist() {
   const h = todayISO(), y = +h.slice(0, 4), P = S.acHist || { k: 'todo' };
   switch (P.k) {
@@ -311,8 +318,15 @@ Views['ac-hist'] = () => {
   const pueblos = [...G.values()], viajes = new Set(V.map(v => v.r.id)), noches = sum(V, v => num(v.p.noches)), provs = new Set(pueblos.map(x => x.prov).filter(Boolean));
   const chip = (k, txt, extra = '') => `<button class="chip ${per.k === k && (k !== 'anio' || String(per.y) === extra) ? 'on' : ''}" data-action="ach-per" data-k="${k}" data-y="${extra}">${txt}</button>`;
   el.innerHTML = `<div class="section-head"><div><h2>Histórico de viajes</h2><div class="sub">Dónde habéis estado · ${esc(per.txt)}</div></div><button class="btn primary ach-mas" data-action="ach-nuevo" aria-label="Añadir al histórico">${icono('plus')}<span>Añadir</span></button></div>
-    <div class="chips ach-per">${chip('todo', 'Todo')}${chip('12m', 'Últimos 12 meses')}${anios.map(y => chip('anio', y, String(y))).join('')}</div>
-    <div class="ach-fe"><label>Desde<input type="date" id="ach-d" value="${per.desde || ''}"></label><label>Hasta<input type="date" id="ach-h" value="${per.hasta || ''}"></label></div>
+    <div class="ach-sel">
+      <div class="ach-per">${chip('todo', 'Todo')}${chip('12m', '12 meses')}${anios.map(y => chip('anio', y, String(y))).join('')}</div>
+      <div class="ach-rg">
+        <label class="ach-f"><small>Desde</small><b>${per.desde ? fFecha(per.desde) : '—'}</b><input type="date" id="ach-d" value="${per.desde || ''}" max="${per.hasta || ''}" aria-label="Desde"></label>
+        <span class="ach-fl">${icono('arrowR')}</span>
+        <label class="ach-f"><small>Hasta</small><b>${per.hasta ? fFecha(per.hasta) : '—'}</b><input type="date" id="ach-h" value="${per.hasta || ''}" min="${per.desde || ''}" aria-label="Hasta"></label>
+      </div>
+      <div class="ach-dur">${icono('calendar')} ${durPeriodo(per)}</div>
+    </div>
     <div class="ac-stats ach-st"><div><span>Viajes</span><b>${viajes.size}</b></div><div><span>Sitios</span><b>${pueblos.length}</b></div><div><span>Provincias</span><b>${provs.size || '—'}</b></div><div><span>Noches</span><b>${noches}</b></div></div>
     <div class="ac-map ach-map" id="ach-map"></div>
     ${V.length ? `<div class="ach-l">${pueblos.map(g => { const ds = [...new Set(g.vs.map(v => v.f))].sort(), rs = [...new Map(g.vs.map(v => [v.r.id, v.r])).values()];

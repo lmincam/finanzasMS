@@ -4098,3 +4098,24 @@ button.wk-it.ev{cursor:pointer}
 .ach-mas{display:inline-flex;align-items:center;gap:6px;background:#0f766e;border-color:#0f766e}
 .ach-mas .i{width:18px;height:18px}
 .ach-fe input{font:inherit;font-size:14px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);width:100%;box-sizing:border-box}
+/* MISAN 6.24.2 · selector de periodo del histórico */
+.ach-sel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px;margin-bottom:12px;box-shadow:0 6px 18px -14px rgba(15,23,42,.4)}
+.ach-sel .ach-per{margin:0 0 10px;padding:3px;background:var(--card3);border-radius:14px;gap:3px}
+.ach-sel .ach-per .chip{border:0;background:none;border-radius:11px;padding:8px 14px;font-size:13.5px;color:var(--muted);flex:1 0 auto}
+.ach-sel .ach-per .chip.on{background:var(--card);color:#0f766e;box-shadow:0 2px 8px -2px rgba(15,23,42,.2)}
+[data-theme="dark"] .ach-sel .ach-per .chip.on{color:#5eead4}
+.ach-rg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.ach-f{position:relative;display:flex;flex-direction:column;gap:1px;padding:9px 12px;border-radius:14px;background:color-mix(in srgb,#0f766e 7%,var(--card));border:1px solid color-mix(in srgb,#0f766e 22%,var(--line));cursor:pointer;min-width:0}
+.ach-f small{font-size:10.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:#0f766e}
+[data-theme="dark"] .ach-f small{color:#5eead4}
+.ach-f b{font-size:15px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ach-f input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;-webkit-appearance:none;appearance:none}
+.ach-f:focus-within{outline:2px solid #0f766e;outline-offset:1px}
+.ach-fl{color:var(--muted);display:grid;place-items:center}.ach-fl .i{width:18px;height:18px}
+.ach-dur{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--muted);margin-top:8px}.ach-dur .i{width:14px;height:14px}
+.ach-fe{display:none}
+@media (min-width:900px){
+  .ach-sel{display:grid;grid-template-columns:auto minmax(380px,520px) auto;align-items:center;gap:14px;padding:10px 14px}
+  .ach-sel .ach-per{margin:0}.ach-sel .ach-per .chip{flex:0 0 auto}
+  .ach-dur{margin:0;justify-content:flex-start}}
+@media (min-width:900px){.ach-sel .ach-per{width:max-content}}
