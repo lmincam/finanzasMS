@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.27.0 — 2026-12-08
+- Autocaravana: consumo por defecto 13 l/100 km. El gasoil de cada viaje se calcula con el precio medio real del gasóleo A en España en los días de la ruta (Ministerio, API pública), que guarda cada día la nueva tarea de GitHub «Precio del gasoil» y que rellena hacia atrás los días de viajes pasados. Viajes futuros: último precio conocido, que se ajusta solo al llegar sus fechas. La tarjeta del próximo viaje muestra el gasoil aproximado.
+- La salida/llegada a casa ya no cuenta como parada: no suma en los contadores y en la lista y el mapa aparece con 🏠 en vez de número.
+
 ## 6.26.3 — 2026-12-08
 - Autocaravana › Rutas: fuera el segundo botón «Nueva ruta» de la tarjeta de bienvenida (queda solo el de arriba).
 

@@ -15,7 +15,31 @@
    Tablas: ac_rutas, ac_inventario. Ajuste: ac_cfg (consumo, precio, ritmo).
    ===================================================================== */
 const acOk = t => !(S.missing && S.missing.has(t));
-const acCfg = () => ({ consumo: 11, precio: 1.5, lento: 15, ...((typeof ajV === 'function' && ajV('ac_cfg')) || {}) });
+const acCfg = () => { const c = { consumo: 13, precio: 1.5, lento: 15, ...((typeof ajV === 'function' && ajV('ac_cfg')) || {}) }; if (c.consumo === 11) c.consumo = 13; return c; };   // 11 era el valor de fábrica anterior
+/* Precio del gasoil de cada viaje: media del gasóleo A en España los días marcados de la ruta
+   (ajustes.gasoil_precios, lo rellena cada día la tarea «Precio del gasoil» de GitHub). */
+const gasoilPrecios = () => (typeof ajV === 'function' && ajV('gasoil_precios')) || {};
+/** € de gasoil de un viaje si ya se conocen sus km (calculados al abrir la ruta o los reales) */
+function gasoilViaje(r) {
+  const K = (typeof ajV === 'function' && ajV('ac_km')) || {}, X = ((typeof ajV === 'function' && ajV('ac_viajes')) || {})[r.id] || {};
+  const km = num(X.km) || (K[r.id] && typeof firmaRuta === 'function' && K[r.id][0] === firmaRuta(r) ? K[r.id][1] / 1000 : 0);
+  return km ? km * acCfg().consumo / 100 * precioGasoilRuta(r).p : 0;
+}
+/** Número de parada sin contar la salida/llegada a casa */
+const numParada = (P, i) => P.slice(0, i + 1).filter(p => p.tipo !== 'casa').length;
+function precioGasoilRuta(r) {
+  const P = gasoilPrecios(), fechas = Object.keys(P).sort(), cfg = acCfg();
+  if (!fechas.length) return { p: cfg.precio, txt: 'precio fijo de ajustes' };
+  const ult = fechas[fechas.length - 1];
+  if (!r || !r.inicio) return { p: P[ult], txt: `último precio (${fmtDate(ult)})` };
+  const dias = []; let d = r.inicio; const fin = r.fin && r.fin >= r.inicio ? r.fin : r.inicio;
+  for (let n = 0; d <= fin && n < 90; n++, d = addDiasDsp(d, 1)) dias.push(d);
+  const v = dias.map(x => P[x]).filter(x => x != null);
+  if (v.length) return { p: v.reduce((a, b) => a + b, 0) / v.length, txt: v.length === dias.length ? `media de los ${dias.length} día${dias.length === 1 ? '' : 's'} del viaje` : `media de ${v.length} de ${dias.length} días del viaje` };
+  if (r.inicio > ult) return { p: P[ult], txt: `último precio conocido (${fmtDate(ult)}); se ajustará en esas fechas` };
+  const antes = fechas.filter(x => x <= r.inicio).pop();
+  return antes ? { p: P[antes], txt: `precio del ${fmtDate(antes)}` } : { p: P[fechas[0]], txt: `precio del ${fmtDate(fechas[0])}` };
+}
 const AC_TIPOS = { area: ['🅿️', 'Área de autocaravanas'], camping: ['⛺', 'Camping'], libre: ['🌙', 'Pernocta libre'], visita: ['📍', 'Visita'], servicio: ['⛽', 'Servicios / gasolina'], casa: ['🏠', 'Salida / llegada'] };
 const AC_ZONAS = ['Garaje', 'Armarios', 'Cocina', 'Baño', 'Cabina', 'Dormitorio', 'Exterior'];
 const AC_ETQ = ['Siempre', 'Verano', 'Invierno', 'Playa', 'Montaña', 'Bebé', 'Lluvia'];
@@ -71,7 +95,7 @@ Views['ac-rutas'] = () => {
   const prox = L.filter(x => x.inicio && (x.fin || x.inicio) >= h).sort((a, b) => a.inicio.localeCompare(b.inicio));
   const hero = prox[0], resto = prox.slice(1), sinF = L.filter(x => !x.inicio), hechas = L.filter(x => x.inicio && (x.fin || x.inicio) < h);
   const nN = x => sum(x.paradas || [], p => num(p.noches));
-  const meta = x => { const P = x.paradas || [], n = nN(x); return `${P.length} parada${P.length === 1 ? '' : 's'}${n ? ` · ${n} noche${n === 1 ? '' : 's'}` : ''}`; };
+  const meta = x => { const P = (x.paradas || []).filter(p => p.tipo !== 'casa'), n = nN(x); return `${P.length} parada${P.length === 1 ? '' : 's'}${n ? ` · ${n} noche${n === 1 ? '' : 's'}` : ''}`; };
   const cadena = x => (x.paradas || []).map(p => esc(p.nombre.split(',')[0])).join('<i>›</i>');
   const rango = x => { if (!x.inicio) return 'Sin fechas'; const f = d => new Date(d + 'T12:00:00'), a = f(x.inicio), b = f(x.fin || x.inicio), o = { day: 'numeric', month: 'short' };
     return x.fin && x.fin !== x.inicio ? `${a.toLocaleDateString('es-ES', o)} – ${b.toLocaleDateString('es-ES', { ...o, year: a.getFullYear() !== b.getFullYear() || a.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })}` : a.toLocaleDateString('es-ES', { ...o, year: 'numeric' }); };
@@ -88,7 +112,7 @@ Views['ac-rutas'] = () => {
         <div class="ah-top"><span class="ah-tag">${k === 'curso' ? '● De viaje' : 'Próximo viaje'}</span><span class="ah-cd">${t}</span></div>
         <div class="ah-tit">${esc(hero.nombre)}</div><div class="ah-f">${icono('calendar')} ${rango(hero)}</div>
         ${P.length ? `<div class="ah-p">${P.map(p => `<span><em>${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]}</em>${esc(p.nombre.split(',')[0])}</span>`).join('<i></i>')}</div>` : '<div class="ah-vacio">Aún sin paradas: toca para añadirlas</div>'}
-        <div class="ah-st"><div><b>${P.length}</b><small>paradas</small></div><div><b>${nN(hero)}</b><small>noches</small></div><div><b>${P.filter(p => p.lat != null).length}</b><small>en el mapa</small></div></div></button>`; })() : ''}
+        <div class="ah-st"><div><b>${P.filter(p => p.tipo !== 'casa').length}</b><small>paradas</small></div><div><b>${nN(hero)}</b><small>noches</small></div><div><b>${(m => m ? fmtEUR(m, 0) : '—')(gasoilViaje(hero))}</b><small>gasoil aprox.</small></div></div></button>`; })() : ''}
     ${L.length ? `${grupo('Próximos', resto)}${grupo('Ideas sin fecha', sinF)}${grupo('Hechos', hechas)}`
       : `<div class="card ac-vacio"><div class="acv-i">${icono('ruta')}</div><b>Planifica vuestro primer viaje</b><p>Crea una ruta con «Nueva ruta» y añade paradas: por nombre, tocando el mapa o pegando el enlace de park4night. Calcula km, horas de conducción y gasoil.</p></div>`}`;
 };
@@ -99,12 +123,13 @@ function pintarRuta(el, r) {
     <div class="section-head"><div><h2>${esc(r.nombre)}</h2><div class="sub">${r.inicio ? `${fmtDate(r.inicio)}${r.fin ? ` – ${fmtDate(r.fin)}` : ''}` : 'Sin fechas'}${r.notas ? ` · ${esc(r.notas)}` : ''}</div></div>
       <div class="btn-row"><button class="btn sm ghost" data-action="ac-editar" data-id="${r.id}">Editar</button><button class="btn sm ghost" data-action="ac-borrar" data-id="${r.id}">Borrar</button></div></div>
     <div class="ac-stats" id="ac-stats"><div><span>Distancia</span><b>—</b></div><div><span>Conducción</span><b>—</b></div><div><span>Noches</span><b>${noches}</b></div><div><span>Gasoil aprox.</span><b>—</b></div></div>
+    <div class="ac-gnota small muted" id="ac-gnota"></div>
     <div class="ac-map" id="ac-map"></div>
     <div class="btn-row ac-acc"><button class="btn primary" data-action="ac-parada" data-id="${r.id}">＋ Parada</button>
       ${navegarURL(P) ? `<a class="btn" href="${navegarURL(P)}" target="_blank" rel="noopener">🧭 Navegar la ruta</a>` : ''}
       <a class="btn ghost" href="https://park4night.com/es" target="_blank" rel="noopener">park4night</a></div>
     <div class="card ac-pl" id="ac-pl">${P.length ? P.map((p, i) => `<div class="ac-p">
-        <span class="ac-pn">${i + 1}</span>
+        <span class="ac-pn ${p.tipo === 'casa' ? 'casa' : ''}">${p.tipo === 'casa' ? '🏠' : numParada(P, i)}</span>
         <div class="ac-pm"><b>${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]} ${esc(p.nombre)}</b>
           <small>${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[1]}${p.fecha ? ` · ${fmtDate(p.fecha)}` : ''}${num(p.noches) ? ` · ${p.noches} noche${num(p.noches) === 1 ? '' : 's'}` : ''}${p.lat == null ? ' · <span class="warn-t">sin ubicación</span>' : ''}</small>
           ${p.notas ? `<small class="ac-nt">${esc(p.notas)}</small>` : ''}
@@ -121,13 +146,17 @@ async function dibujarMapa(r) {
   const map = L.map(box, { zoomControl: false, attributionControl: true });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
   const all = r.paradas || [];
-  P.forEach(p => { const i = all.indexOf(p) + 1; L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'ac-mk', html: `<span>${i}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map).bindPopup(esc(p.nombre)); });
+  P.forEach(p => { const i = all.indexOf(p); L.marker([p.lat, p.lng], { icon: L.divIcon({ className: `ac-mk ${p.tipo === 'casa' ? 'casa' : ''}`, html: `<span>${p.tipo === 'casa' ? '🏠' : numParada(all, i)}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map).bindPopup(esc(p.nombre)); });
   map.fitBounds(L.latLngBounds(P.map(p => [p.lat, p.lng])).pad(.2));
   try {
     const R = await calcularRuta(all); if (!R || !$('#ac-map')) return;
     L.polyline(R.geo, { color: '#0f766e', weight: 5, opacity: .85 }).addTo(map);
-    const cfg = acCfg(), dur = R.dur * (1 + cfg.lento / 100), litros = R.dist / 1000 * cfg.consumo / 100;
-    const st = $('#ac-stats'); if (st) st.innerHTML = `<div><span>Distancia</span><b>${fmtKm(R.dist)}</b></div><div><span>Conducción</span><b>${fmtH(dur)}</b></div><div><span>Noches</span><b>${sum(all, p => num(p.noches))}</b></div><div><span>Gasoil aprox.</span><b>${fmtEUR(litros * cfg.precio, 0)}</b><small>${Math.round(litros)} l</small></div>`;
+    const cfg = acCfg(), dur = R.dur * (1 + cfg.lento / 100), litros = R.dist / 1000 * cfg.consumo / 100, pg = precioGasoilRuta(r);
+    // Se guardan los km de la ruta para la lista, el gasoil de cada viaje y el Wrapped
+    try { const K = { ...((typeof ajV === 'function' && ajV('ac_km')) || {}) }, f = typeof firmaRuta === 'function' ? firmaRuta(r) : null;
+      if (f && (!K[r.id] || K[r.id][0] !== f)) { K[r.id] = [f, Math.round(R.dist), Math.round(R.dur)]; ajGuardar('ac_km', K).catch(() => {}); } } catch (e) { /* no pasa nada */ }
+    const st = $('#ac-stats'); if (st) st.innerHTML = `<div><span>Distancia</span><b>${fmtKm(R.dist)}</b></div><div><span>Conducción</span><b>${fmtH(dur)}</b></div><div><span>Noches</span><b>${sum(all, p => num(p.noches))}</b></div><div title="${esc(pg.txt)}"><span>Gasoil aprox.</span><b>${fmtEUR(litros * pg.p, 0)}</b><small>${Math.round(litros)} l · ${fmtEUR(pg.p, 3)}/l</small></div>`;
+    const nt = $('#ac-gnota'); if (nt) nt.textContent = `Gasoil: ${cfg.consumo} l/100 km a ${fmtEUR(pg.p, 3)}/l (${pg.txt}).`;
     // km y tiempo de cada etapa, entre las paradas con ubicación
     const idx = all.map((p, i) => p.lat != null ? i : -1).filter(i => i >= 0);
     R.legs.forEach((l, k) => { const e = document.querySelector(`.ac-leg[data-leg="${idx[k]}"]`); if (e) e.innerHTML = `<span>↓ ${fmtKm(l.dist)} · ${fmtH(l.dur * (1 + cfg.lento / 100))}</span>`; });
@@ -237,9 +266,10 @@ function formItem(x) {
 /* ---------- Ajustes ---------- */
 Views['ac-ajustes'] = () => {
   const el = $('#tab-ac-ajustes'); if (!el) return; const c = acCfg();
-  el.innerHTML = `${ajGrupo('Cálculo de las rutas', [ajSec('ac-cfg', 'van', '#0f766e', 'Consumo y precio del gasoil', `${c.consumo} l/100 km · ${fmtEUR(c.precio, 2)}/l · ${c.lento} % más lento`,
+  el.innerHTML = `${ajGrupo('Cálculo de las rutas', [ajSec('ac-cfg', 'van', '#0f766e', 'Consumo y precio del gasoil', `${c.consumo} l/100 km · gasoil ${(f => f.length ? `${fmtEUR(gasoilPrecios()[f[f.length - 1]], 3)}/l hoy` : `${fmtEUR(c.precio, 2)}/l`)(Object.keys(gasoilPrecios()).sort())} · ${c.lento} % más lento`,
     `<div class="form-grid"><div><label for="acc-c">Consumo (l/100 km)</label><input id="acc-c" type="number" step="0.1" value="${c.consumo}"></div>
-      <div><label for="acc-p">Precio del gasoil (€/l)</label><input id="acc-p" type="number" step="0.01" value="${c.precio}"></div>
+      <div><label for="acc-p">Precio de reserva (€/l)</label><input id="acc-p" type="number" step="0.01" value="${c.precio}"><small class="muted">Solo si aún no hay precios del Ministerio.</small></div>
+      <div class="full small muted">${(f => f.length ? `⛽ Cada viaje usa la media del gasóleo A en España de sus días (Ministerio, actualizado a diario). Último: ${fmtEUR(gasoilPrecios()[f[f.length - 1]], 3)}/l el ${fmtDate(f[f.length - 1])} · ${f.length} días guardados.` : '⛽ En cuanto se ejecute la tarea «Precio del gasoil» en GitHub, cada viaje usará el precio real de sus días.')(Object.keys(gasoilPrecios()).sort())}</div>
       <div class="full"><label for="acc-l">Más lento que un coche (%)</label><input id="acc-l" type="number" min="0" max="60" value="${c.lento}"><small class="muted">Los tiempos de la ruta son de coche; la autocaravana va más despacio.</small></div>
       <div class="full actions"><button class="btn primary" data-action="ac-cfg-ok">Guardar</button></div></div>`)])}
     <p class="small muted">Mapas: © OpenStreetMap. Rutas: OSRM. park4night no deja que otras apps lean sus sitios; por eso cada parada guarda su enlace.</p>`;
@@ -272,7 +302,7 @@ Object.assign(Actions, {
   'ac-reset': async () => { const ids = inv().filter(x => x.cargado).map(x => x.id);
     const r = await withSaving(null, async () => { await DB.updateIn('ac_inventario', ids, { cargado: false }); await reloadTable('ac_inventario'); }, 'Lista a cero'); if (r !== FAIL) render(); },
   'ac-iedit': el => { const x = inv().find(i => i.id === el.dataset.id); if (x) formItem(x); },
-  'ac-cfg-ok': async el => { const v = { consumo: num($('#acc-c').value) || 11, precio: num($('#acc-p').value) || 1.5, lento: Math.max(0, Math.min(60, num($('#acc-l').value))) };
+  'ac-cfg-ok': async el => { const v = { consumo: num($('#acc-c').value) || 13, precio: num($('#acc-p').value) || 1.5, lento: Math.max(0, Math.min(60, num($('#acc-l').value))) };
     const r = await withSaving(el, () => ajGuardar('ac_cfg', v), 'Guardado'); if (r !== FAIL) render(); }
 });
 

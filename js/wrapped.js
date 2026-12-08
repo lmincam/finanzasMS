@@ -99,7 +99,7 @@ function datosWrapped(y) {
   // Comparación con el año anterior
   const prevR = (S.ac_rutas || []).filter(r => r.inicio && r.inicio.startsWith(String(y - 1)));
   const prev = prevR.length ? { viajes: prevR.length, noches: sum(prevR.flatMap(r => r.paradas || []), p => num(p.noches)), km: sum(prevR, kmDe) } : null;
-  return { y, R, V, km, horas, litros, euros: litros * cfg.precio, sinKm, noches, porTipo, dias: dias.size, porMes, mesTop, sitios, provincias, paises, top, lejos, alto, ext, largo, recuerdos, comp, gasto, persona, prev, casa };
+  return { y, R, V, km, horas, litros, euros: sum(R, r => kmDe(r) * cfg.consumo / 100 * precioGasoilRuta(r).p), sinKm, noches, porTipo, dias: dias.size, porMes, mesTop, sitios, provincias, paises, top, lejos, alto, ext, largo, recuerdos, comp, gasto, persona, prev, casa };
 }
 
 /* ---------- Comparaciones que dan sentido a los números ---------- */
