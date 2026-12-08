@@ -460,3 +460,27 @@ function formHistorico() {
   });
   setTimeout(() => q.focus(), 60);
 }
+
+/* ---------- Precio del gasoil desde el propio móvil (respaldo) ----------
+   Si la tarea de GitHub no ha podido descargarlo (el servidor del Ministerio a veces no responde
+   fuera de España), lo intenta la app al abrirse: media del gasóleo A en la provincia de Granada
+   del día y de los días de viajes pasados que falten (pocos cada vez). Como mucho cada 6 horas. */
+async function gasoilDesdeMovil() {
+  if (navigator.onLine === false || !S.connected) return;
+  try { if (Date.now() - (+localStorage.getItem('misan_gasoil_int') || 0) < 6 * 3600e3) return; localStorage.setItem('misan_gasoil_int', String(Date.now())); } catch (e) { return; }
+  const P = { ...gasoilPrecios() }, h = todayISO(), pedir = [];
+  if (P[h] == null) pedir.push(h);
+  for (const r of S.ac_rutas || []) { if (!r.inicio) continue; let d = r.inicio; const fin = r.fin && r.fin >= r.inicio ? r.fin : r.inicio;
+    for (let n = 0; d <= fin && n < 60; n++, d = addDiasDsp(d, 1)) if (d < h && P[d] == null && !pedir.includes(d)) pedir.push(d); }
+  const API = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+  let n = 0;
+  for (const f of pedir.slice(0, 6)) {
+    const [y, m, d] = f.split('-'), url = f === h ? `${API}/EstacionesTerrestres/FiltroProvincia/18` : `${API}/EstacionesTerrestresHist/FiltroProvincia/${d}-${m}-${y}/18`;
+    try { const r = await fetch(url); if (!r.ok) break; const j = JSON.parse((await r.text()).replace(/^﻿/, ''));
+      const v = (j.ListaEESSPrecio || []).map(e => parseFloat(String(e['Precio Gasoleo A'] || '').replace(',', '.'))).filter(x => x > .5 && x < 4);
+      if (v.length) { P[f] = Math.round(v.reduce((a, b) => a + b, 0) / v.length * 1000) / 1000; n++; } }
+    catch (e) { break; }   // sin acceso (CORS o caído): ya lo hará la tarea de GitHub
+  }
+  if (n) { await ajGuardar('gasoil_precios', P); if (/^ac-/.test(S.tab) || S.tab === 'hub') render(); }
+}
+AfterLoad.push(() => setTimeout(() => gasoilDesdeMovil().catch(() => {}), 4000));

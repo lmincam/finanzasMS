@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.28.1 — 2026-12-09
+- Gasoil: si la tarea de GitHub no consigue el precio (el servidor del Ministerio respondió 503 desde fuera de España), la app lo intenta desde el móvil al abrirse (media del gasóleo A en Granada, como mucho cada 6 h), incluidos días de viajes pasados. La tarea registra ahora el motivo de cada fallo.
+
 ## 6.28.0 — 2026-12-09
 - Las rutas de la autocaravana salen en la semana del hub (móvil y ordenador) con diseño propio: tarjeta verde con 🚐, en qué parada estáis ese día (salida, «En Pampaneira», vuelta a casa), día X de Y, tipo de noche y una carretera que se va llenando con el avance del viaje. Al tocar se abre la ruta.
 - Eventos de Google Calendar que hablan de la autocaravana (autocaravana, caravana, camper, furgo, park4night, pernocta, 🚐): si ese día hay ruta en la app, se ocultan y manda la ruta; si no, se pintan con el mismo diseño de salida.
