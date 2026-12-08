@@ -236,12 +236,15 @@ function semanaHub(AV, D) {
     const ev = (AG ? AG.ev : []).filter(e => e.ini.slice(0, 10) <= iso && (e.fin || e.ini).slice(0, 10) >= iso).sort((x, y) => (x.todo ? '' : x.ini).localeCompare(y.todo ? '' : y.ini));
     const av = AV.filter(x => (i === 0 ? x.d === 0 : x.d === i));
     const esp = typeof especialesDe === 'function' ? [...especialesDe(iso), ...ev.filter(esEventoEspecial).map(e => ({ e: '🎉', txt: e.t }))] : [];
-    return { i, j, iso, t, ev, av, esp }; });
+    // Salidas en autocaravana: las rutas de la app mandan; un evento de Google que hable de la autocaravana ese día se oculta
+    const vj = viajesDia(iso), evAC = ev.filter(esEventoAC), ev2 = ev.filter(e => !esEventoAC(e));
+    if (!vj.length) evAC.forEach(e => vj.push(viajeDeEvento(e, iso)));
+    return { i, j, iso, t, ev: ev2, av, esp, vj }; });
   const pend = off ? [] : AV.filter(x => x.d < 0), luego = AV.filter(x => x.d > dias[6].i).length + (AG ? AG.ev.filter(e => e.ini.slice(0, 10) > dias[6].iso).length : 0);
   const peso = { rojo: 0, ambar: 1, info: 2 };
-  const dot = d => `${d.av.some(x => x.nivel === 'rojo') ? '<i class="r"></i>' : d.av.some(x => x.nivel === 'ambar') ? '<i class="a"></i>' : d.av.length ? '<i class="g"></i>' : ''}${d.ev.slice(0, 3).map(() => '<i class="e"></i>').join('')}`;
+  const dot = d => `${d.av.some(x => x.nivel === 'rojo') ? '<i class="r"></i>' : d.av.some(x => x.nivel === 'ambar') ? '<i class="a"></i>' : d.av.length ? '<i class="g"></i>' : ''}${d.vj.length ? '<i class="v"></i>' : ''}${d.ev.slice(0, 3).map(() => '<i class="e"></i>').join('')}`;
   const nomDia = d => d.i === 0 ? 'Hoy' : d.i === 1 ? 'Mañana' : d.i === -1 ? 'Ayer' : d.t.toLocaleDateString('es-ES', { weekday: 'long' });
-  const filas = d => { const L = [...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoW), ...d.ev.map(filaEventoW)];
+  const filas = d => { const L = [...d.vj.map(filaViajeW), ...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoW), ...d.ev.map(filaEventoW)];
     const E = d.esp.map(x => `<div class="wk-esp"><span>${x.e}</span><b>${esc(x.txt)}</b></div>`).join('');
     return E + (L.length ? L.join('') : d.esp.length ? '' : '<div class="wk-nada">Nada este día</div>'); };
   return `<section class="hb-wk">
@@ -251,13 +254,46 @@ function semanaHub(AV, D) {
     <div class="wk-strip">${dias.map(d => `<button class="wk-d ${d.j === sel ? 'on' : ''} ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}" data-action="wk-dia" data-i="${d.j}">${d.esp.length ? `<em class="wk-de">${d.esp[0].e}</em>` : ''}
       <small>${d.i === 0 ? 'Hoy' : d.t.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${d.t.getDate()}</b><span class="wk-dots">${dot(d)}</span></button>`).join('')}</div>
     <div class="wk-dia ${dias[sel].esp.length ? 'esp' : ''}"><div class="wk-dt">${esc(nomDia(dias[sel]))}<small>${dias[sel].t.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>${filas(dias[sel])}</div>
-    <div class="wk-lista">${dias.map(d => { const L = [...d.esp.filter(x => !d.ev.some(e => e.t === x.txt)).map(x => `<div class="wm-esp">${x.e} ${esc(x.txt)}</div>`), ...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoMini), ...d.ev.map(filaEventoMini)];
+    <div class="wk-lista">${dias.map(d => { const L = [...d.esp.filter(x => !d.ev.some(e => e.t === x.txt)).map(x => `<div class="wm-esp">${x.e} ${esc(x.txt)}</div>`), ...d.vj.map(filaViajeMini), ...d.av.sort((x, y) => peso[x.nivel] - peso[y.nivel]).map(filaAvisoMini), ...d.ev.map(filaEventoMini)];
       return `<div class="wm-d ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''} ${L.length ? '' : 'vacio'}"><div class="wm-f"><small>${d.i === 0 ? 'Hoy' : d.i === 1 ? 'Mañ' : d.t.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${d.t.getDate()}</b></div>
         <div class="wm-l">${L.length ? L.join('') : '<span class="wm-nada">Libre</span>'}</div></div>`; }).join('')}</div>
     <div class="wk-cols">${dias.map(d => `<div class="wk-col ${d.i === 0 ? 'hoy' : ''} ${d.esp.length ? 'esp' : ''}"><div class="wk-ch"><small>${esc(nomDia(d))}</small><b>${d.t.getDate()}</b></div>${filas(d)}</div>`).join('')}</div>
     ${luego ? `<div class="wk-luego">Y ${luego} cosa${luego === 1 ? '' : 's'} más adelante · <button class="link-btn" data-action="ir-a">buscar</button></div>` : ''}
     ${!AG ? `<div class="wk-luego">Agenda sin conectar · <button class="link-btn" data-action="ag-ayuda">cómo se hace</button></div>` : ''}
   </section>`;
+}
+/* ---------- Salidas en autocaravana dentro de la semana ---------- */
+const RE_AC = /autocaravana|auto caravana|caravana|camper|furgo(neta)?\b|🚐|park4night|pernocta|area ac\b|área ac\b/i;
+const esEventoAC = e => RE_AC.test(`${e.t || ''} ${e.lugar || ''}`);
+/** Viajes de la app que tocan ese día, con en qué parada estáis */
+function viajesDia(iso) {
+  const out = [];
+  for (const r of S.ac_rutas || []) {
+    if (!r.inicio) continue; const fin = r.fin && r.fin >= r.inicio ? r.fin : r.inicio;
+    if (iso < r.inicio || iso > fin) continue;
+    const total = Math.round((new Date(fin + 'T12:00:00') - new Date(r.inicio + 'T12:00:00')) / 864e5) + 1, n = Math.round((new Date(iso + 'T12:00:00') - new Date(r.inicio + 'T12:00:00')) / 864e5) + 1;
+    // Calendario de paradas: la fecha de cada una o, si no tiene, la llegada tras las noches de la anterior
+    const P = (r.paradas || []).filter(p => p.tipo !== 'casa'); let d = r.inicio; const plan = [];
+    for (const p of P) { const ll = p.fecha || d; plan.push({ p, ll, sal: addDiasDsp(ll, Math.max(0, num(p.noches))) }); d = addDiasDsp(ll, Math.max(0, num(p.noches))); }
+    const aqui = plan.filter(x => x.ll <= iso && iso <= x.sal), llega = plan.find(x => x.ll === iso), duerme = plan.find(x => x.ll <= iso && iso < x.sal);
+    const nom = x => x.p.nombre.split(',')[0];
+    const sub = n === 1 ? (llega || duerme ? `Salida · ${nom(llega || duerme)}` : 'Salida') : n === total && total > 1 ? 'Vuelta a casa' : duerme ? (llega && llega !== duerme ? `${nom(llega)}` : `En ${nom(duerme)}`) : aqui.length ? aqui.map(nom).join(' → ') : 'En ruta';
+    out.push({ id: r.id, t: r.nombre, sub, n, total, noche: !!duerme && n < total, tipo: duerme ? duerme.p.tipo : null });
+  }
+  return out;
+}
+/** Un evento de Google sobre la autocaravana, sin ruta en la app: se pinta con el mismo diseño */
+function viajeDeEvento(e, iso) {
+  const a = e.ini.slice(0, 10), b = (e.fin || e.ini).slice(0, 10), total = Math.max(1, Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5) + (e.todo && e.fin ? 0 : 1)), n = Math.round((new Date(iso + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5) + 1;
+  return { id: null, t: e.t, sub: e.lugar ? e.lugar : n === 1 ? 'Salida' : n >= total ? 'Vuelta a casa' : 'En ruta', n: Math.min(n, total), total, google: true };
+}
+function filaViajeW(v) {
+  const pc = Math.round(v.n / v.total * 100);
+  return `<button class="wk-vj ${v.google ? 'gg' : ''}" ${v.id ? `data-action="ach-abrir" data-id="${v.id}"` : 'data-action="tab" data-tab="ac-rutas"'} style="--p:${pc}%"><span class="vj-ic">🚐</span>
+    <span class="vj-tx"><b>${esc(v.t)}</b><small>${esc(v.sub)}${v.total > 1 ? ` · día ${v.n} de ${v.total}` : ''}${v.noche ? ` · ${v.tipo === 'libre' ? '🌙' : v.tipo === 'camping' ? '⛺' : '🅿️'}` : ''}</small></span><i class="vj-bar"></i></button>`;
+}
+function filaViajeMini(v) {
+  return `<button class="wm-it vj" ${v.id ? `data-action="ach-abrir" data-id="${v.id}"` : 'data-action="tab" data-tab="ac-rutas"'} style="--p:${Math.round(v.n / v.total * 100)}%"><span class="wm-vi">🚐</span><b>${esc(v.t)}</b><small>${esc(v.sub)}${v.total > 1 ? ` · ${v.n}/${v.total}` : ''}</small><i class="vj-bar"></i></button>`;
 }
 function filaAvisoW(x) {
   const a = appPorClave(x.app) || { c1: '#94a3b8', c2: '#475569', n: '' };
