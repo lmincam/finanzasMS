@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.26.1 — 2026-12-08
+- Histórico: galería «Vuestros Wrapped» con una tarjeta por cada año con viajes (km, noches, sitios, viajes y personalidad). Siempre disponibles, se pueden ver cuantas veces queráis y se actualizan solos si añadís datos.
+
 ## 6.26.0 — 2026-12-08
 - MISAN Wrapped de la autocaravana: vuestro año contado en historias a pantalla completa (tocar para avanzar o volver, mantener para pausar, deslizar abajo para cerrar). Kilómetros con equivalencias, horas, gasoil, noches por tipo de pernocta, lluvia de sitios visitados, mapa nocturno con chinchetas cayendo en orden y la línea del año, mes estrella, viaje más largo, lo más lejos de casa y brújula de extremos, sitio más alto, top 5 de sitios, recuerdos, tripulación, personalidad viajera en tarjeta holográfica, comparación con el año anterior y póster final para compartir como imagen.
 - Se abre desde Autocaravana › Histórico (y años anteriores), desde el hub en diciembre y enero, y con un aviso el 28 de diciembre a las 20:00.

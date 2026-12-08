@@ -265,7 +265,14 @@ function bannerWrapped(yPref, solo) {
   const A = aniosConViajes(); if (!A.length) return '';
   const y = A.includes(yPref) ? yPref : anioWrapped(), R = (S.ac_rutas || []).filter(r => r.inicio && r.inicio.startsWith(String(y)) && r.inicio <= todayISO());
   return `<button class="wr-ban" data-action="wr-abrir" data-y="${y}"><span class="wb-g"></span><span class="wb-t"><small>MISAN WRAPPED</small><b>Vuestro ${y} en autocaravana</b><em>${R.length} viaje${R.length === 1 ? '' : 's'} · ${sum(R.flatMap(r => r.paradas || []), p => num(p.noches))} noches · dale al play</em></span><span class="wb-p">▶</span></button>
-    ${A.length > 1 && !solo ? `<div class="wr-otros">${A.filter(x => x !== y).map(x => `<button data-action="wr-abrir" data-y="${x}">Wrapped ${x}</button>`).join('')}</div>` : ''}`;
+    ${!solo ? galeriaWrapped(A) : ''}`;
+}
+/** Todos los años, siempre a mano: una tarjeta por año con su resumen (se recalcula con lo último que apuntéis) */
+function galeriaWrapped(A) {
+  const C = A.map(y => { const D = datosWrapped(y); if (!D) return ''; const [pe, pt, , pc] = D.persona;
+    return `<button class="wg-c" data-action="wr-abrir" data-y="${y}" style="--a:${pc[0]};--b:${pc[1]}"><span class="wg-y">${y}</span><span class="wg-p">${pe}</span>
+      <span class="wg-n">${D.km ? `<b>${nfmt(D.km)}</b> km · ` : ''}<b>${D.noches}</b> noche${D.noches === 1 ? '' : 's'}</span><span class="wg-n"><b>${D.sitios.length}</b> sitio${D.sitios.length === 1 ? '' : 's'} · <b>${D.R.length}</b> viaje${D.R.length === 1 ? '' : 's'}</span><span class="wg-t">${esc(pt)}</span><span class="wg-play">▶</span></button>`; }).join('');
+  return `<div class="wg"><div class="wg-h">Vuestros Wrapped<small>${A.length} año${A.length === 1 ? '' : 's'} · siempre disponibles</small></div><div class="wg-l">${C}</div></div>`;
 }
 /** En el hub, solo en diciembre y enero */
 function wrappedHub() { const m = +todayISO().slice(5, 7); if (m !== 12 && m !== 1) return ''; const y = anioWrapped(); if (!y || (m === 12 && y !== +todayISO().slice(0, 4))) return ''; return `<div class="wr-hub">${bannerWrapped(y, true)}</div>`; }

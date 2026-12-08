@@ -4332,3 +4332,16 @@ body.wr-on{overflow:hidden}
 .acp-st{display:flex;gap:4px}.acp-st button{border:0;background:none;font-size:30px;line-height:1;color:var(--line2);cursor:pointer;padding:2px;transition:transform .15s,color .15s}
 .acp-st button.on{color:#f59e0b}.acp-st button:active{transform:scale(1.3)}
 @media (prefers-reduced-motion:reduce){.wr *{animation-duration:.01s!important;transition-duration:.01s!important}}
+/* Galería de Wrapped por año */
+.wg{margin:0 0 14px}
+.wg-h{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:800;margin:0 2px 8px}.wg-h small{font-size:12px;color:var(--muted);font-weight:600}
+.wg-l{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;scroll-snap-type:x mandatory}.wg-l::-webkit-scrollbar{display:none}
+.wg-c{position:relative;flex:none;width:150px;height:200px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;color:#fff;border:0;cursor:pointer;border-radius:20px;padding:14px;overflow:hidden;
+  background:radial-gradient(120% 80% at 100% 0%,var(--b) 0%,transparent 60%),linear-gradient(160deg,var(--a),#0b1220);box-shadow:0 10px 22px -12px rgba(15,23,42,.6);transition:transform .15s}
+.wg-c:active{transform:scale(.96)}
+.wg-y{font-size:34px;font-weight:900;letter-spacing:-.05em;line-height:1}
+.wg-p{position:absolute;top:12px;right:12px;font-size:26px}
+.wg-n{font-size:12px;opacity:.92;margin-top:2px}.wg-n b{font-weight:800}
+.wg-t{margin-top:auto;font-size:13px;font-weight:800;line-height:1.15;padding-right:34px}
+.wg-play{position:absolute;right:12px;bottom:12px;width:30px;height:30px;border-radius:50%;background:#fff;color:#0f172a;display:grid;place-items:center;font-size:11px;padding-left:2px}
+.wr-otros{display:none}
