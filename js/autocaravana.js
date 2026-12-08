@@ -282,7 +282,7 @@ function periodoHist() {
     case 'anio': return { ...P, desde: `${P.y}-01-01`, hasta: `${P.y}-12-31`, txt: String(P.y) };
     case '12m': return { ...P, desde: addDiasDsp(h, -365), hasta: h, txt: 'Últimos 12 meses' };
     case 'fechas': return { ...P, txt: `${P.desde ? fmtDate(P.desde) : '…'} – ${P.hasta ? fmtDate(P.hasta) : '…'}` };
-    default: return { k: 'todo', desde: '0000-01-01', hasta: '9999-12-31', txt: 'Todos los viajes', y };
+    default: { const ini = (S.ac_rutas || []).map(r => r.inicio).filter(Boolean).sort()[0]; return { k: 'todo', desde: ini || `${y}-01-01`, hasta: h, txt: 'Todos los viajes', y }; }
   }
 }
 /** Sitios visitados en el periodo: cada parada con ubicación, su fecha (la suya o la del viaje) y su pueblo */
@@ -310,17 +310,17 @@ Views['ac-hist'] = () => {
   for (const v of V) { const k = dspNorm(v.pueblo + '|' + v.prov); if (!G.has(k)) G.set(k, { pueblo: v.pueblo, prov: v.prov, pais: v.pais, vs: [] }); G.get(k).vs.push(v); }
   const pueblos = [...G.values()], viajes = new Set(V.map(v => v.r.id)), noches = sum(V, v => num(v.p.noches)), provs = new Set(pueblos.map(x => x.prov).filter(Boolean));
   const chip = (k, txt, extra = '') => `<button class="chip ${per.k === k && (k !== 'anio' || String(per.y) === extra) ? 'on' : ''}" data-action="ach-per" data-k="${k}" data-y="${extra}">${txt}</button>`;
-  el.innerHTML = `<div class="section-head"><div><h2>Histórico de viajes</h2><div class="sub">Dónde habéis estado · ${esc(per.txt)}</div></div></div>
-    <div class="chips ach-per">${chip('todo', 'Todo')}${chip('12m', 'Últimos 12 meses')}${anios.map(y => chip('anio', y, String(y))).join('')}${chip('fechas', 'Elegir fechas')}</div>
-    ${per.k === 'fechas' ? `<div class="ach-fe"><label>Desde<input type="date" id="ach-d" value="${per.desde || ''}"></label><label>Hasta<input type="date" id="ach-h" value="${per.hasta || ''}"></label></div>` : ''}
+  el.innerHTML = `<div class="section-head"><div><h2>Histórico de viajes</h2><div class="sub">Dónde habéis estado · ${esc(per.txt)}</div></div><button class="btn primary ach-mas" data-action="ach-nuevo" aria-label="Añadir al histórico">${icono('plus')}<span>Añadir</span></button></div>
+    <div class="chips ach-per">${chip('todo', 'Todo')}${chip('12m', 'Últimos 12 meses')}${anios.map(y => chip('anio', y, String(y))).join('')}</div>
+    <div class="ach-fe"><label>Desde<input type="date" id="ach-d" value="${per.desde || ''}"></label><label>Hasta<input type="date" id="ach-h" value="${per.hasta || ''}"></label></div>
     <div class="ac-stats ach-st"><div><span>Viajes</span><b>${viajes.size}</b></div><div><span>Sitios</span><b>${pueblos.length}</b></div><div><span>Provincias</span><b>${provs.size || '—'}</b></div><div><span>Noches</span><b>${noches}</b></div></div>
-    ${V.length ? `<div class="ac-map ach-map" id="ach-map"></div>
-      <div class="ach-l">${pueblos.map(g => { const ds = [...new Set(g.vs.map(v => v.f))].sort(), rs = [...new Map(g.vs.map(v => [v.r.id, v.r])).values()];
+    <div class="ac-map ach-map" id="ach-map"></div>
+    ${V.length ? `<div class="ach-l">${pueblos.map(g => { const ds = [...new Set(g.vs.map(v => v.f))].sort(), rs = [...new Map(g.vs.map(v => [v.r.id, v.r])).values()];
         return `<div class="card ach-it"><div class="ach-n"><b>${esc(g.pueblo)}</b><small>${esc([g.prov, g.pais].filter(Boolean).join(' · '))}</small></div>
           <div class="ach-d">${ds.length > 1 ? `${fmtDate(ds[ds.length - 1])} y ${ds.length - 1} vez${ds.length === 2 ? '' : 'es'} más` : fmtDate(ds[0])}${sum(g.vs, v => num(v.p.noches)) ? ` · ${sum(g.vs, v => num(v.p.noches))} noche${sum(g.vs, v => num(v.p.noches)) === 1 ? '' : 's'}` : ''}</div>
           <div class="ach-r">${rs.map(r => `<button class="ach-viaje" data-action="ach-abrir" data-id="${r.id}">${esc(r.nombre)}</button>`).join('')}</div></div>`; }).join('')}</div>`
-      : `<div class="card"><div class="empty">${(S.ac_rutas || []).some(r => r.inicio && r.inicio <= h) ? 'No hay sitios visitados en este periodo.' : 'Aún no hay viajes hechos. Cuando una ruta tenga fecha pasada, sus paradas aparecerán aquí.'}</div></div>`}`;
-  if (V.length) { pintarMapaHist(pueblos); averiguarPueblos(V.filter(v => !v.exacto).map(v => v.p)); }
+      : `<div class="card"><div class="empty">${(S.ac_rutas || []).some(r => r.inicio && r.inicio <= h) ? 'No hay sitios visitados en este periodo.' : 'Aún no hay viajes hechos. Añade sitios donde ya habéis estado con «＋ Añadir», o se irán sumando solos los viajes de Rutas cuando pasen sus fechas.'}</div></div>`}`;
+  pintarMapaHist(pueblos); if (V.length) averiguarPueblos(V.filter(v => !v.exacto).map(v => v.p));
 };
 async function pintarMapaHist(pueblos) {
   const box = $('#ach-map'); if (!box) return;
@@ -335,10 +335,58 @@ async function pintarMapaHist(pueblos) {
     L.marker([lat, lng], { icon: L.divIcon({ className: 'ach-pin', html: n > 1 ? `<span class="num"><i>${n}</i></span>` : '<span></span>', iconSize: [26, 34], iconAnchor: [13, 33], popupAnchor: [0, -30] }) }).addTo(map)
       .bindPopup(`<b>${esc(g.pueblo)}</b>${g.prov ? `<br><small>${esc(g.prov)}</small>` : ''}<br>${[...new Set(g.vs.map(v => v.f))].sort().map(fmtDate).join(', ')}<br><i>${esc([...new Set(g.vs.map(v => v.r.nombre))].join(', '))}</i>`);
   }
-  if (pts.length === 1) map.setView(pts[0], 10); else map.fitBounds(L.latLngBounds(pts).pad(.15));
+  if (!pts.length) map.setView([40.2, -3.7], 5);   // sin sitios en el periodo: España entera
+  else if (pts.length === 1) map.setView(pts[0], 10); else map.fitBounds(L.latLngBounds(pts).pad(.15));
 }
 Object.assign(Actions, {
+  'ach-nuevo': () => formHistorico(),
   'ach-abrir': el => { S.acRuta = el.dataset.id; Actions.tab({ dataset: { tab: 'ac-rutas' } }); window.scrollTo({ top: 0 }); },
   'ach-per': el => { const k = el.dataset.k, p = S.acHist || {}; S.acHist = k === 'anio' ? { k, y: +el.dataset.y } : k === 'fechas' ? { k, desde: p.desde || `${todayISO().slice(0, 4)}-01-01`, hasta: p.hasta || todayISO() } : { k }; S._sinAnim = true; render(); }
 });
 document.addEventListener('change', e => { if (e.target && (e.target.id === 'ach-d' || e.target.id === 'ach-h')) { S.acHist = { k: 'fechas', desde: $('#ach-d').value || null, hasta: $('#ach-h').value || null }; render(); } });
+
+/** «＋ Añadir» del histórico: un sitio donde ya estuvisteis, en un viaje nuevo o en uno que ya existe */
+function formHistorico() {
+  const h = todayISO(), pasados = (S.ac_rutas || []).filter(r => r.inicio && r.inicio <= h).sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const p = { tipo: 'visita', noches: 0 };
+  const m = modal(`<h3>Añadir al histórico</h3>
+    <div class="form-grid">
+      <div class="full"><label for="ahn-q">Sitio</label><div class="cp-add" style="margin:0"><input id="ahn-q" placeholder="Pueblo, ciudad, área… o pega coordenadas"><button class="btn" type="button" id="ahn-b">Buscar</button></div>
+        <div id="ahn-res" class="acp-res"></div><div id="ahn-sel" class="small muted">Busca el sitio y elígelo para ponerlo en el mapa</div></div>
+      <div class="full"><label>Tipo</label><div class="cp-secs" id="ahn-t">${Object.entries(AC_TIPOS).filter(([k]) => !AC_NO_LUGAR.has(k)).map(([k, [e, l]]) => `<button type="button" class="${k === p.tipo ? 'on' : ''}" data-t="${k}">${e} ${l}</button>`).join('')}</div></div>
+      <div><label for="ahn-f">Fecha</label><input id="ahn-f" type="date" max="${h}" value="${h}"></div>
+      <div><label for="ahn-n">Noches</label><input id="ahn-n" type="number" min="0" max="60" value="0"></div>
+      <div class="full"><label for="ahn-v">Viaje</label><select id="ahn-v"><option value="">Nuevo viaje</option>${pasados.map(r => `<option value="${r.id}">${esc(r.nombre)} · ${fmtDate(r.inicio)}</option>`).join('')}</select></div>
+      <div class="full" id="ahn-nw"><label for="ahn-nom">Nombre del viaje</label><input id="ahn-nom" placeholder="Si lo dejas vacío, el del sitio"></div>
+    </div>
+    <div class="actions"><button class="btn primary" id="ahn-ok">Añadir</button></div>`);
+  m.el.classList.add('dsp-modal');
+  const q = m.el.querySelector('#ahn-q'), res = m.el.querySelector('#ahn-res'), sel = m.el.querySelector('#ahn-sel');
+  const fijar = (lat, lng, nombre) => { p.lat = lat; p.lng = lng; if (nombre) { p.nombre = nombre; q.value = nombre; } sel.textContent = `📍 ${lat.toFixed(4)}, ${lng.toFixed(4)}`; res.innerHTML = ''; };
+  const buscar = async () => {
+    const c = leerCoords(q.value); if (c) { fijar(c.lat, c.lng); q.value = ''; return; }
+    if (!q.value.trim()) return; res.innerHTML = '<span class="spin"></span>';
+    try { const L2 = await buscarLugar(q.value.trim()); res.innerHTML = L2.length ? L2.map((x, k) => `<button type="button" data-k="${k}">${esc(x.nombre)}</button>`).join('') : '<small class="muted">No encontrado</small>';
+      res.onclick = ev => { const b = ev.target.closest('[data-k]'); if (b) { const x = L2[+b.dataset.k]; fijar(x.lat, x.lng, x.nombre); } }; }
+    catch (er) { res.innerHTML = `<small class="muted">${esc(navigator.onLine === false ? 'Sin conexión: pega las coordenadas (p. ej. desde Google Maps) y se guardará igual' : er.message)}</small>`; }
+  };
+  m.el.querySelector('#ahn-b').addEventListener('click', buscar);
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
+  q.addEventListener('paste', () => setTimeout(() => { const c = leerCoords(q.value); if (c) { fijar(c.lat, c.lng); q.value = ''; } }, 30));
+  m.el.querySelector('#ahn-t').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; p.tipo = b.dataset.t; m.el.querySelectorAll('#ahn-t button').forEach(o => o.classList.toggle('on', o === b)); });
+  const vs = m.el.querySelector('#ahn-v'); vs.addEventListener('change', () => { m.el.querySelector('#ahn-nw').hidden = !!vs.value; });
+  m.el.querySelector('#ahn-ok').addEventListener('click', async e => {
+    if (p.lat == null) { toast('Busca el sitio y elígelo de la lista (o pega sus coordenadas)', 'warn'); return; }
+    p.nombre = q.value.trim() || p.nombre || 'Sitio'; p.fecha = m.el.querySelector('#ahn-f').value || h; p.noches = Math.max(0, Math.round(num(m.el.querySelector('#ahn-n').value)));
+    const fin = p.noches ? addDiasDsp(p.fecha, p.noches) : p.fecha, r = pasados.find(x => x.id === vs.value);
+    const ok = await withSaving(e.currentTarget, async () => {
+      if (r) {
+        const P = [...(r.paradas || []), p].sort((a, b) => String(a.fecha || r.inicio).localeCompare(String(b.fecha || r.inicio)));
+        await DB.update('ac_rutas', r.id, { paradas: P, inicio: p.fecha < r.inicio ? p.fecha : r.inicio, fin: !r.fin || fin > r.fin ? fin : r.fin });
+      } else await DB.insert('ac_rutas', [{ nombre: m.el.querySelector('#ahn-nom').value.trim() || p.nombre.split(',')[0], inicio: p.fecha, fin, paradas: [p], autor: autorAc() }]);
+      await reloadTable('ac_rutas');
+    }, 'Añadido al histórico');
+    if (ok !== FAIL) { m.close(); const per = periodoHist(); if (p.fecha < per.desde || p.fecha > per.hasta) S.acHist = { k: 'todo' }; render(); }
+  });
+  setTimeout(() => q.focus(), 60);
+}

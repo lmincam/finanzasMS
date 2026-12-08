@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.24.1 — 2026-12-08
+- Histórico de la autocaravana: fechas «Desde / Hasta» siempre visibles (los botones de periodo las rellenan), mapa siempre a la vista (vacío si no hay sitios en ese periodo) y botón «＋ Añadir» para apuntar sitios donde ya estuvisteis, en un viaje nuevo o en uno existente. Funciona también sin cobertura pegando las coordenadas.
+
 ## 6.24.0 — 2026-12-08
 - Autocaravana › Histórico: eliges el periodo (todo, últimos 12 meses, un año concreto o unas fechas) y salen todos los pueblos y ciudades visitados, con mapa de chinchetas (una por sitio, con el número de visitas), viajes, sitios, provincias y noches. Cada sitio enlaza a su viaje. El pueblo de cada parada se averigua solo por sus coordenadas y se recuerda.
 - Autocaravana con la misma barra de pestañas con iconos que Alimentación (Rutas, Histórico, Inventario).

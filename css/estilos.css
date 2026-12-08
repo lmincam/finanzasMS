@@ -4095,3 +4095,6 @@ button.wk-it.ev{cursor:pointer}
 [data-theme="dark"] .ach-viaje{color:#5eead4}
 .ach-per .chip{border:1px solid var(--line);background:var(--card);font:inherit;font-size:13px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;color:var(--txt)}
 .ach-per .chip.on{background:#0f766e;border-color:#0f766e;color:#fff}
+.ach-mas{display:inline-flex;align-items:center;gap:6px;background:#0f766e;border-color:#0f766e}
+.ach-mas .i{width:18px;height:18px}
+.ach-fe input{font:inherit;font-size:14px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);width:100%;box-sizing:border-box}
