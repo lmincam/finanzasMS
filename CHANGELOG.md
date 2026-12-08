@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.26.2 — 2026-12-08
+- Arranque del hub sin saltos: se pinta una sola vez con lo guardado en el móvil y solo se vuelve a pintar si del servidor llega algo distinto; lo que se actualiza al cargar (valoraciones, avisos…) se junta en un único repintado; el tiempo actualiza solo su tarjeta (con hueco reservado); las animaciones de entrada solo se ven al llegar al hub, no en cada repintado, y el fondo animado sigue donde estaba.
+
 ## 6.26.1 — 2026-12-08
 - Histórico: galería «Vuestros Wrapped» con una tarjeta por cada año con viajes (km, noches, sitios, viajes y personalidad). Siempre disponibles, se pueden ver cuantas veces queráis y se actualizan solos si añadís datos.
 

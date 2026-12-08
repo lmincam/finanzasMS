@@ -55,6 +55,7 @@ function renderTabs() {
 function openMenu() { const d = $('#drawer'); if (!d) return; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); document.body.classList.add('no-scroll'); }
 function closeMenu() { const d = $('#drawer'); if (!d || !d.classList.contains('open')) return false; d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); document.body.classList.remove('no-scroll'); return true; }
 function render() {
+  if (S._diferir) { S._renderPend = true; return; }   // durante la carga se junta todo en un solo repintado
   _deudaCache = new Map();
   // El mes en curso sigue a la nómina: si entra la de diciembre (p. ej. al llegar del banco), Inicio y Movimientos pasan a diciembre
   if (S.loaded && S.movimientos) { const mA = mesActual();

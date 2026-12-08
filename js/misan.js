@@ -196,7 +196,7 @@ Views.hub = () => {
   const espHoy = typeof especialesDe === 'function' ? [...especialesDe(todayISO()), ...(typeof eventosFamilia === 'function' && eventosFamilia() ? eventosFamilia().ev.filter(e => e.ini.slice(0, 10) === todayISO() && esEventoEspecial(e)).map(e => ({ e: '🎉', txt: e.t })) : [])] : [];
   el.innerHTML = `<div class="hb hb2">
     <section class="hb-hero ${espHoy.length ? 'fiesta' : ''}">
-      <div class="hb-aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="hb-aurora" aria-hidden="true" style="--ad:-${((Date.now() / 1000) % 44).toFixed(2)}s"><i></i><i></i><i></i><i></i></div>
       ${espHoy.length ? '<div class="hb-confeti" aria-hidden="true">' + Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * .4}s;--c:${['#fbbf24', '#f472b6', '#60a5fa', '#34d399', '#fff'][i % 5]}"></i>`).join('') + '</div>' : ''}
       <div class="hb-hero-in">
         <div class="hb-top2"><div class="hb-saludo">
@@ -478,6 +478,8 @@ function cerrarCapa() {
 let _tabPrev = null;
 function animarCambio() {
   const t = S.tab, prev = _tabPrev; _tabPrev = t;
+  // El hub solo hace su animación de entrada al llegar a él; si se repinta (datos nuevos, el tiempo…) se queda quieto
+  document.body.classList.toggle('hub-quieto', t === 'hub' && prev === 'hub');
   const saltar = S._sinAnim; S._sinAnim = false;
   if (!prev || prev === t || saltar || t === 'hub' || document.body.classList.contains('app-entra') || sinMovimiento()) return;
   const el = $('#tab-' + t); if (!el || !el.animate) return;

@@ -96,6 +96,9 @@ async function loadAll() {
     if (S.loaded && (sinRed() || Outbox.pendientes())) { pintarPendientes(); render(); return; }
   }
   const enSilencio = S.loaded && S.cacheRapida;
+  // Si ya se está enseñando la copia del móvil y del servidor llega lo mismo, no se repinta (evita saltos al abrir)
+  const firmaDatos = () => { try { return JSON.stringify([S.ajustesRows, ...(typeof TABLAS_LOCAL !== 'undefined' ? TABLAS_LOCAL : []).map(t => S[t])]); } catch (e) { return Math.random(); } };
+  const antes = enSilencio ? firmaDatos() : null; let mismo = false;
   if (!enSilencio) loading(true, 'Cargando datos…'); setConn('busy', enSilencio ? 'Actualizando…' : 'Cargando…');
   try {
     const tables = ['cuentas', 'categorias', 'movimientos', 'inmuebles', 'vehiculos', 'deudas', 'snapshots', 'ajustes'];
@@ -122,7 +125,9 @@ async function loadAll() {
     S.connected = true; S.loaded = true;
     if (!S.importCuenta) S.importCuenta = (S.cuentas.find(c => c.tipo === 'corriente') || S.cuentas[0] || {}).id || null;
     setConn('ok', 'Conectado');
-    for (const fn of AfterLoad) { try { await fn(); } catch (e) { console.error(e); toast('Aviso: ' + (e.message || e), 'warn', 5000); } }
+    S._diferir = true; S._renderPend = false;
+    try { for (const fn of AfterLoad) { try { await fn(); } catch (e) { console.error(e); toast('Aviso: ' + (e.message || e), 'warn', 5000); } } } finally { S._diferir = false; }
+    mismo = antes != null && antes === firmaDatos() && !S._renderPend;
   } catch (e) {
     console.error(e);
     if (esErrorRed(e) && typeof cargarCopiaLocal === 'function' && await cargarCopiaLocal()) {
@@ -136,7 +141,7 @@ async function loadAll() {
     const msg = /relation|does not exist|schema cache/i.test(e.message || '') ? 'Faltan las tablas: ejecuta el script SQL en Supabase.' : (e.message || String(e));
     toast('No se pudo cargar: ' + msg, 'err', 6000);
     if (S.tab !== 'misan-ajustes') S.tab = 'misan-ajustes';
-  } finally { loading(false); render(); }
+  } finally { loading(false); if (!mismo) render(); }
 }
 async function reloadTable(t) { S[t] = await DB.all(t); if (t === 'categorias') colorearCategorias(); }
 async function reloadTables(...ts) { await Promise.all(ts.map(reloadTable)); }

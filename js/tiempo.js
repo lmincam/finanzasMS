@@ -30,7 +30,8 @@ async function cargarTiempo() {
     const r = await fetch(u); if (!r.ok) throw new Error('tiempo ' + r.status);
     const j = await r.json(); _tiempo = { ts: Date.now(), j };
     try { localStorage.setItem('pf_tiempo', JSON.stringify(_tiempo)); } catch (e) { /* sin almacenamiento */ }
-    if (S.tab === 'hub' || S.tab === 'hoy') render();
+    // Solo se repinta la tarjeta del tiempo, no toda la pantalla
+    document.querySelectorAll('.hb-tiempo, .hoy-tmp').forEach(el => { el.innerHTML = tiempoHub(); });
   } catch (e) { console.warn('El tiempo no responde', e); } finally { _tiempoCargando = false; }
 }
 function datosTiempo() {
