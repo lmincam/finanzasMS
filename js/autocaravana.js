@@ -122,7 +122,7 @@ function pintarRuta(el, r) {
   el.innerHTML = `<button class="link-btn ac-back" data-action="ac-lista">‹ Todas las rutas</button>
     <div class="section-head"><div><h2>${esc(r.nombre)}</h2><div class="sub">${r.inicio ? `${fmtDate(r.inicio)}${r.fin ? ` – ${fmtDate(r.fin)}` : ''}` : 'Sin fechas'}${r.notas ? ` · ${esc(r.notas)}` : ''}</div></div>
       <div class="btn-row"><button class="btn sm ghost" data-action="ac-editar" data-id="${r.id}">Editar</button><button class="btn sm ghost" data-action="ac-borrar" data-id="${r.id}">Borrar</button></div></div>
-    <div class="ac-stats" id="ac-stats"><div><span>Distancia</span><b>—</b></div><div><span>Conducción</span><b>—</b></div><div><span>Noches</span><b>${noches}</b></div><div><span>Gasoil aprox.</span><b>—</b></div></div>
+    <div class="ac-stats" id="ac-stats"><div><span>Distancia</span><b>—</b><small>calculando…</small></div><div><span>Conducción</span><b>—</b><small>calculando…</small></div><div><span>Noches</span><b>${noches}</b><small>fuera de casa</small></div><div><span>Gasoil</span><b>—</b><small>calculando…</small></div></div>
     <div class="ac-gnota small muted" id="ac-gnota"></div>
     <div class="ac-map" id="ac-map"></div>
     <div class="btn-row ac-acc"><button class="btn primary" data-action="ac-parada" data-id="${r.id}">＋ Parada</button>
@@ -155,7 +155,7 @@ async function dibujarMapa(r) {
     // Se guardan los km de la ruta para la lista, el gasoil de cada viaje y el Wrapped
     try { const K = { ...((typeof ajV === 'function' && ajV('ac_km')) || {}) }, f = typeof firmaRuta === 'function' ? firmaRuta(r) : null;
       if (f && (!K[r.id] || K[r.id][0] !== f)) { K[r.id] = [f, Math.round(R.dist), Math.round(R.dur)]; ajGuardar('ac_km', K).catch(() => {}); } } catch (e) { /* no pasa nada */ }
-    const st = $('#ac-stats'); if (st) st.innerHTML = `<div><span>Distancia</span><b>${fmtKm(R.dist)}</b></div><div><span>Conducción</span><b>${fmtH(dur)}</b></div><div><span>Noches</span><b>${sum(all, p => num(p.noches))}</b></div><div title="${esc(pg.txt)}"><span>Gasoil aprox.</span><b>${fmtEUR(litros * pg.p, 0)}</b><small>${Math.round(litros)} l · ${fmtEUR(pg.p, 3)}/l</small></div>`;
+    const st = $('#ac-stats'); if (st) st.innerHTML = `<div><span>Distancia</span><b>${fmtKm(R.dist)}</b><small>por carretera</small></div><div><span>Conducción</span><b>${fmtH(dur)}</b><small>a ritmo de autocaravana</small></div><div><span>Noches</span><b>${sum(all, p => num(p.noches))}</b><small>fuera de casa</small></div><div title="${esc(pg.txt)}"><span>Gasoil</span><b>≈ ${fmtEUR(litros * pg.p, 0)}</b><small>${Math.round(litros)} l · ${fmtEUR(pg.p, 3)}/l</small></div>`;
     const nt = $('#ac-gnota'); if (nt) nt.textContent = `Gasoil: ${cfg.consumo} l/100 km a ${fmtEUR(pg.p, 3)}/l (${pg.txt}).`;
     // km y tiempo de cada etapa, entre las paradas con ubicación
     const idx = all.map((p, i) => p.lat != null ? i : -1).filter(i => i >= 0);

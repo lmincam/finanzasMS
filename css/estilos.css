@@ -4375,3 +4375,14 @@ body.hub-quieto #tab-hub .hb-av,body.hub-quieto #tab-hub .hb-sem,body.hub-quieto
 .wk-col .vj-tx b{white-space:normal;font-size:13px;line-height:1.2}.wk-col .vj-tx small{white-space:normal}
 .wk-dots i.v{background:#0f766e}
 @media (prefers-reduced-motion:reduce){.vj-ic,.wm-vi{animation:none}}
+/* MISAN 6.28.2 · recuadros de datos de la ruta centrados */
+.ac-stats{gap:10px}
+.ac-stats>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:88px;padding:12px 8px;border-radius:16px}
+.ac-stats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:11px;letter-spacing:.08em}
+.ac-stats b{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.ac-stats small{font-size:11.5px;white-space:nowrap}
+@media (max-width:560px){.ac-stats{grid-template-columns:1fr 1fr}.ac-stats>div{min-height:84px}}
+.ac-stats small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ac-gnota{text-align:center;margin:-2px 8px 12px;line-height:1.4}
+.ac-stats>div{display:grid;grid-template-rows:auto auto auto;align-content:center;justify-items:center;row-gap:3px}
+.ac-stats small{line-height:16px}

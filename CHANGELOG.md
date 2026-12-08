@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.28.2 — 2026-12-09
+- Ruta de la autocaravana: recuadros de Distancia, Conducción, Noches y Gasoil rediseñados, con el contenido centrado y alineado entre sí, títulos en una línea («Gasoil» y el importe como «≈ 45 €»), 2×2 en el móvil y la nota del gasoil centrada.
+
 ## 6.28.1 — 2026-12-09
 - Gasoil: si la tarea de GitHub no consigue el precio (el servidor del Ministerio respondió 503 desde fuera de España), la app lo intenta desde el móvil al abrirse (media del gasóleo A en Granada, como mucho cada 6 h), incluidos días de viajes pasados. La tarea registra ahora el motivo de cada fallo.
 
