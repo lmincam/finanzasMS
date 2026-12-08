@@ -59,11 +59,11 @@ function pintarBarraApp(app) {
   bar.hidden = false;
   bar.style.setProperty('--c1', app.c1); bar.style.setProperty('--c2', app.c2);
   const pest = app.tabs.filter(k => k !== app.ajustes);
-  const gear = app.ajustes ? `<button class="ab-gear ${S.tab === app.ajustes ? 'on' : ''}" data-action="tab" data-tab="${app.ajustes}" title="Ajustes de ${esc(app.n)}" aria-label="Ajustes de ${esc(app.n)}">${icono('gear')}</button>` : '';
+  // Ajustes de cada app: se entra tocando la foto de perfil (arriba a la derecha)
   // El nombre de la app ya está en la cabecera: aquí solo pestañas y ajustes
   bar.innerHTML = `${app.barra ? `<div class="ab-tabs ab-big">${app.barra.map(([k, l, g, ic]) => { const on = (g || [k]).includes(S.tab), dest = g ? (g.includes(S.ultimaInv) ? S.ultimaInv : g[0]) : k;
       return `<button class="${on ? 'on' : ''}" data-action="tab" data-tab="${dest}">${ic ? `<span class="ab-e">${icono(ic)}</span>` : ''}<span>${esc(l)}</span></button>`; }).join('')}</div>`
-    : pest.length > 1 ? `<div class="ab-tabs">${pest.map(k => `<button class="${k === S.tab ? 'on' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>` : `<div class="ab-sub">${esc(app.d)}</div>`}${gear}`;
+    : pest.length > 1 ? `<div class="ab-tabs">${pest.map(k => `<button class="${k === S.tab ? 'on' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>` : `<div class="ab-sub">${esc(app.d)}</div>`}`;
 }
 
 /* ---------- Datos del hub (todo opcional: si algo falta, el hub se pinta igual) ---------- */

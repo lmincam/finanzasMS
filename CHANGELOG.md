@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.23.2 — 2026-12-08
+- Fuera los botones de ajustes de las apps (engranaje de la barra y «Ajustes» del menú lateral de Finanzas). Los ajustes se abren siempre tocando la foto de perfil: dentro de una app, los de esa app; en el hub, los generales de MISAN.
+
 ## 6.23.1 — 2026-12-08
 - Compra: un número al final también es la cantidad («carton leche 3» = 3 cartones, «agua 6 botellas», «pan 2 uds») y el precio estimado se multiplica por ella. Los litros del final se entienden como formato («coca cola 2l» es una botella). Lo ya apuntado así también se calcula bien.
 

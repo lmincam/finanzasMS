@@ -35,7 +35,7 @@ function renderTabs() {
   if (bn) bn.innerHTML = SECCIONES.slice(0, 2).map(x => btnSec(x, 'bn-item')).join('')
     + `<button class="bn-plus" data-action="plus-menu" aria-label="Añadir">${icono('plus')}</button>`
     + SECCIONES.slice(2).filter(x => x.k !== 'ajustes').map(x => btnSec(x, 'bn-item')).join('');
-  const uc = $('#user-chip'); if (uc) uc.classList.toggle('active', S.tab === 'ajustes' || S.tab === 'misan-ajustes');
+  const uc = $('#user-chip'); if (uc) uc.classList.toggle('active', S.tab === 'misan-ajustes' || APPS.some(x => x.ajustes === S.tab));
   const sub = $('#subtabs');
   // Sección de una sola pestaña (Patrimonio): sin menú; dentro de un apartado, solo «‹ Resumen» para volver
   const enApartado = sec.tabs.length < 2 && (sec.extra || []).includes(S.tab);
@@ -49,8 +49,7 @@ function renderTabs() {
   const hdr = document.querySelector('.topbar'); if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.getBoundingClientRect().height + 'px');
   if (sn) sn.innerHTML = `<button class="sn-plus" data-action="plus-menu">${icono('plus')}<span>Añadir</span></button>
     ${SECCIONES.filter(x => x.k !== 'ajustes').map(x => `<div class="sn-sec ${x.k === sec.k ? 'on' : ''}"><button class="sn-h" data-action="sec" data-sec="${x.k}" title="${esc(x.q || '')}">${icono(x.i)}<span class="sn-hl">${esc(x.l)}<small>${esc((x.q || '').replace(/[¿?]/g, ''))}</small></span></button>
-      ${[...x.tabs, ...(x.k === 'patrimonio' ? x.extra || [] : [])].map(k => `<button class="sn-t ${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`).join('')}
-    <button class="sn-t sn-aj ${S.tab === 'ajustes' ? 'active' : ''}" data-action="tab" data-tab="ajustes">${icono('sliders')}<span>Ajustes</span></button>`;
+      ${[...x.tabs, ...(x.k === 'patrimonio' ? x.extra || [] : [])].map(k => `<button class="sn-t ${k === S.tab ? 'active' : ''}" data-action="tab" data-tab="${k}">${esc(nombre(k))}</button>`).join('')}</div>`).join('')}`;   // Ajustes: tocando la foto de perfil
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + S.tab));
 }
 function openMenu() { const d = $('#drawer'); if (!d) return; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); document.body.classList.add('no-scroll'); }
