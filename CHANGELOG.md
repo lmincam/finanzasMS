@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.26.0 — 2026-12-08
+- MISAN Wrapped de la autocaravana: vuestro año contado en historias a pantalla completa (tocar para avanzar o volver, mantener para pausar, deslizar abajo para cerrar). Kilómetros con equivalencias, horas, gasoil, noches por tipo de pernocta, lluvia de sitios visitados, mapa nocturno con chinchetas cayendo en orden y la línea del año, mes estrella, viaje más largo, lo más lejos de casa y brújula de extremos, sitio más alto, top 5 de sitios, recuerdos, tripulación, personalidad viajera en tarjeta holográfica, comparación con el año anterior y póster final para compartir como imagen.
+- Se abre desde Autocaravana › Histórico (y años anteriores), desde el hub en diciembre y enero, y con un aviso el 28 de diciembre a las 20:00.
+- Datos nuevos opcionales para un Wrapped mejor: valoración ⭐ y recuerdo en cada parada; quién vino, km reales y gasto en cada viaje.
+
 ## 6.25.0 — 2026-12-08
 - Autocaravana rediseñada: tarjeta grande del próximo viaje (o del que está en curso) con cuenta atrás, fechas, paradas en cadena y resumen; el resto agrupado en Próximos, Ideas sin fecha y Hechos, con un calendario pequeño por viaje. Botones en verde de la app, pestañas a todo el ancho e Inventario con selector Todo / Preparar viaje con iconos de línea.
 

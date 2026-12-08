@@ -150,6 +150,8 @@ function formParada(r, i) {
       <div><label for="acp-n">Noches</label><input id="acp-n" type="number" min="0" max="30" value="${num(p.noches)}"></div>
       <div class="full"><label for="acp-p">Enlace de park4night</label><input id="acp-p" placeholder="https://park4night.com/es/place/…" value="${esc(p.p4n || '')}"><small class="muted">En la app de park4night: el sitio › Compartir › Copiar enlace. Si pegas también las coordenadas de la ficha, la parada sale en el mapa.</small></div>
       <div class="full"><label for="acp-o">Notas</label><input id="acp-o" placeholder="Agua, vaciado, precio, horario…" value="${esc(p.notas || '')}"></div>
+      <div class="full"><label>¿Qué tal estuvo?</label><div class="acp-st" id="acp-v">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}" class="${num(p.valor) >= n ? 'on' : ''}" aria-label="${n} estrellas">★</button>`).join('')}</div></div>
+      <div class="full"><label for="acp-r">Un recuerdo de aquí</label><textarea id="acp-r" rows="2" placeholder="El atardecer, la cena, lo que pasó… (sale en vuestro Wrapped)">${esc(p.recuerdo || '')}</textarea></div>
     </div>
     <div class="actions">${i != null ? '<button class="btn danger ghost" id="acp-del">Quitar</button>' : ''}<button class="btn primary" id="acp-ok">Guardar</button></div>`);
   m.el.classList.add('dsp-modal');
@@ -167,13 +169,14 @@ function formParada(r, i) {
       res.onclick = ev => { const b = ev.target.closest('[data-k]'); if (b) { const x = L2[+b.dataset.k]; fijar(x.lat, x.lng, x.nombre); } }; }
     catch (er) { res.innerHTML = `<small class="muted">${esc(er.message)}</small>`; }
   });
+  m.el.querySelector('#acp-v').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; p.valor = num(p.valor) === v ? 0 : v; m.el.querySelectorAll('#acp-v button').forEach(o => o.classList.toggle('on', +o.dataset.v <= p.valor)); });
   m.el.querySelector('#acp-t').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; p.tipo = b.dataset.t; m.el.querySelectorAll('#acp-t button').forEach(o => o.classList.toggle('on', o === b)); });
   const del = m.el.querySelector('#acp-del');
   if (del) del.addEventListener('click', async () => { const P = [...r.paradas]; P.splice(i, 1); m.close(); await guardarRuta(r.id, { paradas: P }); });
   m.el.querySelector('#acp-ok').addEventListener('click', async () => {
     const leido = leerCoords(m.el.querySelector('#acp-p').value); if (leido && p.lat == null) { p.lat = leido.lat; p.lng = leido.lng; }
     p.nombre = q.value.trim() || p.nombre || 'Parada'; p.fecha = m.el.querySelector('#acp-f').value || null; p.noches = Math.max(0, Math.round(num(m.el.querySelector('#acp-n').value)));
-    p.p4n = enlaceP4n(m.el.querySelector('#acp-p').value) || null; p.notas = m.el.querySelector('#acp-o').value.trim() || null;
+    p.p4n = enlaceP4n(m.el.querySelector('#acp-p').value) || null; p.notas = m.el.querySelector('#acp-o').value.trim() || null; p.recuerdo = m.el.querySelector('#acp-r').value.trim() || null; p.valor = num(p.valor) || null;
     const P = [...(r.paradas || [])]; if (i != null) P[i] = p; else P.push(p);
     m.close(); await guardarRuta(r.id, { paradas: P });
   });
@@ -247,8 +250,14 @@ Object.assign(Actions, {
   'ac-nueva': () => openForm({ title: 'Nueva ruta', fields: [{ name: 'nombre', label: 'Nombre', required: true }, { name: 'inicio', label: 'Salida', type: 'date' }, { name: 'fin', label: 'Vuelta', type: 'date' }, { name: 'notas', label: 'Notas' }],
     values: {}, submitLabel: 'Crear', onSubmit: v => guardarRuta(null, { nombre: v.nombre, inicio: v.inicio || null, fin: v.fin || null, notas: v.notas || null, paradas: [] }, 'Ruta creada') }),
   'ac-editar': el => { const r = (S.ac_rutas || []).find(x => x.id === el.dataset.id); if (!r) return;
-    openForm({ title: 'Editar ruta', fields: [{ name: 'nombre', label: 'Nombre', required: true }, { name: 'inicio', label: 'Salida', type: 'date' }, { name: 'fin', label: 'Vuelta', type: 'date' }, { name: 'notas', label: 'Notas' }], values: r,
-      onSubmit: v => guardarRuta(r.id, { nombre: v.nombre, inicio: v.inicio || null, fin: v.fin || null, notas: v.notas || null }) }); },
+    const X = (typeof acViajes === 'function' ? acViajes() : {})[r.id] || {};
+    openForm({ title: 'Editar ruta', fields: [{ name: 'nombre', label: 'Nombre', required: true }, { name: 'inicio', label: 'Salida', type: 'date' }, { name: 'fin', label: 'Vuelta', type: 'date' }, { name: 'notas', label: 'Notas' },
+        { name: 'con', label: '¿Quién vino? (separado por comas)', ph: 'Luis, Julia, el peque…' }, { name: 'km', label: 'Km reales (cuentakilómetros)', type: 'number', ph: 'Opcional: si no, se calculan' }, { name: 'gasto', label: 'Gasto total del viaje (€)', type: 'number', ph: 'Opcional' }],
+      values: { ...r, con: (X.con || []).join(', '), km: X.km ?? '', gasto: X.gasto ?? '' },
+      onSubmit: async v => { const VX = acViajes(), con = String(v.con || '').split(/\s*,\s*/).map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1));
+        const nuevo = { con, km: num(v.km) || null, gasto: num(v.gasto) || null };
+        if (JSON.stringify(nuevo) !== JSON.stringify({ con: X.con || [], km: X.km || null, gasto: X.gasto || null })) { if (con.length || nuevo.km || nuevo.gasto) VX[r.id] = nuevo; else delete VX[r.id]; await ajGuardar('ac_viajes', VX); }
+        await guardarRuta(r.id, { nombre: v.nombre, inicio: v.inicio || null, fin: v.fin || null, notas: v.notas || null }); } }); },
   'ac-borrar': async el => { const r = (S.ac_rutas || []).find(x => x.id === el.dataset.id); if (!r || !(await confirmDlg(`¿Borrar la ruta <b>${esc(r.nombre)}</b>?`))) return;
     const rr = await withSaving(null, async () => { await DB.remove('ac_rutas', r.id); await reloadTable('ac_rutas'); }, 'Ruta borrada'); if (rr !== FAIL) { S.acRuta = null; render(); } },
   'ac-abrir': el => { S.acRuta = el.dataset.id; render(); window.scrollTo({ top: 0 }); },
@@ -334,6 +343,7 @@ Views['ac-hist'] = () => {
   const pueblos = [...G.values()], viajes = new Set(V.map(v => v.r.id)), noches = sum(V, v => num(v.p.noches)), provs = new Set(pueblos.map(x => x.prov).filter(Boolean));
   const chip = (k, txt, extra = '') => `<button class="chip ${per.k === k && (k !== 'anio' || String(per.y) === extra) ? 'on' : ''}" data-action="ach-per" data-k="${k}" data-y="${extra}">${txt}</button>`;
   el.innerHTML = `<div class="section-head"><div><h2>Histórico de viajes</h2><div class="sub">Dónde habéis estado · ${esc(per.txt)}</div></div><button class="btn primary ach-mas" data-action="ach-nuevo" aria-label="Añadir al histórico">${icono('plus')}<span>Añadir</span></button></div>
+    ${typeof bannerWrapped === 'function' ? bannerWrapped(per.k === 'anio' ? per.y : null) : ''}
     <div class="ach-sel">
       <div class="ach-per">${chip('todo', 'Todo')}${chip('12m', '12 meses')}${anios.map(y => chip('anio', y, String(y))).join('')}</div>
       <div class="ach-rg">

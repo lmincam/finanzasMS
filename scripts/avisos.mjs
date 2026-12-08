@@ -67,6 +67,15 @@ for (const e of cal.eventos || []) {
     }
   }
 }
+// Wrapped de la autocaravana: el 28 de diciembre a las 20:00, si ese año hubo viajes
+{
+  const madrid = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' })), y = madrid.getFullYear(), id = `wrapped-${y}`;
+  if (madrid.getMonth() === 11 && madrid.getDate() === 28 && madrid.getHours() >= 20 && !enviados[id]) {
+    let viajes = [];
+    try { viajes = await sb(`ac_rutas?select=id&inicio=gte.${y}-01-01&inicio=lte.${y}-12-31`) || []; } catch (e) { /* sin tabla */ }
+    if (viajes.length) cola.push({ id, cuando: new Date().toISOString(), t: `🚐 Vuestro ${y} en autocaravana`, b: `${viajes.length} viaje${viajes.length === 1 ? '' : 's'} este año. Ya está listo vuestro Wrapped: dale play ✨`, url: './#ac-hist' });
+  }
+}
 const toca = cola.filter(x => !enviados[x.id] && Date.parse(x.cuando) <= ahora && Date.parse(x.cuando) > ahora - VENTANA);
 console.log(`${subs.length} móviles · ${toca.length} avisos para enviar.`);
 const muertos = new Set();

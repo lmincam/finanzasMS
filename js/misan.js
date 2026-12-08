@@ -53,6 +53,7 @@ Object.assign(ICONOS, {
   arrowR: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   maleta: '<rect x="5" y="7" width="14" height="13" rx="2.5"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5M8 20v1.5M16 20v1.5"/>',
   chevR: '<path d="m9 5 7 7-7 7"/>',
+  share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   tarro: '<path d="M8 3h8v3H8zM7 6h10l1 3v9.5A2.5 2.5 0 0 1 15.5 21h-7A2.5 2.5 0 0 1 6 18.5V9l1-3z"/><path d="M6 12h12M6 17h12"/>'
 });
@@ -212,6 +213,7 @@ Views.hub = () => {
     <section class="hb-dock no-swipe ${_tabPrev === 'hub' ? 'quieto' : ''}">${(typeof appsDelPerfil === 'function' ? appsDelPerfil() : APPS).map((a, i) => `<button class="hb-ico ${a.esqueleto ? 'esq' : ''}" data-action="app-open" data-app="${a.k}" style="--c1:${a.c1};--c2:${a.c2};--i:${i}">
       <span class="hb-sq">${a.k === 'finanzas' ? '<b>€</b>' : icono(a.i)}${porApp[a.k] ? `<i class="hb-bd">${porApp[a.k]}</i>` : ''}</span>
       <span class="hb-in">${esc(a.n)}</span><small>${esc(miniApp(a, D))}</small></button>`).join('')}</section>
+    ${typeof wrappedHub === 'function' ? wrappedHub() : ''}
     ${semanaHub(AV, D)}
     <div class="hb-acc">
       <button data-action="quick-open" data-tipo="gasto">${icono('plus')}<span>Gasto</span></button>
