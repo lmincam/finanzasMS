@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.28.4 — 2026-12-09
+- Arreglado el error en rojo de Autocaravana › Rutas («gasoilViaje is not defined»): al cambiar el cálculo del gasoil se borraron por error dos funciones (gasoil de cada viaje y numeración de paradas sin contar casa).
+
 ## 6.28.3 — 2026-12-09
 - Gasoil sin consultar servidores del Ministerio: fuera la tarea de GitHub y la consulta desde el móvil. Cada viaje usa una estimación del precio medio del diésel en España por meses (dic 2025 – dic 2026, de las medias del Boletín Petrolero de la UE publicadas en prensa; años anteriores con su media anual). Viajes futuros, el último mes conocido. El precio del mes en curso se puede corregir en los ajustes de la Autocaravana.
 

@@ -31,6 +31,14 @@ function precioGasoilDia(f) {
   if (M[f.slice(0, 4)] != null) return M[f.slice(0, 4)];    // años anteriores: la media del año
   return acCfg().precio;
 }
+/** € de gasoil de un viaje si ya se conocen sus km (calculados al abrir la ruta o los reales) */
+function gasoilViaje(r) {
+  const K = (typeof ajV === 'function' && ajV('ac_km')) || {}, X = ((typeof ajV === 'function' && ajV('ac_viajes')) || {})[r.id] || {};
+  const km = num(X.km) || (K[r.id] && typeof firmaRuta === 'function' && K[r.id][0] === firmaRuta(r) ? K[r.id][1] / 1000 : 0);
+  return km ? km * acCfg().consumo / 100 * precioGasoilRuta(r).p : 0;
+}
+/** Número de parada sin contar la salida/llegada a casa */
+const numParada = (P, i) => P.slice(0, i + 1).filter(p => p.tipo !== 'casa').length;
 function precioGasoilRuta(r) {
   if (!r || !r.inicio) return { p: precioGasoilDia(todayISO()), txt: 'estimación del mes actual' };
   const dias = []; let d = r.inicio; const fin = r.fin && r.fin >= r.inicio ? r.fin : r.inicio;
