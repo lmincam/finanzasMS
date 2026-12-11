@@ -27,7 +27,7 @@ const nfmt = (n, d = 0) => Number(n || 0).toLocaleString('es-ES', { maximumFract
 
 /* ---------- Completar datos que necesitan internet (una vez; luego quedan guardados) ---------- */
 async function prepararWrapped(y, avance) {
-  const R = (S.ac_rutas || []).filter(r => r.inicio && r.inicio.startsWith(String(y)) && r.inicio <= todayISO());
+  const R = viajesHechos(y);
   // 1) km por carretera de cada viaje
   const K = { ...((typeof ajV === 'function' && ajV('ac_km')) || {}) }; let cambioK = false, i = 0;
   for (const r of R) {
@@ -60,7 +60,7 @@ async function prepararWrapped(y, avance) {
 /* ---------- Todos los números del año ---------- */
 function datosWrapped(y) {
   const h = todayISO(), cfg = acCfg(), K = (typeof ajV === 'function' && ajV('ac_km')) || {}, A = (typeof ajV === 'function' && ajV('ac_alt')) || {}, VX = acViajes();
-  const R = (S.ac_rutas || []).filter(r => r.inicio && r.inicio.startsWith(String(y)) && r.inicio <= h).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const R = viajesHechos(y);
   if (!R.length) return null;
   const V = visitasHist({ desde: `${y}-01-01`, hasta: `${y}-12-31` }).filter(v => R.includes(v.r)).sort((a, b) => a.f.localeCompare(b.f));
   const kmDe = r => num((VX[r.id] || {}).km) || (K[r.id] && K[r.id][0] === firmaRuta(r) ? K[r.id][1] / 1000 : 0);
@@ -120,7 +120,7 @@ function slidesWrapped(D) {
     <div class="wr-big"><span data-n="${Math.round(D.km)}">0</span><small>km</small></div><div class="wr-eq">Eso son ${esc(equivalenciaKm(D.km))}</div>
     <div class="wr-tri">${D.horas ? `<div><b data-n="${Math.round(D.horas)}">0</b><small>horas al volante</small></div>` : ''}<div><b data-n="${Math.round(D.litros)}">0</b><small>litros de gasoil</small></div><div><b data-n="${Math.round(D.gasto || D.euros)}">0</b><small>€ ${D.gasto ? 'de gasto' : 'en gasoil aprox.'}</small></div></div>
     ${D.sinKm ? `<div class="wr-nota">${D.sinKm} viaje${D.sinKm === 1 ? '' : 's'} sin ubicaciones: con ellas, aún serían más</div>` : ''}</div>` });
-  S_.push({ k: 'noches', st: fondo('#312e81', '#8b5cf6'), html: `<div class="wr-stars">${Array.from({ length: 40 }, () => `<i style="--x:${Math.random() * 100}%;--y:${Math.random() * 70}%;--d:${(Math.random() * 3).toFixed(2)}s"></i>`).join('')}</div><div class="wr-moon">🌙</div>
+  if (D.noches) S_.push({ k: 'noches', st: fondo('#312e81', '#8b5cf6'), html: `<div class="wr-stars">${Array.from({ length: 40 }, () => `<i style="--x:${Math.random() * 100}%;--y:${Math.random() * 70}%;--d:${(Math.random() * 3).toFixed(2)}s"></i>`).join('')}</div><div class="wr-moon">🌙</div>
     <div class="wr-c"><div class="wr-k">Dormisteis fuera de casa</div><div class="wr-big"><span data-n="${D.noches}">0</span><small>noche${D.noches === 1 ? '' : 's'}</small></div>
     <div class="wr-s">${D.dias} días en ruta: el ${nfmt(pct, pct < 10 ? 1 : 0)} % del año viviendo sobre ruedas</div>
     <div class="wr-bars">${Object.entries(D.porTipo).sort((a, b) => b[1] - a[1]).map(([t, n], i) => `<div style="--w:${n / Math.max(...Object.values(D.porTipo)) * 100}%;--i:${i}"><span>${(AC_TIPOS[t] || AC_TIPOS.visita)[0]} ${(AC_TIPOS[t] || AC_TIPOS.visita)[1]}</span><i></i><b>${n}</b></div>`).join('')}</div></div>` });
@@ -131,7 +131,7 @@ function slidesWrapped(D) {
   if (D.dias) S_.push({ k: 'meses', st: fondo('#7c2d12', '#fb923c'), html: `<div class="wr-c"><div class="wr-k">Vuestro mes estrella</div><div class="wr-h wr-mes">${MESES_L[D.mesTop]}</div>
     <div class="wr-s">${D.porMes[D.mesTop]} día${D.porMes[D.mesTop] === 1 ? '' : 's'} de viaje</div>
     <div class="wr-graf">${D.porMes.map((n, i) => `<div class="${i === D.mesTop ? 'top' : ''}" style="--h:${n / Math.max(1, ...D.porMes) * 100}%;--i:${i}"><i></i><small>${MESES_L[i][0].toUpperCase()}</small></div>`).join('')}</div></div>` });
-  if (D.largo) { const P = D.largo.r.paradas || []; S_.push({ k: 'largo', st: fondo('#065f46', '#34d399'), html: `<div class="wr-c"><div class="wr-k">El viaje más largo</div><div class="wr-h">${esc(D.largo.r.nombre)}</div>
+  if (D.largo && D.R.length > 1 && (D.largo.d > 1 || (D.largo.r.paradas || []).some(p => p.tipo !== 'casa'))) { const P = (D.largo.r.paradas || []).filter(p => p.tipo !== 'casa'); S_.push({ k: 'largo', st: fondo('#065f46', '#34d399'), html: `<div class="wr-c"><div class="wr-k">El viaje más largo</div><div class="wr-h">${esc(D.largo.r.nombre)}</div>
     <div class="wr-big"><span data-n="${D.largo.d}">0</span><small>día${D.largo.d === 1 ? '' : 's'}</small></div>
     <div class="wr-cadena">${P.map((p, i) => `<span style="--i:${i}">${(AC_TIPOS[p.tipo] || AC_TIPOS.visita)[0]} ${esc(p.nombre.split(',')[0])}</span>`).join('')}</div></div>` }); }
   if (D.lejos && D.lejos.d > 20) S_.push({ k: 'lejos', st: fondo('#1e1b4b', '#6366f1'), html: `<div class="wr-radar"><i></i><i></i><i></i></div>
@@ -166,7 +166,8 @@ async function mapaWrapped(el, D) {
   try { await cargarLeaflet(); } catch (e) { box.innerHTML = `<div class="wr-mapx">${D.sitios.map(s => `<span>${esc(s.pueblo)}</span>`).join('')}</div>`; return; }
   if (!box.isConnected) return;
   const map = L.map(box, { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false });
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 18 }).addTo(map);
+  // Mapa de OpenStreetMap (sin clave) oscurecido con CSS; el de CARTO pedía clave y salía «API key required»
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, className: 'wr-tiles' }).addTo(map);
   const pts = D.sitios.map(s => [s.lat, s.lng]).concat([[D.casa.lat, D.casa.lng]]);
   map.fitBounds(L.latLngBounds(pts).pad(.25));
   L.marker([D.casa.lat, D.casa.lng], { icon: L.divIcon({ className: 'wr-casa', html: '<span>🏠</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map);
@@ -258,12 +259,17 @@ function finalWrapped(el, D, otra) {
 }
 
 /* ---------- Dónde aparece ---------- */
-const aniosConViajes = () => [...new Set((S.ac_rutas || []).filter(r => r.inicio && r.inicio <= todayISO()).map(r => +r.inicio.slice(0, 4)))].sort((a, b) => b - a);
+/** Viajes ya terminados de un año (o de todos): un viaje cuenta cuando ha vuelto a casa, no antes de salir ni a mitad */
+function viajesHechos(y) {
+  const h = todayISO();
+  return (S.ac_rutas || []).filter(r => r.inicio && (y == null || r.inicio.startsWith(String(y))) && (r.fin && r.fin >= r.inicio ? r.fin : r.inicio) < h).sort((a, b) => a.inicio.localeCompare(b.inicio));
+}
+const aniosConViajes = () => [...new Set(viajesHechos().map(r => +r.inicio.slice(0, 4)))].sort((a, b) => b - a);
 /** Año que toca enseñar: en diciembre el actual; en enero, el que acaba de terminar */
 function anioWrapped() { const h = todayISO(), y = +h.slice(0, 4), m = +h.slice(5, 7); const A = aniosConViajes(); if (m === 1 && A.includes(y - 1)) return y - 1; return A.includes(y) ? y : A[0] || null; }
 function bannerWrapped(yPref, solo) {
   const A = aniosConViajes(); if (!A.length) return '';
-  const y = A.includes(yPref) ? yPref : anioWrapped(), R = (S.ac_rutas || []).filter(r => r.inicio && r.inicio.startsWith(String(y)) && r.inicio <= todayISO());
+  const y = A.includes(yPref) ? yPref : anioWrapped(), R = viajesHechos(y);
   return `<button class="wr-ban" data-action="wr-abrir" data-y="${y}"><span class="wb-g"></span><span class="wb-t"><small>MISAN WRAPPED</small><b>Vuestro ${y} en autocaravana</b><em>${R.length} viaje${R.length === 1 ? '' : 's'} · ${sum(R.flatMap(r => r.paradas || []), p => num(p.noches))} noches · dale al play</em></span><span class="wb-p">▶</span></button>
     ${!solo ? galeriaWrapped(A) : ''}`;
 }
@@ -275,5 +281,11 @@ function galeriaWrapped(A) {
   return `<div class="wg"><div class="wg-h">Vuestros Wrapped<small>${A.length} año${A.length === 1 ? '' : 's'} · siempre disponibles</small></div><div class="wg-l">${C}</div></div>`;
 }
 /** En el hub, solo en diciembre y enero */
-function wrappedHub() { const m = +todayISO().slice(5, 7); if (m !== 12 && m !== 1) return ''; const y = anioWrapped(); if (!y || (m === 12 && y !== +todayISO().slice(0, 4))) return ''; return `<div class="wr-hub">${bannerWrapped(y, true)}</div>`; }
+function wrappedHub() {
+  // En el hub solo cuando toca: del 28 de diciembre (día del aviso) al 31 de enero, y con algún viaje terminado ese año
+  const h = todayISO(), y = +h.slice(0, 4), md = h.slice(5);
+  const anio = md >= '12-28' ? y : md <= '01-31' ? y - 1 : null;
+  if (!anio || !viajesHechos(anio).length) return '';
+  return `<div class="wr-hub">${bannerWrapped(anio, true)}</div>`;
+}
 Actions['wr-abrir'] = el => abrirWrapped(el.dataset.y);

@@ -4387,3 +4387,4 @@ body.hub-quieto #tab-hub .hb-av,body.hub-quieto #tab-hub .hb-sem,body.hub-quieto
 .ac-stats>div{display:grid;grid-template-rows:auto auto auto;align-content:center;justify-items:center;row-gap:3px}
 .ac-stats small{line-height:16px}
 .exp-bd{width:100%;justify-content:center}
+.wr-tiles{filter:invert(1) hue-rotate(185deg) brightness(.85) contrast(.9) saturate(.6)}

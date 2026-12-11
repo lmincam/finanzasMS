@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.29.1 — 2026-12-11
+- Wrapped: solo cuentan los viajes ya terminados (antes contaba una ruta en cuanto llegaba su día de salida, y por eso salió el 11/12 antes del viaje). En el hub aparece del 28 de diciembre al 31 de enero; en Autocaravana › Histórico siguen todos los años con viajes hechos.
+- Wrapped: el mapa usaba un fondo de CARTO que ahora pide clave y mostraba «API key required»; pasa a OpenStreetMap oscurecido. Las pantallas sin datos (noches a 0, viaje más largo sin paradas) ya no salen vacías.
+
 ## 6.29.0 — 2026-12-11
 - Exportar para Claude: nuevo botón «Exportar base de datos completa». Lee todas las tablas de Supabase (movimientos, cuentas, categorías y reglas, inversiones con posiciones, valoraciones y precios, inmuebles, deudas y amortizaciones, vehículos y taller, seguros, metas, previsiones, patrimonio mensual y trimestral, pertenencias, banco, ajustes de finanzas, alimentación y autocaravana) y las guarda en un único JSON con una guía para Claude de qué es cada tabla y cómo se relacionan, más el informe resumido como contexto. Sin IBAN, matrículas, bastidor, pólizas, direcciones, claves ni historial de cambios. El informe en Markdown pasa a llamarse «Informe resumido».
 
