@@ -82,9 +82,10 @@ def test_navegacion_movil(movil):
     assert a.page.locator('.mm-it').count() == 10
     a.page.click('.modal-x'); a.page.wait_for_timeout(100)
     a.ev("Actions['ir-a']()"); a.page.wait_for_timeout(100)
-    a.page.fill('#ira-q', 'anualidades'); a.page.wait_for_timeout(100)
-    assert 'Anualidades' in a.texto('#ira-res')
-    a.page.fill('#ira-q', 'vehic'); a.page.keyboard.press('Enter'); a.page.wait_for_timeout(200)
+    # «Ir a» es ahora el buscador global de MISAN (js/buscador.js)
+    a.page.fill('#bg-q', 'anualidades'); a.page.wait_for_timeout(250)
+    assert 'Anualidades' in a.texto('#bg-res')
+    a.page.fill('#bg-q', 'vehic'); a.page.wait_for_timeout(250); a.page.keyboard.press('Enter'); a.page.wait_for_timeout(300)
     assert a.ev('S.tab') == 'vehiculos'
 
 
