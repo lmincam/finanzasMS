@@ -253,8 +253,10 @@ function renderExportarCard() {
       <button class="info-btn" data-action="exp-info" title="¿Qué incluye?">ⓘ</button></div>
     <label class="chk-line" style="margin-bottom:12px"><input type="checkbox" id="exp-movs" ${localStorage.getItem('pf_exp_movs') === '1' ? 'checked' : ''}>
       <span><b>Incluir movimientos de los últimos 3 meses</b><small>Más detalle, informe más largo</small></span></label>
+    <button class="btn primary exp-bd" data-action="exp-bd" ${S.loaded ? '' : 'disabled'}>Exportar base de datos completa</button>
+    <p class="small muted" style="margin:6px 0 12px">Todas las tablas (movimientos, cuentas, inversiones, inmuebles, deudas, seguros, metas, banco…) en un archivo para un análisis a fondo. Sin IBAN, matrículas, pólizas ni direcciones.</p>
     <div class="btn-row">
-      <button class="btn primary" data-action="exp-compartir" ${S.loaded ? '' : 'disabled'}>Compartir informe</button>
+      <button class="btn" data-action="exp-compartir" ${S.loaded ? '' : 'disabled'}>Informe resumido</button>
       <button class="btn" data-action="exp-copiar" ${S.loaded ? '' : 'disabled'}>Copiar texto</button>
       <button class="btn" data-action="exp-csv" ${S.loaded ? '' : 'disabled'}>Movimientos CSV</button>
     </div>
@@ -311,3 +313,65 @@ Object.assign(Actions, {
     toast('Informe descargado ✓ Adjúntalo en el chat con Claude', 'ok', 4000);
   }
 });
+
+/* ---------- Base de datos completa para Claude (JSON) ----------
+   Todas las tablas de Supabase en un único archivo, recién leídas del servidor (sin conexión: lo del móvil),
+   con una guía para Claude de qué es cada tabla y cómo se relacionan, y el informe en Markdown como contexto.
+   Se quitan datos que no hacen falta para analizar y que identifican: IBAN, matrículas, bastidor, nº de póliza,
+   direcciones, claves y suscripciones push. El historial de cambios no va (duplica los datos). */
+const BD_TABLAS = ['cuentas', 'categorias', 'movimientos', 'reglas_categoria', 'inmuebles', 'deudas', 'amortizaciones', 'amortizaciones_plan', 'vehiculos', 'mantenimientos',
+  'seguros', 'posiciones', 'valoraciones', 'aportaciones_periodicas', 'precios', 'precios_m2', 'snapshots', 'patrimonio_mensual', 'metas', 'partidas_previstas',
+  'pertenencias', 'notas', 'banco_cuentas', 'banco_mov', 'ajustes', 'despensa', 'compra', 'menu', 'ac_rutas', 'ac_inventario'];
+const BD_GUIA = {
+  cuentas: 'Cuentas (corriente, ahorro, efectivo, inversión). Saldo inicial + movimientos = saldo actual.',
+  categorias: 'Árbol de categorías (parent_id) con presupuesto mensual.',
+  movimientos: 'Todos los ingresos, gastos y transferencias. cuenta_id → cuentas, categoria_id → categorias, cuenta_destino_id en transferencias. Importes en € (gasto negativo o tipo=gasto según la fila).',
+  reglas_categoria: 'Reglas automáticas texto → categoría.',
+  inmuebles: 'Viviendas y real estate (valor, compra, superficie).', deudas: 'Hipoteca y préstamos (capital, tipo, cuota, plazos).',
+  amortizaciones: 'Amortizaciones anticipadas hechas.', amortizaciones_plan: 'Amortizaciones previstas.',
+  vehiculos: 'Vehículos (valor, compra, km).', mantenimientos: 'Libro de taller de los vehículos.', seguros: 'Pólizas (prima, coberturas, vencimiento).',
+  posiciones: 'Productos de inversión dentro de cada cuenta (ISIN, participaciones).', valoraciones: 'Valor de cada cuenta/posición en el tiempo.',
+  aportaciones_periodicas: 'Aportaciones automáticas a inversión.', precios: 'Precios liquidativos / cotizaciones.', precios_m2: 'Precio del m² de las viviendas en el tiempo.',
+  snapshots: 'Fotos trimestrales del patrimonio.', patrimonio_mensual: 'Patrimonio neto mes a mes.', metas: 'Metas de ahorro.', partidas_previstas: 'Ingresos/gastos futuros previstos.',
+  pertenencias: 'Objetos de valor (no suman al patrimonio neto).', notas: 'Notas sueltas.',
+  banco_cuentas: 'Cuentas conectadas al banco (PSD2).', banco_mov: 'Movimientos tal cual vienen del banco; estado importado/duplicado/nuevo, movimiento_id → movimientos.',
+  ajustes: 'Configuración de la app (clave/valor): nombres, presupuestos vigilados, renta, inmuebles en alquiler, préstamos a terceros (prestados), etc.',
+  despensa: 'Alimentación: inventario con precio pagado.', compra: 'Lista de la compra.', menu: 'Menú semanal.', ac_rutas: 'Viajes en autocaravana con sus paradas.', ac_inventario: 'Inventario de la autocaravana.'
+};
+const BD_FUERA_COL = /^(iban|matricula|bastidor|vin|numero_poliza|num_poliza|poliza_num|direccion|domicilio|endpoint|p256dh|auth|token|secret|raw)$/i;
+const BD_FUERA_AJ = /atajo|token|secret|clave|vapid|push|sesion|calendario_familia|ac_pueblos|ac_alt|ac_km|wrapped|perfil_|agenda_resp|avisos_/i;
+async function baseDatosClaude(avance) {
+  const T = {}, faltan = [];
+  for (let i = 0; i < BD_TABLAS.length; i++) {
+    const t = BD_TABLAS[i]; if (avance) avance(t, i / BD_TABLAS.length);
+    if (S.missing && S.missing.has && S.missing.has(t)) continue;
+    let filas;
+    try { filas = await DB.all(t); }
+    catch (e) { const loc = t === 'ajustes' ? S.ajustesRows : S[t]; if (Array.isArray(loc)) filas = loc; else { faltan.push(t); continue; } }
+    filas = (filas || []).map(r => { const o = {}; for (const [k, v] of Object.entries(r)) if (!BD_FUERA_COL.test(k)) o[k] = v; return o; });
+    if (t === 'ajustes') filas = filas.filter(r => !BD_FUERA_AJ.test(r.clave));
+    if (filas.length) T[t] = filas;
+  }
+  const n = Object.values(T).reduce((a, r) => a + r.length, 0);
+  return {
+    _para_claude: 'Base de datos completa de las finanzas y el patrimonio de una familia española (app MISAN). Analízala como asesor financiero familiar: diagnóstico (qué va bien, riesgos), evolución del patrimonio, flujo de caja real, gasto por categorías frente a presupuesto, deudas e intereses, inversiones y rentabilidad, colchón de emergencia y un plan de acción priorizado con cifras. Usa las relaciones por id entre tablas. Lo que os deben y las pertenencias no suman al patrimonio neto. «mes_nomina»/mes de cobro puede no coincidir con el mes natural.',
+    exportado: new Date().toISOString(), version_app: APP_VERSION, filas_totales: n,
+    guia_tablas: Object.fromEntries(Object.keys(T).map(t => [t, `${BD_GUIA[t] || ''} (${T[t].length} filas)`])),
+    sin_datos_o_sin_acceso: faltan, quitado_por_privacidad: 'IBAN, matrículas, bastidor, nº de póliza, direcciones, claves, suscripciones push, datos crudos del banco y el historial de cambios.',
+    informe_resumen_md: (() => { try { return informeClaude({ movimientos: false }); } catch (e) { return null; } })(),
+    tablas: T
+  };
+}
+Actions['exp-bd'] = async el => {
+  const btn = el, txt0 = btn.innerHTML; btn.disabled = true;
+  try {
+    const D = await baseDatosClaude((t, p) => { btn.innerHTML = `Leyendo ${t}… ${Math.round(p * 100)} %`; });
+    const json = JSON.stringify(D), nombre = `misan_base_datos_${todayISO()}.json`, file = new File([json], nombre, { type: 'application/json' });
+    const kb = Math.round(json.length / 1024);
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Base de datos MISAN' }); await guardarIndicadoresExport(); toast(`✓ ${D.filas_totales.toLocaleString('es-ES')} filas de ${Object.keys(D.tablas).length} tablas (${kb} KB)`, 'ok', 5000); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); }
+    descargar(nombre, json, 'application/json'); await guardarIndicadoresExport();
+    toast(`Descargado ✓ ${D.filas_totales.toLocaleString('es-ES')} filas de ${Object.keys(D.tablas).length} tablas (${kb} KB). Adjúntalo en el chat con Claude`, 'ok', 6000);
+  } catch (e) { toast('No se pudo exportar: ' + (e.message || e), 'warn', 6000); }
+  finally { btn.disabled = false; btn.innerHTML = txt0; }
+};

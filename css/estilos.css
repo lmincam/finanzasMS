@@ -4386,3 +4386,4 @@ body.hub-quieto #tab-hub .hb-av,body.hub-quieto #tab-hub .hb-sem,body.hub-quieto
 .ac-gnota{text-align:center;margin:-2px 8px 12px;line-height:1.4}
 .ac-stats>div{display:grid;grid-template-rows:auto auto auto;align-content:center;justify-items:center;row-gap:3px}
 .ac-stats small{line-height:16px}
+.exp-bd{width:100%;justify-content:center}

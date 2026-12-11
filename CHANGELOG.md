@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.29.0 — 2026-12-11
+- Exportar para Claude: nuevo botón «Exportar base de datos completa». Lee todas las tablas de Supabase (movimientos, cuentas, categorías y reglas, inversiones con posiciones, valoraciones y precios, inmuebles, deudas y amortizaciones, vehículos y taller, seguros, metas, previsiones, patrimonio mensual y trimestral, pertenencias, banco, ajustes de finanzas, alimentación y autocaravana) y las guarda en un único JSON con una guía para Claude de qué es cada tabla y cómo se relacionan, más el informe resumido como contexto. Sin IBAN, matrículas, bastidor, pólizas, direcciones, claves ni historial de cambios. El informe en Markdown pasa a llamarse «Informe resumido».
+
 ## 6.28.4 — 2026-12-09
 - Arreglado el error en rojo de Autocaravana › Rutas («gasoilViaje is not defined»): al cambiar el cálculo del gasoil se borraron por error dos funciones (gasoil de cada viaje y numeración de paradas sin contar casa).
 
